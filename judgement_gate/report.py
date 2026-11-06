@@ -52,17 +52,13 @@ def _tile(label: str, value, note: str = "", hero: bool = False) -> str:
             f'<div class="value">{v}</div><div class="note">{note}</div></div>')
 
 
-def _chip(text: str, kind: str) -> str:
-    return f'<span class="chip {kind}">{escape(text)}</span>'
-
-
-AI_CHIP = {True: ("Agreed with you", "agree"), False: ("Disagreed with you", "disagree"), None: ("–", "plain")}
-WIN_CHIP = {"me": ("You were right", "win"), "ai": ("AI was right", "agree"), "both": ("Both right", "plain"), "neither": ("Neither right", "plain")}
+AI_TEXT = {True: "Agreed with you", False: "Disagreed with you", None: "–"}
+WIN_TEXT = {"me": "You were right", "ai": "AI was right", "both": "Both right", "neither": "Neither right"}
 
 
 def _row(r: dict) -> str:
-    ai = _chip(*AI_CHIP[r.get("agrees")])
-    outcome = _chip(*WIN_CHIP[r["winner"]]) if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
+    ai = AI_TEXT[r.get("agrees")]
+    outcome = WIN_TEXT[r["winner"]] if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
     return f'<tr><td class="date">{when}</td><td>{escape(r["take"])}</td><td>{ai}</td><td>{outcome}</td></tr>'
 
@@ -72,11 +68,9 @@ FONTS = ("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0
 
 CSS = """
 :root { color-scheme: light; --bg:#f4f1ea; --card:#fffdf8; --hero:#1f2a37; --hero-ink:#f4f1ea;
-  --ink:#1f2a37; --ink-2:#4b5563; --rule:#1f2a3726; --series:#2f5d8a;
-  --chip-agree:#dbe6f3; --chip-disagree:#f8e0c2; --chip-disagree-ink:#7a3e00; --chip-win:#d9ead8; --chip-win-ink:#1e5631; }
+  --ink:#1f2a37; --ink-2:#4b5563; --rule:#1f2a3726; --series:#2f5d8a; }
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#14181e; --card:#1c2129; --hero:#f4f1ea; --hero-ink:#1f2a37;
-  --ink:#f4f1ea; --ink-2:#b8bec7; --rule:#f4f1ea26; --series:#e3a13f;
-  --chip-agree:#263a52; --chip-disagree:#55361a; --chip-disagree-ink:#f8e0c2; --chip-win:#22402a; --chip-win-ink:#d9ead8; } }
+  --ink:#f4f1ea; --ink-2:#b8bec7; --rule:#f4f1ea26; --series:#e3a13f; } }
 * { box-sizing:border-box; }
 body { margin:0; padding:56px 16px 80px; background:var(--bg); color:var(--ink); font:16px/1.55 Figtree,system-ui,sans-serif; }
 main { max-width:760px; margin:auto; }
@@ -105,10 +99,6 @@ th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule)
 th { color:var(--ink-2); font-weight:500; font-size:13px; }
 .date { font-size:13px; color:var(--ink-2); white-space:nowrap; }
 code { font-size:12px; white-space:nowrap; }
-.chip { display:inline-block; padding:3px 12px; border-radius:999px; font-size:13px; font-weight:500; white-space:nowrap; background:var(--rule); }
-.chip.agree { background:var(--chip-agree); }
-.chip.disagree { background:var(--chip-disagree); color:var(--chip-disagree-ink); }
-.chip.win { background:var(--chip-win); color:var(--chip-win-ink); }
 """
 
 
