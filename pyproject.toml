@@ -1,0 +1,19 @@
+[project]
+name = "judgement-gate"
+version = "0.1.0"
+description = "Commit your own take before the AI answers, then track who was right."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+mcp = ["mcp>=2"]
+
+[project.scripts]
+judgement-gate = "judgement_gate.cli:main"
+judgement-gate-hook = "judgement_gate.adapters.claude_code:main"
+judgement-gate-mcp = "judgement_gate.adapters.mcp:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

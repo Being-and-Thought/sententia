@@ -1,0 +1,51 @@
+"""Ledger: the decision lifecycle (commit -> AI answer -> resolve) and calibration stats."""
+import uuid
+
+from . import store
+
+WINNERS = ("me", "ai", "both", "neither")
+
+
+def commit(task: str, take: str, source: str = "unknown") -> str:
+    """Record the human's take before seeing the AI's answer. Returns the decision id."""
+    if not take.strip():
+        raise ValueError("take must not be empty")
+    did = uuid.uuid4().hex[:8]
+    store.append({"event": "commit", "id": did, "task": task[:500], "take": take, "source": source})
+    return did
+
+
+def record_ai(did: str, ai_answer: str, agrees: bool) -> None:
+    _need(did)
+    store.append({"event": "ai", "id": did, "ai_answer": ai_answer[:1000], "agrees": agrees})
+
+
+def resolve(did: str, winner: str) -> None:
+    if winner not in WINNERS:
+        raise ValueError(f"winner must be one of {', '.join(WINNERS)}")
+    _need(did)
+    store.append({"event": "resolve", "id": did, "winner": winner})
+
+
+def stats() -> dict:
+    rs = list(store.records().values())
+    compared = [r for r in rs if "agrees" in r]
+    disagreed = [r for r in compared if not r["agrees"] and "winner" in r]
+    won = sum(r["winner"] in ("me", "both") for r in disagreed)
+    return {
+        "decisions": len(rs),
+        "compared_with_ai": len(compared),
+        "agreed_with_ai_pct": _pct(sum(r["agrees"] for r in compared), len(compared)),
+        "resolved_disagreements": len(disagreed),
+        "you_right_when_disagreeing_pct": _pct(won, len(disagreed)),
+        "unresolved": [r["id"] for r in rs if "winner" not in r],
+    }
+
+
+def _need(did: str) -> None:
+    if did not in store.records():
+        raise KeyError(f"no decision with id {did}")
+
+
+def _pct(n: int, d: int) -> float | None:
+    return round(100 * n / d, 1) if d else None
