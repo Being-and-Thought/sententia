@@ -32,7 +32,8 @@ def _set_text(msg: dict, text: str) -> None:
 
 
 def gate(body: dict) -> tuple:
-    """Pure decision on a chat request: ('reply', text) | ('pass', body) | ('forward', body, did, take)."""
+    """Pure decision on a chat request:
+    ('reply', text) | ('pass', body) | ('forward', body, did, take, other_side_wanted)."""
     users = [m for m in body.get("messages", []) if m.get("role") == "user"]
     if not users:
         return "pass", body
@@ -40,14 +41,16 @@ def gate(body: dict) -> tuple:
     status, take = trigger.check(last)
     if status == "needs_take":
         return "reply", prompts.GATE_MESSAGE
-    for m in users:  # hide every take in the conversation, not just the latest
-        if trigger.TAKE.search(_text(m["content"])):
-            _set_text(m, trigger.strip_take(_text(m["content"])))
+    for m in users:  # hide every take and marker in the conversation, not just the latest
+        t = _text(m["content"])
+        if trigger.TAKE.search(t) or trigger.OTHER in t:
+            _set_text(m, trigger.strip_markers(t))
     if status == "skip":
         return "pass", body
     did = ledger.commit(last, take, source="proxy")
+    other = trigger.wants_other(last) or os.environ.get("JUDGEMENT_GATE_OTHER_SIDE") == "1"
     body["messages"] = [{"role": "system", "content": prompts.HIDDEN_TAKE_RULES}, *body["messages"]]
-    return "forward", body, did, take
+    return "forward", body, did, take, other
 
 
 def _completion(model: str, text: str) -> dict:
@@ -122,22 +125,30 @@ class Handler(BaseHTTPRequestHandler):
         if decision[0] == "pass" or stream or resp.status != 200:
             # ponytail: streamed gated answers aren't judged or footered. Buffer the SSE if that matters.
             return self._relay(resp)
-        _, _, did, take = decision
+        _, fwd, did, take, other = decision
         out = json.loads(resp.read())
         msg = out["choices"][0]["message"]
-        agrees = self._judge(model, take, msg.get("content") or "")
-        ledger.record_ai(did, msg.get("content") or "", agrees)
-        msg["content"] = (msg.get("content") or "") + prompts.footer(take, did, agrees)
+        answer = msg.get("content") or ""
+        agrees = self._judge(model, take, answer)
+        # ponytail: sequential extra calls. Run them in threads if latency matters.
+        other_side = None
+        if other:  # an independent run, told the obvious answer is wrong; it never sees the first answer
+            other_side = self._ask(model, [{"role": "system", "content": prompts.OTHER_SIDE}, *fwd["messages"][1:]])
+        ledger.record_ai(did, answer, agrees)
+        msg["content"] = answer + prompts.footer(take, did, agrees, other_side)
         self._send(200, json.dumps(out).encode())
 
-    def _judge(self, model: str, take: str, answer: str) -> bool | None:
-        """One extra call to the same model: did its answer agree with the user's take?"""
-        q = {"model": model, "messages": [{"role": "user", "content": prompts.JUDGE.format(take=take, answer=answer[:4000])}]}
+    def _ask(self, model: str, messages: list) -> str | None:
+        """One extra non-streamed call to the same model. None on any failure: extras never break the answer."""
         try:
-            r = self._call("POST", json.dumps(q).encode())
-            word = json.loads(r.read())["choices"][0]["message"]["content"].strip().lower()
+            r = self._call("POST", json.dumps({"model": model, "messages": messages}).encode())
+            return json.loads(r.read())["choices"][0]["message"]["content"]
         except Exception:
             return None
+
+    def _judge(self, model: str, take: str, answer: str) -> bool | None:
+        """Did the model's answer agree with the user's take?"""
+        word = (self._ask(model, [{"role": "user", "content": prompts.JUDGE.format(take=take, answer=answer[:4000])}]) or "").strip().lower()
         return True if word.startswith("yes") else False if word.startswith("no") else None
 
 

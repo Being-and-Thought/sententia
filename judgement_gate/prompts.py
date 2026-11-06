@@ -33,6 +33,12 @@ MCP_INSTRUCTIONS = (
     + "\nFinally call record_ai_answer saying whether you agree with their take."
 )
 
+OTHER_SIDE = (
+    "Judgement Gate other-side run: assume the most obvious answer to this question is wrong. "
+    "Give the best answer under that assumption in at most five sentences, "
+    "then say what evidence would decide between it and the obvious answer."
+)
+
 JUDGE = (
     "A person wrote this view before seeing an AI's answer.\n"
     "View: {take}\n\nAI answer: {answer}\n\n"
@@ -49,10 +55,14 @@ def committed(take: str, did: str) -> str:
     )
 
 
-def footer(take: str, did: str, agrees: bool | None) -> str:
-    """Shown under the AI's answer: your committed take next to the AI's."""
+def footer(take: str, did: str, agrees: bool | None, other_side: str | None = None) -> str:
+    """Shown under the AI's answer: your committed take next to the AI's, plus the other-side run if any."""
     verdict = {True: "agrees with you", False: "DISAGREES with you", None: "agreement unknown"}[agrees]
+    other = (
+        f"\nOther side (a separate run told the obvious answer is wrong):\n{other_side.strip()[:800]}\n"
+        if other_side else ""
+    )
     return (
-        f"\n\n---\nJudgement Gate · your take before the answer: \"{take}\" · AI {verdict}.\n"
+        f"\n\n---\nJudgement Gate · your take before the answer: \"{take}\" · AI {verdict}.\n{other}"
         f"Once you know the outcome: judgement-gate resolve {did} me|ai|both|neither"
     )

@@ -19,7 +19,8 @@ judgement_gate/
   ledger.py       decision lifecycle: commit -> record_ai -> resolve, plus stats
   store.py        append-only JSONL log (swap this to change backend)
   prompts.py      all user- and model-facing text, shared by every adapter
-  cli.py          judgement-gate stats | list | resolve
+  report.py       static HTML page of your record (tiles, weekly agreement trend, decisions)
+  cli.py          judgement-gate stats | list | report | resolve
   adapters/
     claude_code.py   UserPromptSubmit hook. Hard enforcement (blocks until you commit).
     mcp.py           MCP server for any MCP client. Soft enforcement (model chooses to comply).
@@ -59,7 +60,10 @@ JUDGEMENT_GATE_UPSTREAM=https://api.openai.com judgement-gate-proxy   # or https
 Then set the app's base URL to `http://127.0.0.1:8787/v1` and keep your API key as normal. The proxy:
 - answers a judgement call with no `take:` itself, without calling the model,
 - **strips your take** before forwarding, so the model can't simply agree with you,
-- makes one extra call to judge whether the answer agreed with your take, and shows both under the answer.
+- makes one extra call to judge whether the answer agreed with your take, and shows both under the answer,
+- with `!other` in the prompt (or `JUDGEMENT_GATE_OTHER_SIDE=1`), runs a second, independent answer told the obvious
+  answer is wrong, and shows it under the first. It never sees the first answer, so the gap between the two
+  shows how much the answer depends on framing. That counters the hidden steering Anthropic found (86% follow-through).
 
 Streamed answers are gated and your take is hidden, but they aren't judged or footered yet.
 
@@ -68,6 +72,7 @@ Streamed answers are gated and your take is hidden, but they aren't judged or fo
 judgement-gate list
 judgement-gate resolve <id> me|ai|both|neither
 judgement-gate stats
+judgement-gate report    # opens an HTML page: your agreement trend and who was right
 ```
 
 Log lives at `~/.judgement-gate/log.jsonl` (override with `JUDGEMENT_GATE_LOG`).
@@ -82,5 +87,5 @@ python3 -m tests.test_gate && python3 -m tests.test_proxy
 
 - **Anthropic-format proxy** (`/v1/messages`) alongside the OpenAI one.
 - **Judge streamed answers** by buffering the stream.
+- **"Is this necessary?" and "learn it first"**: offer a source and an optional quiz when you skip on unfamiliar material.
 - **Better trigger:** replace the keyword heuristic with a cheap classifier call once it misfires.
-- **Other-side run:** run the agent twice with opposite priors and show the gap (counters hidden steering).

@@ -19,7 +19,8 @@ class FakeModel(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         seen.append(body)
         judging = "Reply with exactly one word" in body["messages"][-1]["content"]
-        out = proxy._completion("m", "no" if judging else "Pick the active fund.")
+        other = "other-side run" in body["messages"][0]["content"]
+        out = proxy._completion("m", "no" if judging else "Pick the bond fund." if other else "Pick the active fund.")
         data = json.dumps(out).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -65,7 +66,13 @@ def test_proxy():
     assert _ask(port, "fix the typo") == "Pick the active fund."
     assert ledger.stats()["decisions"] == 1
 
-    # 4. Upstream down: clean 502, not a dropped connection.
+    # 4. !other: an independent opposite-assumption run, shown in the footer; markers never reach the model.
+    seen.clear()
+    reply = _ask(port, "which fund should I choose for my ISA? !other\ntake: the global tracker")
+    assert "Other side" in reply and "Pick the bond fund." in reply
+    assert all("!other" not in json.dumps(b) for b in seen) and len(seen) == 3  # answer, judge, other side
+
+    # 5. Upstream down: clean 502, not a dropped connection.
     dead = _start(proxy.serve("http://127.0.0.1:9", 0))
     try:
         _ask(dead, "fix the typo")

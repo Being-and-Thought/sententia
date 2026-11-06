@@ -9,6 +9,7 @@ DECISION_WORDS = re.compile(
 )
 TAKE = re.compile(r"^\s*(?:my\s+)?take\s*:\s*(.+)$", re.I | re.M)
 SKIP = "!skip"
+OTHER = "!other"  # ask for an other-side run (a second, opposite-assumption answer)
 MIN_WORDS = 8
 
 
@@ -24,6 +25,10 @@ def check(prompt: str) -> tuple[str, str | None]:
     return "skip", None
 
 
-def strip_take(prompt: str) -> str:
-    """Remove the take line, so a proxy can hide it from the model."""
-    return TAKE.sub("", prompt).strip()
+def wants_other(prompt: str) -> bool:
+    return OTHER in prompt
+
+
+def strip_markers(prompt: str) -> str:
+    """Remove the take line and gate markers, so a proxy can hide them from the model."""
+    return TAKE.sub("", prompt).replace(OTHER, "").strip()

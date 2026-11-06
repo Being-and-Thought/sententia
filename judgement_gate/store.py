@@ -27,5 +27,6 @@ def records() -> dict[str, dict]:
     for line in p.read_text().splitlines():
         if line.strip():
             e = json.loads(line)
-            out.setdefault(e["id"], {}).update({k: v for k, v in e.items() if k != "event"})
+            r = out.setdefault(e["id"], {"created": e["ts"]})
+            r.update({k: v for k, v in e.items() if k != "event"})
     return out
