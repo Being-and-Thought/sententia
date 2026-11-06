@@ -32,7 +32,7 @@ def stats() -> dict:
     rs = list(store.records().values())
     compared = [r for r in rs if r.get("agrees") is not None]
     disagreed = [r for r in compared if not r["agrees"] and "winner" in r]
-    won = sum(r["winner"] in ("me", "both") for r in disagreed)
+    won = sum(r["winner"] == "me" for r in disagreed)
     return {
         "decisions": len(rs),
         "compared_with_ai": len(compared),

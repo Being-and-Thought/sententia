@@ -22,7 +22,7 @@ def weekly_agreement(rs: list[dict]) -> list[tuple[str, float, int]]:
 
 def _chart(points: list[tuple[str, float, int]]) -> str:
     if len(points) < 2:
-        return '<p class="muted">The trend appears once you have compared decisions in two different weeks.</p>'
+        return '<p class="sub">Not enough data yet. This chart needs decisions from at least two different weeks.</p>'
     step = (W - LEFT - PAD) / (len(points) - 1)
     xy = [(LEFT + i * step, H - PAD - (pct / 100) * (H - 2 * PAD)) for i, (_, pct, _) in enumerate(points)]
     grid = "".join(
@@ -33,7 +33,7 @@ def _chart(points: list[tuple[str, float, int]]) -> str:
     line = " ".join(f"{x:.1f},{y:.1f}" for x, y in xy)
     marks = "".join(
         f'<g class="pt"><circle cx="{x:.1f}" cy="{y:.1f}" r="12" class="hit"/><circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" class="dot"/>'
-        f"<title>{wk}: agreed with the AI on {pct}% of {n} decision{'s' * (n != 1)}</title></g>"
+        f"<title>{wk}: AI agreed with your take in {pct:g}% of {n} decision{'s' * (n != 1)}</title></g>"
         for (x, y), (wk, pct, n) in zip(xy, points)
     )
     ends = (
@@ -41,7 +41,7 @@ def _chart(points: list[tuple[str, float, int]]) -> str:
         f'<text x="{W - PAD}" y="{H - 8}" class="axis" text-anchor="end">{points[-1][0]}</text>'
     )
     return (
-        f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="Weekly share of decisions where you agreed with the AI">'
+        f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="AI agreement rate by week">'
         f'{grid}<polyline points="{line}" class="line"/>{marks}{ends}</svg>'
     )
 
@@ -56,13 +56,13 @@ def _chip(text: str, kind: str) -> str:
     return f'<span class="chip {kind}">{escape(text)}</span>'
 
 
-AI_CHIP = {True: ("Agreed", "agree"), False: ("Disagreed", "disagree"), None: ("–", "plain")}
-WIN_CHIP = {"me": ("You", "win"), "ai": ("AI", "agree"), "both": ("Both", "plain"), "neither": ("Neither", "plain")}
+AI_CHIP = {True: ("Agreed with you", "agree"), False: ("Disagreed with you", "disagree"), None: ("–", "plain")}
+WIN_CHIP = {"me": ("You were right", "win"), "ai": ("AI was right", "agree"), "both": ("Both right", "plain"), "neither": ("Neither right", "plain")}
 
 
 def _row(r: dict) -> str:
     ai = _chip(*AI_CHIP[r.get("agrees")])
-    outcome = _chip(*WIN_CHIP[r["winner"]]) if "winner" in r else f"<code>resolve {r['id']}</code>"
+    outcome = _chip(*WIN_CHIP[r["winner"]]) if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
     return f'<tr><td class="date">{when}</td><td>{escape(r["take"])}</td><td>{ai}</td><td>{outcome}</td></tr>'
 
@@ -116,27 +116,27 @@ def render() -> str:
     rs = sorted(store.records().values(), key=lambda r: r["created"], reverse=True)
     s = ledger.stats()
     disagreed = [r for r in rs if r.get("agrees") is False and "winner" in r]
-    ai_right = round(100 * sum(r["winner"] in ("ai", "both") for r in disagreed) / len(disagreed), 1) if disagreed else None
+    ai_right = round(100 * sum(r["winner"] == "ai" for r in disagreed) / len(disagreed), 1) if disagreed else None
     rows = "".join(_row(r) for r in rs[:100])
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Judgement record</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Judgement Gate report</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{FONTS}">
 <style>{CSS}</style></head><body><main>
-<div class="eyebrow">Judgement Gate · {time.strftime('%d %b %Y')}</div>
-<h1>Your judgement,<br><em>on the record.</em></h1>
-<p class="sub">Every time you committed a view before the AI answered, and how it turned out.</p>
+<div class="eyebrow">Generated {time.strftime('%d %b %Y, %H:%M')}</div>
+<h1>Judgement Gate report</h1>
+<p class="sub">Decisions where you wrote your own answer before the AI answered.</p>
 <div class="tiles">
-{_tile("Agreed with the AI", s["agreed_with_ai_pct"], f"of {s['compared_with_ai']} compared", hero=True)}
-{_tile("You were right when you disagreed", s["you_right_when_disagreeing_pct"], f"of {s['resolved_disagreements']} resolved")}
-{_tile("AI was right when you disagreed", ai_right, "consider deferring more" if (ai_right or 0) > 60 else "")}
-{_tile("Decisions", s["decisions"], f"{len(s['unresolved'])} awaiting an outcome")}
+{_tile("AI agreed with your take", s["agreed_with_ai_pct"], f"{s['compared_with_ai']} decisions with an AI answer", hero=True)}
+{_tile("You were right, when the AI disagreed", s["you_right_when_disagreeing_pct"], f"{s['resolved_disagreements']} disagreements with an outcome")}
+{_tile("AI was right, when it disagreed", ai_right, f"{s['resolved_disagreements']} disagreements with an outcome")}
+{_tile("Decisions", s["decisions"], f"{len(s['unresolved'])} without an outcome yet")}
 </div>
-<h2>Agreement with the AI, <em>week by week.</em></h2>
-<p class="sub">A rising line can mean you're deferring more. Read it against who turned out to be right.</p>
+<h2>AI agreement rate by week</h2>
+<p class="sub">Percentage of each week's decisions where the AI's answer agreed with your take.</p>
 <div class="panel">{_chart(weekly_agreement(rs))}</div>
-<h2>Every decision, <em>and who was right.</em></h2>
-<p class="sub">Pending ones: <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code></p>
-<div class="panel table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI</th><th>Who was right</th></tr></thead>
+<h2>Decisions</h2>
+<p class="sub">To record an outcome: <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code></p>
+<div class="panel table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI answer</th><th>Outcome</th></tr></thead>
 <tbody>{rows or '<tr><td colspan="4" class="note">No decisions yet.</td></tr>'}</tbody></table></div>
 <p class="sub" style="margin-top:32px;font-size:13px">Log: {escape(str(store.path()))}</p>
 </main></body></html>"""
