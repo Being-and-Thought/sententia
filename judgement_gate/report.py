@@ -52,13 +52,18 @@ def _tile(label: str, value, note: str = "", hero: bool = False) -> str:
             f'<div class="value">{v}</div><div class="note">{note}</div></div>')
 
 
-AI_TEXT = {True: "Agreed with you", False: "Disagreed with you", None: "–"}
-WIN_TEXT = {"me": "You were right", "ai": "AI was right", "both": "Both right", "neither": "Neither right"}
+AI_LABEL = {True: ("Agreed with you", "blue"), False: ("Disagreed with you", "amber"), None: ("–", "")}
+WIN_LABEL = {"me": ("You were right", "green"), "ai": ("AI was right", "blue"),
+             "both": ("Both right", ""), "neither": ("Neither right", "")}
+
+
+def _label(text: str, tone: str) -> str:
+    return f'<span class="tag {tone}">{escape(text)}</span>' if tone or text != "–" else text
 
 
 def _row(r: dict) -> str:
-    ai = AI_TEXT[r.get("agrees")]
-    outcome = WIN_TEXT[r["winner"]] if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
+    ai = _label(*AI_LABEL[r.get("agrees")])
+    outcome = _label(*WIN_LABEL[r["winner"]]) if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
     return f'<tr><td class="date">{when}</td><td>{escape(r["take"])}</td><td>{ai}</td><td>{outcome}</td></tr>'
 
@@ -68,9 +73,15 @@ FONTS = ("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0
 
 CSS = """
 :root { color-scheme: light; --bg:#f4f1ea; --card:#fffdf8; --hero:#1f2a37; --hero-ink:#f4f1ea;
-  --ink:#1f2a37; --ink-2:#4b5563; --rule:#1f2a3726; --series:#2f5d8a; }
+  --ink:#1f2a37; --ink-2:#4b5563; --rule:#1f2a3726; --series:#2f5d8a;
+  --tag-blue:#24496d; --tag-blue-bg:#eaf0f7; --tag-blue-line:#2f5d8a55;
+  --tag-amber:#7a4a0c; --tag-amber-bg:#fbf1e2; --tag-amber-line:#b7791f66;
+  --tag-green:#2d5a35; --tag-green-bg:#ecf3ea; --tag-green-line:#3f7a4a55; }
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#14181e; --card:#1c2129; --hero:#f4f1ea; --hero-ink:#1f2a37;
-  --ink:#f4f1ea; --ink-2:#b8bec7; --rule:#f4f1ea26; --series:#e3a13f; } }
+  --ink:#f4f1ea; --ink-2:#b8bec7; --rule:#f4f1ea26; --series:#e3a13f;
+  --tag-blue:#a9c4e3; --tag-blue-bg:#1f2b3a; --tag-blue-line:#a9c4e340;
+  --tag-amber:#ecc58e; --tag-amber-bg:#2e2416; --tag-amber-line:#ecc58e40;
+  --tag-green:#acd1b1; --tag-green-bg:#1f2c22; --tag-green-line:#acd1b140; } }
 * { box-sizing:border-box; }
 body { margin:0; padding:56px 16px 80px; background:var(--bg); color:var(--ink); font:16px/1.55 Figtree,system-ui,sans-serif; }
 main { max-width:760px; margin:auto; }
@@ -99,6 +110,11 @@ th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule)
 th { color:var(--ink-2); font-weight:500; font-size:13px; }
 .date { font-size:13px; color:var(--ink-2); white-space:nowrap; }
 code { font-size:12px; white-space:nowrap; }
+.tag { display:inline-block; padding:1px 6px; border:1px solid var(--rule); border-radius:4px; background:var(--bg);
+  font-size:12px; font-weight:600; line-height:18px; white-space:nowrap; }
+.tag.blue { color:var(--tag-blue); border-color:var(--tag-blue-line); background:var(--tag-blue-bg); }
+.tag.amber { color:var(--tag-amber); border-color:var(--tag-amber-line); background:var(--tag-amber-bg); }
+.tag.green { color:var(--tag-green); border-color:var(--tag-green-line); background:var(--tag-green-bg); }
 """
 
 
