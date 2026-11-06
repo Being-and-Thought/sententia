@@ -46,16 +46,70 @@ def _chart(points: list[tuple[str, float, int]]) -> str:
     )
 
 
-def _tile(label: str, value, note: str = "") -> str:
-    v = "–" if value is None else (f"{value}%" if isinstance(value, float) else str(value))
-    return f'<div class="tile"><div class="label">{label}</div><div class="value">{v}</div><div class="muted">{note}</div></div>'
+def _tile(label: str, value, note: str = "", hero: bool = False) -> str:
+    v = "–" if value is None else (f"{value:g}%" if isinstance(value, float) else str(value))
+    return (f'<div class="tile{" hero" * hero}"><div class="label">{label}</div>'
+            f'<div class="value">{v}</div><div class="note">{note}</div></div>')
+
+
+def _chip(text: str, kind: str) -> str:
+    return f'<span class="chip {kind}">{escape(text)}</span>'
+
+
+AI_CHIP = {True: ("Agreed", "agree"), False: ("Disagreed", "disagree"), None: ("–", "plain")}
+WIN_CHIP = {"me": ("You", "win"), "ai": ("AI", "agree"), "both": ("Both", "plain"), "neither": ("Neither", "plain")}
 
 
 def _row(r: dict) -> str:
-    ai = {True: "Agreed", False: "Disagreed", None: "–"}[r.get("agrees")]
-    outcome = escape(r["winner"]) if "winner" in r else f"<code>resolve {r['id']}</code>"
+    ai = _chip(*AI_CHIP[r.get("agrees")])
+    outcome = _chip(*WIN_CHIP[r["winner"]]) if "winner" in r else f"<code>resolve {r['id']}</code>"
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
-    return f"<tr><td>{when}</td><td>{escape(r['take'])}</td><td>{ai}</td><td>{outcome}</td></tr>"
+    return f'<tr><td class="date">{when}</td><td>{escape(r["take"])}</td><td>{ai}</td><td>{outcome}</td></tr>'
+
+
+FONTS = ("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400"
+         "&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono&display=swap")
+
+CSS = """
+:root { color-scheme: light; --bg:#ffffeb; --card:#ffffff; --hero:#1a1a1a; --hero-ink:#ffffeb;
+  --ink:#1a1a1a; --ink-2:#444; --rule:#1a1a1a26; --series:#034f46;
+  --chip-agree:#f0d7ff; --chip-disagree:#ffd9cf; --chip-disagree-ink:#7f1c34; --chip-win:#cef5ca; --chip-win-ink:#114e0b; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#1a1a1a; --card:#222; --hero:#ffffeb; --hero-ink:#1a1a1a;
+  --ink:#ffffeb; --ink-2:#ccc; --rule:#ffffeb26; --series:#ffa946;
+  --chip-agree:#4a3a57; --chip-disagree:#5c2a22; --chip-disagree-ink:#ffd9cf; --chip-win:#1f4a1b; --chip-win-ink:#cef5ca; } }
+* { box-sizing:border-box; }
+body { margin:0; padding:56px 16px 80px; background:var(--bg); color:var(--ink); font:16px/1.55 Figtree,system-ui,sans-serif; }
+main { max-width:760px; margin:auto; }
+h1, h2, .value { font-family:"EB Garamond",Georgia,serif; font-weight:400; letter-spacing:-0.01em; }
+h1 { font-size:clamp(40px,8vw,60px); line-height:1.02; margin:12px 0 16px; }
+h2 { font-size:clamp(26px,5vw,34px); line-height:1.1; margin:64px 0 8px; }
+em { font-style:italic; }
+.eyebrow, code, .axis, .date { font-family:"IBM Plex Mono",ui-monospace,monospace; }
+.eyebrow { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); }
+.sub, .note, .label { color:var(--ink-2); overflow-wrap:anywhere; }
+.label, .note { font-size:14px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-top:32px; }
+.tile { background:var(--card); border:1px solid var(--rule); border-radius:24px; padding:20px; }
+.tile.hero { background:var(--hero); color:var(--hero-ink); border-color:transparent; }
+.tile.hero .label, .tile.hero .note { color:inherit; opacity:.75; }
+.value { font-size:48px; line-height:1.1; margin:8px 0 4px; }
+.panel { background:var(--card); border:1px solid var(--rule); border-radius:32px; padding:24px 20px 12px; margin-top:20px; }
+svg { width:100%; height:auto; display:block; }
+.grid { stroke:var(--rule); stroke-width:1; } .axis { fill:var(--ink-2); font-size:11px; }
+.line { fill:none; stroke:var(--series); stroke-width:2; stroke-linejoin:round; }
+.dot { fill:var(--series); stroke:var(--card); stroke-width:2; } .hit { fill:transparent; }
+.pt:hover .dot { r:6.5; }
+.table-wrap { overflow-x:auto; padding:8px 4px; }
+table { width:100%; border-collapse:collapse; font-size:15px; }
+th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule); vertical-align:top; }
+th { color:var(--ink-2); font-weight:500; font-size:13px; }
+.date { font-size:13px; color:var(--ink-2); white-space:nowrap; }
+code { font-size:12px; white-space:nowrap; }
+.chip { display:inline-block; padding:3px 12px; border-radius:999px; font-size:13px; font-weight:500; white-space:nowrap; background:var(--rule); }
+.chip.agree { background:var(--chip-agree); }
+.chip.disagree { background:var(--chip-disagree); color:var(--chip-disagree-ink); }
+.chip.win { background:var(--chip-win); color:var(--chip-win-ink); }
+"""
 
 
 def render() -> str:
@@ -65,41 +119,26 @@ def render() -> str:
     ai_right = round(100 * sum(r["winner"] in ("ai", "both") for r in disagreed) / len(disagreed), 1) if disagreed else None
     rows = "".join(_row(r) for r in rs[:100])
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Judgement Gate record</title>
-<style>
-:root {{ color-scheme: light; --surface:#fcfcfb; --ink:#0b0b0b; --ink-2:#52514e; --rule:#e4e3df; --series:#2a78d6; }}
-@media (prefers-color-scheme: dark) {{ :root {{ color-scheme: dark; --surface:#1a1a19; --ink:#f0efec; --ink-2:#c3c2b7; --rule:#34332f; --series:#3987e5; }} }}
-body {{ margin:0; padding:32px 16px; background:var(--surface); color:var(--ink); font:15px/1.5 system-ui,sans-serif; }}
-main {{ max-width:720px; margin:auto; }}
-h1 {{ font-size:22px; margin:0 0 4px; }} h2 {{ font-size:16px; margin:32px 0 4px; }}
-.muted, .label {{ color:var(--ink-2); font-size:13px; overflow-wrap:anywhere; }}
-.tiles {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:20px; }}
-.tile {{ border:1px solid var(--rule); border-radius:8px; padding:12px; }}
-.value {{ font-size:26px; font-weight:600; }}
-svg {{ width:100%; height:auto; }}
-.grid {{ stroke:var(--rule); stroke-width:1; }} .axis {{ fill:var(--ink-2); font-size:11px; }}
-.line {{ fill:none; stroke:var(--series); stroke-width:2; }}
-.dot {{ fill:var(--series); stroke:var(--surface); stroke-width:2; }} .hit {{ fill:transparent; }}
-.pt:hover .dot {{ r:6.5; }}
-.table-wrap {{ overflow-x:auto; }}
-table {{ width:100%; border-collapse:collapse; font-size:13px; }}
-th, td {{ text-align:left; padding:6px 8px; border-bottom:1px solid var(--rule); vertical-align:top; }}
-th {{ color:var(--ink-2); font-weight:500; }} code {{ font-size:12px; white-space:nowrap; }}
-</style></head><body><main>
-<h1>Your judgement record</h1>
-<p class="muted">Generated {time.strftime('%d %b %Y, %H:%M')} from {escape(str(store.path()))}</p>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Judgement record</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{FONTS}">
+<style>{CSS}</style></head><body><main>
+<div class="eyebrow">Judgement Gate · {time.strftime('%d %b %Y')}</div>
+<h1>Your judgement,<br><em>on the record.</em></h1>
+<p class="sub">Every time you committed a view before the AI answered, and how it turned out.</p>
 <div class="tiles">
-{_tile("Decisions", s["decisions"], f"{len(s['unresolved'])} awaiting an outcome")}
-{_tile("Agreed with the AI", s["agreed_with_ai_pct"], f"of {s['compared_with_ai']} compared")}
+{_tile("Agreed with the AI", s["agreed_with_ai_pct"], f"of {s['compared_with_ai']} compared", hero=True)}
 {_tile("You were right when you disagreed", s["you_right_when_disagreeing_pct"], f"of {s['resolved_disagreements']} resolved")}
-{_tile("AI was right when you disagreed", ai_right, "so consider deferring more" if (ai_right or 0) > 60 else "")}
+{_tile("AI was right when you disagreed", ai_right, "consider deferring more" if (ai_right or 0) > 60 else "")}
+{_tile("Decisions", s["decisions"], f"{len(s['unresolved'])} awaiting an outcome")}
 </div>
-<h2>Agreement with the AI, by week</h2>
-<p class="muted">A rising line can mean you're deferring more. Check it against who turned out to be right.</p>
-{_chart(weekly_agreement(rs))}
-<h2>Decisions</h2>
-<div class="table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI</th><th>Who was right <span class="muted">(pending: <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code>)</span></th></tr></thead>
-<tbody>{rows or '<tr><td colspan="4" class="muted">No decisions yet.</td></tr>'}</tbody></table></div>
+<h2>Agreement with the AI, <em>week by week.</em></h2>
+<p class="sub">A rising line can mean you're deferring more. Read it against who turned out to be right.</p>
+<div class="panel">{_chart(weekly_agreement(rs))}</div>
+<h2>Every decision, <em>and who was right.</em></h2>
+<p class="sub">Pending ones: <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code></p>
+<div class="panel table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI</th><th>Who was right</th></tr></thead>
+<tbody>{rows or '<tr><td colspan="4" class="note">No decisions yet.</td></tr>'}</tbody></table></div>
+<p class="sub" style="margin-top:32px;font-size:13px">Log: {escape(str(store.path()))}</p>
 </main></body></html>"""
 
 
