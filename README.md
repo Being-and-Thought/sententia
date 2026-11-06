@@ -23,6 +23,7 @@ judgement_gate/
   adapters/
     claude_code.py   UserPromptSubmit hook. Hard enforcement (blocks until you commit).
     mcp.py           MCP server for any MCP client. Soft enforcement (model chooses to comply).
+    proxy.py         OpenAI-compatible proxy for any model/app. Hard enforcement, and hides your take.
 ```
 
 The core has no dependencies. A new adapter (proxy, browser extension, Slack bot) is one thin file over
@@ -51,6 +52,17 @@ Other clients: point their MCP config at the `judgement-gate-mcp` command.
 }
 ```
 
+**Proxy (any model, any app with a base URL setting):**
+```sh
+JUDGEMENT_GATE_UPSTREAM=https://api.openai.com judgement-gate-proxy   # or https://openrouter.ai/api, http://localhost:11434 (Ollama)
+```
+Then set the app's base URL to `http://127.0.0.1:8787/v1` and keep your API key as normal. The proxy:
+- answers a judgement call with no `take:` itself, without calling the model,
+- **strips your take** before forwarding, so the model can't simply agree with you,
+- makes one extra call to judge whether the answer agreed with your take, and shows both under the answer.
+
+Streamed answers are gated and your take is hidden, but they aren't judged or footered yet.
+
 **Your record:**
 ```sh
 judgement-gate list
@@ -63,11 +75,12 @@ Log lives at `~/.judgement-gate/log.jsonl` (override with `JUDGEMENT_GATE_LOG`).
 ## Test
 
 ```sh
-python3 -m tests.test_gate
+python3 -m tests.test_gate && python3 -m tests.test_proxy
 ```
 
 ## Next
 
-- **Proxy adapter:** an OpenAI/Anthropic-compatible proxy that uses `trigger.strip_take` to hide your take from the model, so the AI can't simply agree with you. It covers any model and any app that lets you set a base URL.
+- **Anthropic-format proxy** (`/v1/messages`) alongside the OpenAI one.
+- **Judge streamed answers** by buffering the stream.
 - **Better trigger:** replace the keyword heuristic with a cheap classifier call once it misfires.
 - **Other-side run:** run the agent twice with opposite priors and show the gap (counters hidden steering).

@@ -13,6 +13,7 @@ mcp = ["mcp>=2"]
 judgement-gate = "judgement_gate.cli:main"
 judgement-gate-hook = "judgement_gate.adapters.claude_code:main"
 judgement-gate-mcp = "judgement_gate.adapters.mcp:main"
+judgement-gate-proxy = "judgement_gate.adapters.proxy:main"
 
 [build-system]
 requires = ["hatchling"]

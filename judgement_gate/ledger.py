@@ -15,7 +15,8 @@ def commit(task: str, take: str, source: str = "unknown") -> str:
     return did
 
 
-def record_ai(did: str, ai_answer: str, agrees: bool) -> None:
+def record_ai(did: str, ai_answer: str, agrees: bool | None) -> None:
+    """Record the AI's answer. agrees=None when it could not be judged; it is left out of stats."""
     _need(did)
     store.append({"event": "ai", "id": did, "ai_answer": ai_answer[:1000], "agrees": agrees})
 
@@ -29,7 +30,7 @@ def resolve(did: str, winner: str) -> None:
 
 def stats() -> dict:
     rs = list(store.records().values())
-    compared = [r for r in rs if "agrees" in r]
+    compared = [r for r in rs if r.get("agrees") is not None]
     disagreed = [r for r in compared if not r["agrees"] and "winner" in r]
     won = sum(r["winner"] in ("me", "both") for r in disagreed)
     return {
