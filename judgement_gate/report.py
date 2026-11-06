@@ -71,12 +71,12 @@ FONTS = ("https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0
          "&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono&display=swap")
 
 CSS = """
-:root { color-scheme: light; --bg:#ffffeb; --card:#ffffff; --hero:#1a1a1a; --hero-ink:#ffffeb;
-  --ink:#1a1a1a; --ink-2:#444; --rule:#1a1a1a26; --series:#034f46;
-  --chip-agree:#f0d7ff; --chip-disagree:#ffd9cf; --chip-disagree-ink:#7f1c34; --chip-win:#cef5ca; --chip-win-ink:#114e0b; }
-@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#1a1a1a; --card:#222; --hero:#ffffeb; --hero-ink:#1a1a1a;
-  --ink:#ffffeb; --ink-2:#ccc; --rule:#ffffeb26; --series:#ffa946;
-  --chip-agree:#4a3a57; --chip-disagree:#5c2a22; --chip-disagree-ink:#ffd9cf; --chip-win:#1f4a1b; --chip-win-ink:#cef5ca; } }
+:root { color-scheme: light; --bg:#f4f1ea; --card:#fffdf8; --hero:#1f2a37; --hero-ink:#f4f1ea;
+  --ink:#1f2a37; --ink-2:#4b5563; --rule:#1f2a3726; --series:#2f5d8a;
+  --chip-agree:#dbe6f3; --chip-disagree:#f8e0c2; --chip-disagree-ink:#7a3e00; --chip-win:#d9ead8; --chip-win-ink:#1e5631; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#14181e; --card:#1c2129; --hero:#f4f1ea; --hero-ink:#1f2a37;
+  --ink:#f4f1ea; --ink-2:#b8bec7; --rule:#f4f1ea26; --series:#e3a13f;
+  --chip-agree:#263a52; --chip-disagree:#55361a; --chip-disagree-ink:#f8e0c2; --chip-win:#22402a; --chip-win-ink:#d9ead8; } }
 * { box-sizing:border-box; }
 body { margin:0; padding:56px 16px 80px; background:var(--bg); color:var(--ink); font:16px/1.55 Figtree,system-ui,sans-serif; }
 main { max-width:760px; margin:auto; }
