@@ -18,7 +18,7 @@ Personal, business and money decisions are gated, for example "should I…", "is
 
 | Part | What it does |
 |---|---|
-| Browser extension (`extension/`) | Works on chatgpt.com and claude.ai. It holds a judgement-call message until you write your view in a panel, keeps that view in your browser so the AI never sees it, and asks afterwards whether the AI agreed and whether you kept your view. The toolbar button shows your record and lets you record outcomes. |
+| Browser extension (`extension/`) | Works on chatgpt.com and claude.ai. It holds a judgement-call message until you write your view in a panel, or choose to learn the basics first, keeps that view in your browser so the AI never sees it, and asks afterwards whether the AI agreed and whether you kept your view. The toolbar button shows your record and lets you record outcomes. |
 | Proxy (`judgement-gate-proxy`) | Sits between any app and an OpenAI or Anthropic-format API. It strips your take before the model sees it, has a judge model check whether the answer agreed, and shows your take and the verdict under the answer. |
 | Claude Code hook (`judgement-gate-hook`) | Blocks a judgement-call prompt until you add a take. Claude Code shows the agent the whole prompt, so the agent can see your take here. |
 | MCP server (`judgement-gate-mcp`) | Gives any MCP client tools to commit a take, record the answer and final choice, and resolve outcomes. The model chooses whether to follow it. |

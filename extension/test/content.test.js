@@ -131,3 +131,32 @@ test("follow-ups in the same chat aren't gated again, but a new chat is", async 
   assert.deepEqual(p.sent, ["click", "click"]);
   assert.ok(p.shadow().querySelector("textarea"), "a judgement call in a new chat is gated");
 });
+
+test("Learn the basics first adds a request to the message and sends it, without saving a view", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  const composer = p.w.document.querySelector("#prompt-textarea");
+  // jsdom has no editing commands, so stand in for the browser's insertText.
+  p.w.document.execCommand = (command, _ui, text) => {
+    composer.textContent += text;
+    return command === "insertText";
+  };
+  p.send();
+  p.button("Learn the basics first").click();
+  assert.equal(p.shadow(), null, "the panel closes");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.deepEqual(p.sent, ["click"]);
+  assert.match(composer.textContent, /^should I accept.*three short questions/s);
+  assert.equal(p.stored.events, undefined);
+});
+
+test("if the site's editor rejects the request, nothing is sent and you are told why", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.w.document.execCommand = () => false;
+  p.send();
+  p.button("Learn the basics first").click();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.deepEqual(p.sent, []);
+  assert.match(p.shadow().querySelector(".jg-error").textContent, /Couldn't add the request/);
+});

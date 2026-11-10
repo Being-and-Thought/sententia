@@ -23,6 +23,11 @@
   // After a view or a skip, follow-ups in the same chat aren't gated again for this long, matching the Python hook.
   const FOLLOW_UP_WINDOW_MS = 30 * 60 * 1000;
   const NEW_CHAT_PATHS = ["/", "/new"]; // ChatGPT and Claude's empty-chat pages: a new conversation is gated afresh
+  // Added to your message when you choose to learn first. Unlike your view, this is meant for the AI.
+  const LEARN_REQUEST = "\n\nBefore giving your view or a recommendation, explain the few ideas I need to judge this "
+    + "well in under 200 words and name one or two reputable sources. Then ask me three short questions to check I "
+    + "understand, and wait for my answers before telling me what you think.";
+  const LEARN_SEND_DELAY_MS = 100; // rich editors update their state after the insert, so the send waits briefly
 
   const site = SITES[root.location.hostname.replace(/^www\./, "")] || FALLBACK;
   const state = { enabled: true, bypass: false, gateOpen: false, answeredAt: 0 };
@@ -79,6 +84,26 @@
     }
   }
 
+  // Adds text to the end of the message box. Returns false if the site's editor didn't accept it.
+  function appendToComposer(text) {
+    const composer = doc.querySelector(site.composer);
+    if (!composer) return false;
+    if (composer.tagName === "TEXTAREA") {
+      composer.value += text;
+      composer.dispatchEvent(new root.Event("input", { bubbles: true }));
+      return true;
+    }
+    composer.focus();
+    const range = doc.createRange();
+    range.selectNodeContents(composer);
+    range.collapse(false);
+    const selection = root.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    // Rich editors such as ProseMirror only pick up text that comes through the browser's editing commands.
+    return doc.execCommand("insertText", false, text);
+  }
+
   function el(tag, attrs, ...children) {
     const node = doc.createElement(tag);
     for (const [k, v] of Object.entries(attrs || {})) {
@@ -112,13 +137,15 @@
     return { group, value: () => chosen };
   }
 
-  function gateCard(onSave, onSkip) {
+  function gateCard(onSave, onLearn, onSkip) {
     const take = el("textarea", { id: "jg-take", rows: "3", placeholder: "I would ... because ..." });
     const picker = confidencePicker();
     const error = el("p", { class: "jg-error", role: "alert" });
     const save = el("button", { type: "button", class: "jg-primary", text: "Save my view and send" });
+    const learn = el("button", { type: "button", class: "jg-secondary", text: "Learn the basics first" });
     const skip = el("button", { type: "button", class: "jg-secondary", text: "Skip" });
     save.addEventListener("click", () => onSave(take.value.trim(), picker.value(), error));
+    learn.addEventListener("click", () => onLearn(error));
     skip.addEventListener("click", onSkip);
     const card = el("div", { class: "jg-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "jg-title" },
       el("p", { class: "jg-eyebrow", text: "Judgement Gate" }),
@@ -126,7 +153,8 @@
       el("p", { class: "jg-sub", text: "This looks like a judgement call. Before the AI answers, ask whether it needs deciding now, then write down your own view. It stays in this browser and is not sent to the AI." }),
       el("label", { for: "jg-take", class: "jg-label", text: "Your view" }), take,
       el("p", { class: "jg-label", text: "How sure are you? (optional)" }), picker.group,
-      error, el("div", { class: "jg-actions" }, save, skip));
+      el("p", { class: "jg-sub jg-hint", text: "Not sure you know enough to judge yet? Learn the basics first asks the AI to explain them and test you before it gives a view." }),
+      error, el("div", { class: "jg-actions" }, save, learn, skip));
     return { card, take };
   }
 
@@ -148,7 +176,15 @@
       openTracker(event.id, take);
       send();
     };
-    const { card, take } = gateCard(onSave, () => { close(); send(); });
+    const onLearn = (error) => {
+      if (!appendToComposer(LEARN_REQUEST)) {
+        error.textContent = "Couldn't add the request to your message on this site. You can ask the AI yourself to explain the basics and test you before it gives a view.";
+        return;
+      }
+      close();
+      root.setTimeout(send, LEARN_SEND_DELAY_MS);
+    };
+    const { card, take } = gateCard(onSave, onLearn, () => { close(); send(); });
     mounted = mount(card, "jg-backdrop");
     mounted.shadow.addEventListener("keydown", (e) => {
       if (e.key === "Escape") close();
