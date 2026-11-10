@@ -1,6 +1,6 @@
 [project]
 name = "judgement-gate"
-version = "0.1.0"
+version = "0.2.0"
 description = "Commit your own take before the AI answers, then track who was right."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -18,3 +18,16 @@ judgement-gate-proxy = "judgement_gate.adapters.proxy:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"judgement_gate/report.py" = ["E501"]  # inline CSS and HTML template
+"judgement_gate/cli.py" = ["E501"]  # aligned stats table

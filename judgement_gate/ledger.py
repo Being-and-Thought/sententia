@@ -1,18 +1,38 @@
 """Ledger: the decision lifecycle (commit -> AI answer -> resolve) and calibration stats."""
+import time
 import uuid
 
 from . import store
 
 WINNERS = ("me", "ai", "both", "neither")
+OVERDUE_DAYS = 7
+MAX_REMINDER_IDS = 5
 
 
-def commit(task: str, take: str, source: str = "unknown") -> str:
+def commit(task: str, take: str, source: str = "unknown", session: str | None = None) -> str:
     """Record the human's take before seeing the AI's answer. Returns the decision id."""
     if not take.strip():
         raise ValueError("take must not be empty")
     did = uuid.uuid4().hex[:8]
-    store.append({"event": "commit", "id": did, "task": task[:500], "take": take, "source": source})
+    event = {"event": "commit", "id": did, "task": task[:500], "take": take[:1000], "source": source}
+    if session:
+        event["session"] = session
+    store.append(event)
     return did
+
+
+def recent_in_session(session: str, within_s: float) -> bool:
+    """True if this session committed a take in the last within_s seconds (a follow-up, not a new decision)."""
+    cutoff = time.time() - within_s
+    return any(r.get("session") == session and r["created"] >= cutoff for r in store.records().values())
+
+
+def overdue(days: float = OVERDUE_DAYS) -> list[str]:
+    """Ids of decisions older than `days` with no outcome yet, oldest first, capped for display."""
+    cutoff = time.time() - days * 86400
+    old = sorted((r for r in store.records().values() if "winner" not in r and r["created"] < cutoff),
+                 key=lambda r: r["created"])
+    return [r["id"] for r in old][:MAX_REMINDER_IDS]
 
 
 def record_ai(did: str, ai_answer: str, agrees: bool | None) -> None:

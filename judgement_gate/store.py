@@ -4,6 +4,7 @@ Swap this module to change the backend (SQLite, a team server); nothing else tou
 """
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -15,6 +16,7 @@ def path() -> Path:
 def append(event: dict) -> None:
     p = path()
     p.parent.mkdir(parents=True, exist_ok=True)
+    # shortcut: no file lock. One short line per O_APPEND write is safe enough for one user; lock for a team server.
     with p.open("a") as f:
         f.write(json.dumps({"ts": time.time(), **event}) + "\n")
 
@@ -24,9 +26,22 @@ def records() -> dict[str, dict]:
     p = path()
     if not p.exists():
         return out
-    for line in p.read_text().splitlines():
-        if line.strip():
-            e = json.loads(line)
-            r = out.setdefault(e["id"], {"created": e["ts"]})
-            r.update({k: v for k, v in e.items() if k != "event"})
+    for n, line in enumerate(p.read_text().splitlines(), 1):
+        e = _parse(line)
+        if e is None:
+            if line.strip():
+                print(f"judgement-gate: skipping unreadable line {n} in {p}", file=sys.stderr)
+            continue
+        r = out.setdefault(e["id"], {"created": e["ts"]})
+        r.update({k: v for k, v in e.items() if k != "event"})
     return out
+
+
+def _parse(line: str) -> dict | None:
+    """One event, or None if the line is blank or not a valid event (e.g. a half-written line after a crash)."""
+    try:
+        e = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    ok = isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("ts"), (int, float))
+    return e if ok else None

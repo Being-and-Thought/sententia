@@ -34,7 +34,7 @@ def _chart(points: list[tuple[str, float, int]]) -> str:
     marks = "".join(
         f'<g class="pt"><circle cx="{x:.1f}" cy="{y:.1f}" r="12" class="hit"/><circle cx="{x:.1f}" cy="{y:.1f}" r="4.5" class="dot"/>'
         f"<title>{wk}: AI agreed with your take in {pct:g}% of {n} decision{'s' * (n != 1)}</title></g>"
-        for (x, y), (wk, pct, n) in zip(xy, points)
+        for (x, y), (wk, pct, n) in zip(xy, points, strict=True)
     )
     ends = (
         f'<text x="{LEFT}" y="{H - 8}" class="axis">{points[0][0]}</text>'

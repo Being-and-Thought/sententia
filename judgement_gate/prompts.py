@@ -1,11 +1,20 @@
 """All user- and model-facing text in one place, shared by every adapter."""
-from .trigger import SKIP
+from .trigger import MIN_TAKE_WORDS, SKIP
 
 GATE_MESSAGE = (
-    "Judgement Gate: this looks like a judgement call.\n"
-    "Before the AI answers, add one line with your own view, then resend:\n"
-    "  take: <your answer, expectation, or what would make this wrong>\n"
+    "Judgement Gate: this looks like a judgement call. Make it yours before the AI weighs in.\n"
+    "Take a minute and add one line, then resend:\n"
+    "  take: <what you would do> because <your main reason>\n"
+    "Before you write it, ask yourself what you expect to happen, and what would change your mind.\n"
     f"Or add {SKIP} to go straight through."
+)
+
+WEAK_TAKE = (
+    "Judgement Gate: that isn't a take yet. It's too short, or it hands the decision back to the AI.\n"
+    f"Say what you would do and why, in a sentence of at least {MIN_TAKE_WORDS} words:\n"
+    "  take: <what you would do> because <your main reason>\n"
+    "If you're unsure, commit to your best guess anyway. A wrong guess you can check later teaches you more "
+    f"than no guess at all. Or add {SKIP}."
 )
 
 CORE_RULES = (
@@ -27,8 +36,10 @@ HIDDEN_TAKE_RULES = (
 
 MCP_INSTRUCTIONS = (
     "Before substantial work on a judgement call (a decision, recommendation, analysis or interpretation), "
-    "ask the user for their own one-line take FIRST, before giving any view of yours, and call commit_take. "
-    "If they say skip, go straight through.\n"
+    "ask the user for their own one-line take FIRST: what they would do and why. Give no view of yours, "
+    "no options list and no hints until they have committed, then call commit_take. "
+    "If their take is vague, one or two words, or defers to you ('not sure', 'you decide'), press once: "
+    "ask what they would do if they had to choose now, and why. If they say skip, go straight through.\n"
     + ANSWER_RULES
     + "\nFinally call record_ai_answer saying whether you agree with their take."
 )
@@ -53,6 +64,14 @@ def committed(take: str, did: str) -> str:
         + ANSWER_RULES
         + f"\nIf the judgement-gate MCP tools are available, call record_ai_answer for id {did}."
     )
+
+
+def reminder(ids: list[str]) -> str:
+    """One line nudging the user to record outcomes, or '' if nothing is overdue."""
+    if not ids:
+        return ""
+    return (f"\n{len(ids)} older decision{'s' * (len(ids) != 1)} still need an outcome "
+            f"({' '.join(ids)}): judgement-gate resolve <id> me|ai|both|neither")
 
 
 def footer(take: str, did: str, agrees: bool | None, other_side: str | None = None) -> str:

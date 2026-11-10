@@ -1,14 +1,18 @@
 """MCP adapter: works with any MCP client. Soft enforcement (the model chooses to comply)."""
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
-from .. import ledger, prompts
+from .. import ledger, prompts, trigger
 
 server = MCPServer("judgement-gate", instructions=prompts.MCP_INSTRUCTIONS)
 
 
 @server.tool()
 def commit_take(task: str, take: str) -> str:
-    """Record the user's own take on a task BEFORE the AI answers. Returns a decision id."""
+    """Record the user's own take on a task BEFORE the AI answers. Returns a decision id.
+    Rejects vague takes: ask the user again for what they would do and why."""
+    if trigger.is_weak_take(take):
+        raise ToolError(prompts.WEAK_TAKE)  # ToolError text reaches the model; other exceptions are masked
     return ledger.commit(task, take, source="mcp")
 
 

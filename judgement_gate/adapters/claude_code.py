@@ -1,25 +1,46 @@
-"""Claude Code adapter: a UserPromptSubmit hook that enforces the gate (hard enforcement)."""
+"""Claude Code adapter: a UserPromptSubmit hook that enforces the gate (hard enforcement).
+
+Limit: Claude Code shows the agent the whole prompt, so the agent still sees your take. Use the proxy to hide it.
+"""
 import json
 import sys
 
 from .. import ledger, prompts, trigger
 
+FOLLOW_UP_WINDOW_S = 30 * 60  # a gated-looking prompt this soon after a take in the same session is a follow-up
+
+
+def decide(event: dict) -> dict | None:
+    """Hook output for one UserPromptSubmit event, or None to let the prompt through untouched."""
+    prompt, session = event.get("prompt"), event.get("session_id")
+    if not isinstance(prompt, str):
+        return None
+    status, take = trigger.check(prompt)
+    if status == "needs_take" and isinstance(session, str) and ledger.recent_in_session(session, FOLLOW_UP_WINDOW_S):
+        return None
+    if status == "needs_take":
+        return {"decision": "block", "reason": prompts.GATE_MESSAGE + prompts.reminder(ledger.overdue())}
+    if status == "weak_take":
+        return {"decision": "block", "reason": prompts.WEAK_TAKE}
+    if status != "has_take":
+        return None
+    did = ledger.commit(prompt, take, source="claude-code", session=session if isinstance(session, str) else None)
+    context = prompts.committed(take, did)
+    overdue = ledger.overdue()
+    if overdue:
+        context += "\nAt the end of your answer, remind the user:" + prompts.reminder(overdue)
+    return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": context}}
+
 
 def main() -> None:
-    prompt = json.load(sys.stdin).get("prompt", "")
-    status, take = trigger.check(prompt)
-    if status == "needs_take":
-        print(json.dumps({"decision": "block", "reason": prompts.GATE_MESSAGE}))
-    elif status == "has_take":
-        did = ledger.commit(prompt, take, source="claude-code")
-        # ponytail: the agent still sees the take in the prompt, so sycophancy risk remains.
-        # A proxy adapter can strip it with trigger.strip_take before forwarding.
-        print(json.dumps({
-            "hookSpecificOutput": {
-                "hookEventName": "UserPromptSubmit",
-                "additionalContext": prompts.committed(take, did),
-            }
-        }))
+    try:
+        event = json.load(sys.stdin)
+    except json.JSONDecodeError as e:
+        # A non-zero exit other than 2 is a non-blocking error: Claude Code shows it and the prompt proceeds.
+        sys.exit(f"judgement-gate-hook: bad hook input: {e}")
+    out = decide(event) if isinstance(event, dict) else None
+    if out:
+        print(json.dumps(out))
 
 
 if __name__ == "__main__":

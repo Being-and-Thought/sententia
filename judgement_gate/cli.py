@@ -1,7 +1,10 @@
-"""CLI: judgement-gate stats [--json] | list | report | resolve <id> <me|ai|both|neither>"""
+"""CLI: judgement-gate stats [--json] | list | report | resolve <id> <me|ai|both|neither> | init"""
 import json
+import os
+import shutil
 import sys
 import webbrowser
+from pathlib import Path
 
 from . import ledger, report, store
 
@@ -28,11 +31,44 @@ def main(argv: list[str] | None = None) -> None:
         path = report.write()
         print(path)
         webbrowser.open(path.as_uri())
+    elif cmd == "init":
+        path = claude_settings_path()
+        added = install_hook(path)
+        print(f"{'Added' if added else 'Already installed:'} judgement-gate-hook in {path}")
+        print("For the MCP tools too: claude mcp add judgement-gate -- judgement-gate-mcp")
     elif cmd == "resolve" and len(argv) == 3:
         ledger.resolve(argv[1], argv[2])
         print(f"resolved {argv[1]} -> {argv[2]}")
     else:
         sys.exit(__doc__)
+
+
+HOOK_COMMAND = "judgement-gate-hook"
+
+
+def claude_settings_path() -> Path:
+    return Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "settings.json"
+
+
+def install_hook(path: Path) -> bool:
+    """Add the UserPromptSubmit hook to a Claude Code settings file, keeping everything else.
+    Returns False if it was already there. Backs the old file up to settings.json.bak first."""
+    settings = json.loads(path.read_text()) if path.exists() else {}
+    hooks = settings.get("hooks", {}) if isinstance(settings, dict) else None
+    groups = hooks.get("UserPromptSubmit", []) if isinstance(hooks, dict) else None
+    if not isinstance(groups, list):
+        raise SystemExit(f"{path}: unexpected shape for hooks.UserPromptSubmit, add the hook by hand (see README)")
+    entries = [h for g in groups if isinstance(g, dict) for h in g.get("hooks", [])]
+    commands = [h.get("command") for h in entries if isinstance(h, dict)]
+    if HOOK_COMMAND in commands:
+        return False
+    groups.append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
+    settings.setdefault("hooks", hooks)["UserPromptSubmit"] = groups
+    if path.exists():
+        shutil.copy2(path, path.with_suffix(".json.bak"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2) + "\n")
+    return True
 
 
 if __name__ == "__main__":
