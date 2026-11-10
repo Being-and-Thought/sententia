@@ -20,9 +20,12 @@
   };
   const FALLBACK = { composer: '[contenteditable="true"], textarea', send: 'button[type="submit"]' };
   const CONFIDENCE_CHOICES = [50, 60, 70, 80, 90, 100];
+  // After a view or a skip, follow-ups in the same chat aren't gated again for this long, matching the Python hook.
+  const FOLLOW_UP_WINDOW_MS = 30 * 60 * 1000;
+  const NEW_CHAT_PATHS = ["/", "/new"]; // ChatGPT and Claude's empty-chat pages: a new conversation is gated afresh
 
   const site = SITES[root.location.hostname.replace(/^www\./, "")] || FALLBACK;
-  const state = { enabled: true, bypass: false, gateOpen: false };
+  const state = { enabled: true, bypass: false, gateOpen: false, answeredAt: 0 };
 
   JG.isEnabled().then((on) => { state.enabled = on; });
   root.chrome.storage.onChanged.addListener((changes) => {
@@ -39,10 +42,15 @@
       event.stopImmediatePropagation();
       return;
     }
-    if (!state.enabled || !JG.isJudgementCall(text)) return;
+    if (!state.enabled || isFollowUp() || !JG.isJudgementCall(text)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     openGate(text);
+  }
+
+  function isFollowUp() {
+    const newChat = NEW_CHAT_PATHS.includes(root.location.pathname.replace(/\/$/, "") || "/");
+    return !newChat && Date.now() - state.answeredAt < FOLLOW_UP_WINDOW_MS;
   }
 
   function onKeydown(event) {
@@ -59,6 +67,7 @@
 
   // Sends the message the gate stopped, letting it past the gate this once.
   function send() {
+    state.answeredAt = Date.now();
     state.bypass = true;
     try {
       const button = doc.querySelector(site.send);
