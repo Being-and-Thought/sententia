@@ -2,7 +2,7 @@
 
 Judgement Gate asks for your own view before an AI answers a judgement call, then keeps a record of whether the AI agreed, whether you changed your mind, and who turned out to be right.
 
-Warnings and checks that come after an AI has answered barely change what people choose. In a 2026 Behavioural Insights Team trial, an AI recommending an unsuitable fund took the share of people choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Disclosing the AI's conflict of interest did not help either, and expert analysts followed an agent's planted lean 86% of the time without noticing. By the time people see the answer they are anchored on it, so the gate gets their own judgement down first. The studies and the reasoning behind each part of the tool are in [RESEARCH.md](RESEARCH.md).
+Warnings and checks that come after an AI has answered barely change what people choose. In a 2026 Behavioural Insights Team trial, an AI recommending an unsuitable fund took the share of people choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Disclosing the AI's conflict of interest did not help either, and expert analysts followed an agent's planted lean 86% of the time without noticing. By the time people see the answer they are anchored on it, so the gate gets their own judgement down first. The studies and the reasoning behind each part of the tool are in [RESEARCH.md](RESEARCH.md). The larger product this is heading towards, a way for organisations to measure whether human oversight of AI is real, is set out in [DIRECTION.md](DIRECTION.md).
 
 ## How it works
 
@@ -87,4 +87,4 @@ After changing `trigger.py`, run `python3 -m tests.test_extension --write` to re
 
 ## Not done yet
 
-The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. There is no licence or PyPI release yet, no team view, and no evidence yet that the gate improves decisions, which would need a small trial.
+The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. There is no licence or PyPI release yet, and no evidence yet that the gate improves decisions. The trial that would test it, and the team view, error drills and independent judge it needs, are described in [DIRECTION.md](DIRECTION.md).
