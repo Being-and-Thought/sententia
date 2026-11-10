@@ -68,8 +68,10 @@ def test_hook_and_reminders():
     store.append({"event": "commit", "id": "old1", "ts": time.time() - 30 * 86400, "task": "t", "take": "x"})
     assert "old1" in ledger.overdue()
     assert "old1" in claude_code.decide({"prompt": gated, "session_id": "s3"})["reason"]
+    assert "old1" in claude_code.decide({"hook_event_name": "SessionStart"})["systemMessage"]
     resolve("old1", "ai")
     assert "old1" not in ledger.overdue()
+    assert "old1" not in (claude_code.decide({"hook_event_name": "SessionStart"}) or {}).get("systemMessage", "")
 
 
 def test_confidence_final_and_calibration():
@@ -131,6 +133,7 @@ def test_install_hook():
     assert cli.install_hook(path) is True and cli.install_hook(path) is False
     s = json.loads(path.read_text())
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
+    assert len(s["hooks"]["SessionStart"]) == 1
     assert path.with_suffix(".json.bak").exists()
 
 

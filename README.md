@@ -43,7 +43,7 @@ uv tool install "~/Code-Projects/judgement-gate[mcp]"   # puts judgement-gate, -
 
 **Browser extension.** Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `JUDGEMENT_GATE_LOG=~/Downloads/judgement-gate-log.jsonl judgement-gate report`.
 
-**Claude Code hook.** `judgement-gate init` adds the hook to `~/.claude/settings.json`, and `judgement-gate init --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
+**Claude Code hook.** `judgement-gate init` adds the hook, which gates prompts and lists decisions waiting for an outcome when a session starts, to `~/.claude/settings.json`, and `judgement-gate init --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
 
 **MCP.** `claude mcp add judgement-gate -- judgement-gate-mcp`, or point another client's MCP config at the `judgement-gate-mcp` command.
 

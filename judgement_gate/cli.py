@@ -79,26 +79,33 @@ def claude_settings_path() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "settings.json"
 
 
+HOOK_EVENTS = ("UserPromptSubmit", "SessionStart")  # gate prompts, and remind about outcomes when a session starts
+
+
 def install_hook(path: Path) -> bool:
-    """Add the UserPromptSubmit hook to a Claude Code settings file, keeping everything else.
-    Returns False if it was already there. Backs the old file up to settings.json.bak first."""
+    """Add the hook for each of HOOK_EVENTS to a Claude Code settings file, keeping everything else.
+    Returns False if nothing needed adding. Backs the old file up to settings.json.bak first."""
     settings = json.loads(path.read_text()) if path.exists() else {}
-    hooks = settings.get("hooks", {}) if isinstance(settings, dict) else None
-    groups = hooks.get("UserPromptSubmit", []) if isinstance(hooks, dict) else None
-    if not isinstance(groups, list):
-        raise SystemExit(f"{path}: unexpected shape for hooks.UserPromptSubmit, add the hook by hand (see README)")
-    entries = [h for g in groups if isinstance(g, dict) for h in g.get("hooks", [])]
-    commands = [h.get("command") for h in entries if isinstance(h, dict)]
-    if HOOK_COMMAND in commands:
+    hooks = settings.setdefault("hooks", {}) if isinstance(settings, dict) else None
+    if not isinstance(hooks, dict):
+        raise SystemExit(f"{path}: unexpected shape for hooks, add the hook by hand (see README)")
+    missing = [e for e in HOOK_EVENTS if not _has_hook(hooks.get(e, []), path, e)]
+    for event in missing:
+        hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
+    if not missing:
         return False
-    groups.append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
-    settings.setdefault("hooks", hooks)["UserPromptSubmit"] = groups
     if path.exists():
         shutil.copy2(path, path.with_suffix(".json.bak"))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, indent=2) + "\n")
     return True
 
+
+def _has_hook(groups, path: Path, event: str) -> bool:
+    if not isinstance(groups, list):
+        raise SystemExit(f"{path}: unexpected shape for hooks.{event}, add the hook by hand (see README)")
+    entries = [h for g in groups if isinstance(g, dict) for h in g.get("hooks", [])]
+    return HOOK_COMMAND in [h.get("command") for h in entries if isinstance(h, dict)]
 
 if __name__ == "__main__":
     main()

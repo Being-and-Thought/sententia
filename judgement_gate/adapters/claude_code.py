@@ -11,7 +11,9 @@ FOLLOW_UP_WINDOW_S = 30 * 60  # a gated-looking prompt this soon after a take in
 
 
 def decide(event: dict) -> dict | None:
-    """Hook output for one UserPromptSubmit event, or None to let the prompt through untouched."""
+    """Hook output for one hook event, or None to let it through untouched."""
+    if event.get("hook_event_name") == "SessionStart":
+        return session_start()
     prompt, session = event.get("prompt"), event.get("session_id")
     if not isinstance(prompt, str) or not store.enabled():
         return None
@@ -34,6 +36,14 @@ def decide(event: dict) -> dict | None:
     if overdue:
         context += "\nAt the end of your answer, remind the user:" + prompts.reminder(overdue)
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": context}}
+
+
+def session_start() -> dict | None:
+    """Show the user decisions still waiting for an outcome when a Claude Code session starts."""
+    overdue = ledger.overdue()
+    if not overdue or not store.enabled():
+        return None
+    return {"systemMessage": "Judgement Gate:" + prompts.reminder(overdue)}
 
 
 def main() -> None:
