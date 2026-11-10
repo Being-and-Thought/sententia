@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Judgement Gate</title>
+<link rel="stylesheet" href="panel.css">
+<style>
+  body { margin: 0; width: 380px; padding: 20px 18px 18px; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--sans); }
+  h1 { margin: 0; font: 400 28px/1.1 var(--serif); letter-spacing: -0.02em; }
+  h2 { margin: 22px 0 8px; font: 400 20px/1.2 var(--serif); }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .switch { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .tile { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px; }
+  .tile:first-child { background: var(--accent); color: var(--accent-ink); border-color: var(--shadow); box-shadow: 3px 3px 0 0 var(--shadow); }
+  .tile .v { font: 400 28px/1.1 var(--serif); margin: 4px 0 2px; }
+  .tile .l { font-size: 12px; opacity: .8; }
+  .band { display: grid; grid-template-columns: 6.5em 1fr 5.5em; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
+  .bar { height: 10px; border-radius: 6px; background: var(--bar); overflow: hidden; }
+  .bar span { display: block; height: 100%; background: var(--bar-fill); }
+  .open { list-style: none; margin: 0; padding: 0; }
+  .open li { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
+  .open .when { font-size: 12px; color: var(--ink-2); }
+  .open .jg-actions { gap: 6px; margin-top: 8px; }
+  .open .jg-secondary { padding: 5px 9px; font-size: 12px; }
+  .muted { color: var(--ink-2); margin: 0; }
+  .links { display: flex; justify-content: space-between; margin-top: 18px; font-size: 13px; }
+  a { color: inherit; text-underline-offset: 3px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <h1>Judgement Gate</h1>
+    <label class="switch"><input type="checkbox" id="enabled"> On</label>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <h2>How often your view was right</h2>
+  <div id="calibration"></div>
+  <h2>Waiting for an outcome</h2>
+  <ul class="open" id="open"></ul>
+  <div class="links">
+    <a href="#" id="export">Download log</a>
+    <a href="https://github.com/Joe-Speed/judgement-gate/blob/main/RESEARCH.md" target="_blank" rel="noopener">Why it asks first</a>
+  </div>
+  <script src="rules.js"></script>
+  <script src="core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

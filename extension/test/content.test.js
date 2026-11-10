@@ -1,0 +1,115 @@
+// The content script against a fake chat page: npm test (from extension/).
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { webcrypto } = require("node:crypto");
+const { JSDOM } = require("jsdom");
+
+const EXT = path.join(__dirname, "..");
+const GATED = "should I accept the job offer from the startup or stay where I am";
+const TICK_MS = 0;
+const tick = () => new Promise((resolve) => setTimeout(resolve, TICK_MS));
+
+function page(text) {
+  const dom = new JSDOM(
+    `<body><div id="prompt-textarea" contenteditable="true">${text}</div>
+     <button data-testid="send-button">Send</button></body>`,
+    { url: "https://chatgpt.com/c/1", runScripts: "outside-only" });
+  const w = dom.window;
+  const stored = {};
+  const listeners = [];
+  w.chrome = {
+    storage: {
+      local: {
+        get: async (key) => (key in stored ? { [key]: structuredClone(stored[key]) } : {}),
+        set: async (items) => {
+          Object.assign(stored, structuredClone(items));
+          const changes = Object.fromEntries(Object.entries(items).map(([k, v]) => [k, { newValue: v }]));
+          for (const fn of listeners) fn(changes);
+        },
+      },
+      onChanged: { addListener: (fn) => listeners.push(fn) },
+    },
+    runtime: { getURL: (p) => `chrome-extension://test/${p}` },
+  };
+  Object.defineProperty(w, "crypto", { value: webcrypto });
+  for (const file of ["rules.js", "core.js", "content.js"]) w.eval(fs.readFileSync(path.join(EXT, file), "utf8"));
+  const sent = [];
+  w.document.querySelector("[data-testid=send-button]").addEventListener("click", () => sent.push("click"));
+  const shadow = () => w.document.querySelector("[data-judgement-gate]")?.shadowRoot ?? null;
+  const button = (label) => [...shadow().querySelectorAll("button")].find((b) => b.textContent === label);
+  const send = () => w.document.querySelector("[data-testid=send-button]").click();
+  return { w, stored, sent, shadow, button, send };
+}
+
+test("a message that isn't a judgement call sends normally", async () => {
+  const p = page("fix the typo in my cover letter");
+  await tick();
+  p.send();
+  assert.deepEqual(p.sent, ["click"]);
+  assert.equal(p.shadow(), null);
+});
+
+test("a judgement call is held until you write a real view, which is saved but never sent", async () => {
+  const p = page(GATED);
+  await tick();
+  p.send();
+  assert.deepEqual(p.sent, [], "the site never saw the click");
+  const take = p.shadow().querySelector("textarea");
+  assert.ok(take, "the gate panel is open");
+
+  p.send();
+  assert.deepEqual(p.sent, [], "a second click while the panel is open is also held");
+
+  take.value = "not sure";
+  p.button("Save my view and send").click();
+  assert.match(p.shadow().querySelector(".jg-error").textContent, /isn't a view yet/);
+  assert.deepEqual(p.sent, []);
+
+  take.value = "stay, because the startup only has six months of runway";
+  p.button("80%").click();
+  p.button("Save my view and send").click();
+  await tick();
+  assert.deepEqual(p.sent, ["click"], "the original message is sent once");
+  assert.ok(!p.w.document.querySelector("#prompt-textarea").textContent.includes("runway"), "the view is not in the chat");
+  const [commit] = p.stored.events;
+  assert.equal(commit.take, "stay, because the startup only has six months of runway");
+  assert.equal(commit.confidence, 80);
+  assert.equal(commit.task, GATED);
+
+  p.button("No").click();
+  await tick();
+  p.button("Switched to the AI's").click();
+  await tick();
+  assert.deepEqual(p.stored.events.map((e) => e.event), ["commit", "ai", "final"]);
+  assert.equal(p.stored.events[1].agrees, false);
+  assert.equal(p.stored.events[2].final, "switched");
+});
+
+test("Enter in the composer is held the same way, and Escape closes without sending", async () => {
+  const p = page(GATED);
+  await tick();
+  const composer = p.w.document.querySelector("#prompt-textarea");
+  const enter = new p.w.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+  composer.dispatchEvent(enter);
+  assert.equal(enter.defaultPrevented, true);
+  p.shadow().querySelector("textarea").dispatchEvent(new p.w.KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+  assert.equal(p.shadow(), null);
+  assert.deepEqual(p.sent, []);
+});
+
+test("Skip sends without saving anything, and turning the gate off lets everything through", async () => {
+  const p = page(GATED);
+  await tick();
+  p.send();
+  p.button("Skip").click();
+  assert.deepEqual(p.sent, ["click"]);
+  assert.equal(p.stored.events, undefined);
+
+  await p.w.JG.setEnabled(false);
+  p.send();
+  assert.deepEqual(p.sent, ["click", "click"]);
+  assert.equal(p.shadow(), null);
+});

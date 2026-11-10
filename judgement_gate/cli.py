@@ -1,4 +1,12 @@
-"""CLI: judgement-gate stats [--json] | list | report | resolve <id> <me|ai|both|neither> | init"""
+"""Usage: judgement-gate <command>
+  stats [--json]                          your record so far
+  list                                    every decision
+  report                                  open the HTML report
+  final <id> kept|switched                after reading the answer, did you keep your view?
+  resolve <id> me|ai|both|neither         once you know the outcome, who was right?
+  on | off                                turn the gate on or off for every tool
+  init [--project]                        add the Claude Code hook (globally, or for this folder only)
+"""
 import json
 import os
 import shutil
@@ -11,36 +19,57 @@ from . import ledger, report, store
 
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
-    cmd = argv[0] if argv else "stats"
+    cmd, args = (argv[0], argv[1:]) if argv else ("stats", [])
+    try:
+        _run(cmd, args)
+    except (KeyError, ValueError) as e:
+        sys.exit(f"judgement-gate: {e.args[0] if e.args else e}")
+
+
+def _run(cmd: str, args: list[str]) -> None:
     if cmd == "stats":
-        s = ledger.stats()
-        if "--json" in argv:
-            return print(json.dumps(s, indent=2))
-        pct = lambda v: "–" if v is None else f"{v:g}%"  # noqa: E731
-        print(f"""Judgement Gate stats
-  Decisions                              {s['decisions']}  ({len(s['unresolved'])} without an outcome yet)
-  AI agreed with your take               {pct(s['agreed_with_ai_pct'])}  ({s['compared_with_ai']} decisions with an AI answer)
-  You were right, when the AI disagreed  {pct(s['you_right_when_disagreeing_pct'])}  ({s['resolved_disagreements']} disagreements with an outcome)""")
-        if s["unresolved"]:
-            print(f"\n  Without an outcome: {' '.join(s['unresolved'][:10])}"
-                  "\n  Record one: judgement-gate resolve <id> me|ai|both|neither\n  Full report: judgement-gate report")
-    elif cmd == "list":
+        return print(json.dumps(ledger.stats(), indent=2)) if "--json" in args else print_stats(ledger.stats())
+    if cmd == "list":
         for did, r in store.records().items():
-            print(f"{did}  agrees={r.get('agrees', '?')}  winner={r.get('winner', '-')}  take: {r['take'][:70]}")
-    elif cmd == "report":
+            print(f"{did}  agrees={r.get('agrees', '?')}  final={r.get('final', '-')}  "
+                  f"winner={r.get('winner', '-')}  take: {r['take'][:70]}")
+        return None
+    if cmd == "report":
         path = report.write()
         print(path)
-        webbrowser.open(path.as_uri())
-    elif cmd == "init":
-        path = claude_settings_path()
+        return webbrowser.open(path.as_uri())
+    if cmd in ("on", "off"):
+        store.set_enabled(cmd == "on")
+        return print(f"Judgement Gate is {cmd} for every tool.")
+    if cmd == "init":
+        path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
         added = install_hook(path)
         print(f"{'Added' if added else 'Already installed:'} judgement-gate-hook in {path}")
-        print("For the MCP tools too: claude mcp add judgement-gate -- judgement-gate-mcp")
-    elif cmd == "resolve" and len(argv) == 3:
-        ledger.resolve(argv[1], argv[2])
-        print(f"resolved {argv[1]} -> {argv[2]}")
-    else:
-        sys.exit(__doc__)
+        return print("For the MCP tools too: claude mcp add judgement-gate -- judgement-gate-mcp")
+    if cmd == "final" and len(args) == 2:
+        ledger.record_final(*args)
+        return print(f"recorded {args[0]}: {args[1]}")
+    if cmd == "resolve" and len(args) == 2:
+        ledger.resolve(*args)
+        return print(f"resolved {args[0]} -> {args[1]}")
+    sys.exit(__doc__)
+
+
+def print_stats(s: dict) -> None:
+    pct = lambda v: "–" if v is None else f"{v:g}%"  # noqa: E731
+    print(f"""Judgement Gate stats{'' if store.enabled() else ' (the gate is off: judgement-gate on)'}
+  Decisions                              {s['decisions']}  ({len(s['unresolved'])} without an outcome yet)
+  AI agreed with your take               {pct(s['agreed_with_ai_pct'])}  ({s['compared_with_ai']} decisions with an AI answer)
+  You switched, when the AI disagreed    {pct(s['switched_after_disagreeing_pct'])}  ({s['finals_after_disagreeing']} disagreements where you recorded a final choice)
+  You were right, when the AI disagreed  {pct(s['you_right_when_disagreeing_pct'])}  ({s['resolved_disagreements']} disagreements with an outcome)""")
+    bands = [b for b in s["calibration"] if b["n"]]
+    if bands:
+        print("\n  How often your take was right, by how sure you said you were")
+        for b in bands:
+            print(f"    {b['band']:<8} {pct(b['right_pct'])}  ({b['n']} decisions)")
+    if s["unresolved"]:
+        print(f"\n  Without an outcome: {' '.join(s['unresolved'][:10])}"
+              "\n  Record one: judgement-gate resolve <id> me|ai|both|neither\n  Full report: judgement-gate report")
 
 
 HOOK_COMMAND = "judgement-gate-hook"

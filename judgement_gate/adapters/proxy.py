@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .. import ledger, prompts, trigger
+from .. import ledger, prompts, store, trigger
 
 OPENAI, ANTHROPIC = "openai", "anthropic"
 FORWARD_HEADERS = {"authorization", "content-type", "openai-organization", "openai-project", "http-referer",
@@ -51,9 +51,9 @@ def _set_text(msg: dict, text: str) -> None:
 
 def gate(body: dict) -> tuple:
     """Pure decision on a chat request (either format; messages share a shape):
-    ('reply', text) | ('pass', body) | ('forward', body, did, take, other_side_wanted)."""
+    ('reply', text) | ('pass', body) | ('learn', body) | ('forward', body, did, take, other_side_wanted)."""
     users = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") == "user"]
-    if not users:
+    if not users or not store.enabled():
         return "pass", body
     last = _text(users[-1].get("content"))
     status, take = trigger.check(last)
@@ -66,9 +66,12 @@ def gate(body: dict) -> tuple:
         t = _text(m.get("content"))
         if trigger.has_marker(t) or trigger.OTHER in t:
             _set_text(m, trigger.strip_markers(t))
+    if status == "learn":
+        return "learn", body
     if status != "has_take":
         return "pass", body
-    did = ledger.commit(last, take, source="proxy")
+    take, confidence = trigger.split_confidence(take)
+    did = ledger.commit(last, take, source="proxy", confidence=confidence)
     other = trigger.wants_other(last) or os.environ.get("JUDGEMENT_GATE_OTHER_SIDE") == "1"
     return "forward", body, did, take, other
 
@@ -224,6 +227,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(completion(fmt, model, decision[1])).encode())
         if decision[0] == "pass":
             return self._relay(self._call("POST", json.dumps(body).encode()))
+        if decision[0] == "learn":
+            return self._relay(self._call("POST", json.dumps(with_system(body, fmt, prompts.LEARN_FIRST)).encode()))
         self._judged(fmt, model, stream, *decision[1:])
 
     def _judged(self, fmt: str, model: str, stream: bool, body: dict, did: str, take: str, other: bool) -> None:

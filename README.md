@@ -1,42 +1,39 @@
 # Judgement Gate
 
-Commit your own take **before** the AI answers. Then track who was right.
+Judgement Gate asks for your own view before an AI answers a judgement call, then keeps a record of whether the AI agreed, whether you changed your mind, and who turned out to be right.
 
-Friction *after* an AI answers doesn't work. In BIT's 2026 trial, recommending the unsuitable fund took the share choosing it from 21% to 47%, and an "are you sure?" screen barely changed that. Disclosing a conflict of interest didn't help either (Bayreuth, 2026). Analysts followed an agent's coin-flip lean 86% of the time, and none of them noticed (Anthropic, 2026). Once you've seen the answer, you're anchored. Judgement Gate asks for your view first, so you have something to compare against.
-
-Research base: `~/joes-vault/Projects/Judgement Gate/Judgement Gate Overview.md`.
+Warnings and checks that come after an AI has answered barely change what people choose. In a 2026 Behavioural Insights Team trial, an AI recommending an unsuitable fund took the share of people choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Disclosing the AI's conflict of interest did not help either, and expert analysts followed an agent's planted lean 86% of the time without noticing. By the time people see the answer they are anchored on it, so the gate gets their own judgement down first. The studies and the reasoning behind each part of the tool are in [RESEARCH.md](RESEARCH.md).
 
 ## How it works
 
-1. You ask an AI for a judgement call (a decision, recommendation, analysis).
-2. The gate asks for your one-line `take:` first: what you would do, and why. A take that's too short or hands the
-   decision back ("not sure", "you decide") is sent back once with a nudge to commit to a best guess. `!skip` goes
-   straight through.
-3. The AI answers independently, says whether it agrees, gives the strongest case for the other option, and says where it's likely wrong.
-4. Later, `resolve` who was right. Decisions over a week old without an outcome are listed under the next gate or
-   answer until you do. `stats` shows how often the AI agrees with you, and who wins when it doesn't.
+When a prompt looks like a judgement call, such as a decision, a recommendation or a choice between options, the gate first asks whether it needs deciding now and whether the AI adds anything you couldn't work out yourself. If it does, you write one line saying what you would do and why, and you can add how sure you are. A take that is too short, or that hands the decision back with "not sure" or "you decide", is sent back once with a nudge to commit to a best guess.
 
-**What gets gated.** Personal, business and money decisions ("should I…", "is it worth…", "X or keep Y", "which offer…").
-Coding and tooling prompts are left alone unless you add a `take:` yourself. Follow-ups in a conversation that
-already has a take aren't gated again. The rules and their labelled test prompts are in `trigger.py` and
-`tests/test_trigger.py`; add a prompt there when it misfires.
+The AI then answers independently, says whether it agrees, gives the strongest case for the other option and says where it is most likely to be wrong. After reading the answer you can record whether you kept your view or switched to the AI's, and once the outcome is known you record who was right. The report shows how often the AI agrees with you, how often you switch when it doesn't, who wins those disagreements, and whether your confidence matches how often you are right.
+
+If you don't know enough to judge yet, `!learn` asks the AI to explain the basics, point to sources and test you before it gives any view. `!skip` goes straight through, and `judgement-gate off` turns the gate off everywhere until you turn it back on.
+
+Personal, business and money decisions are gated, for example "should I…", "is it worth…", "X or keep Y" and "which offer…". Coding and tooling prompts are left alone unless you add a take yourself, and follow-ups in a conversation that already has a take are not gated again. The rules live in `judgement_gate/trigger.py` and are checked against the labelled prompts in `tests/test_trigger.py`, so a prompt that gets gated wrongly should be added there.
+
+## Where it runs
+
+| Part | What it does |
+|---|---|
+| Browser extension (`extension/`) | Works on chatgpt.com and claude.ai. It holds a judgement-call message until you write your view in a panel, keeps that view in your browser so the AI never sees it, and asks afterwards whether the AI agreed and whether you kept your view. The toolbar button shows your record and lets you record outcomes. |
+| Proxy (`judgement-gate-proxy`) | Sits between any app and an OpenAI or Anthropic-format API. It strips your take before the model sees it, has a judge model check whether the answer agreed, and shows your take and the verdict under the answer. |
+| Claude Code hook (`judgement-gate-hook`) | Blocks a judgement-call prompt until you add a take. Claude Code shows the agent the whole prompt, so the agent can see your take here. |
+| MCP server (`judgement-gate-mcp`) | Gives any MCP client tools to commit a take, record the answer and final choice, and resolve outcomes. The model chooses whether to follow it. |
 
 ```
 judgement_gate/
-  trigger.py      is this a judgement call? parse / strip the `take:` line
-  ledger.py       decision lifecycle: commit -> record_ai -> resolve, plus stats
-  store.py        append-only JSONL log (swap this to change backend)
+  trigger.py      is this a judgement call, and is the take a real one
+  ledger.py       decision lifecycle (commit, AI answer, final choice, outcome) and stats
+  store.py        append-only JSONL log and the on/off switch
   prompts.py      all user- and model-facing text, shared by every adapter
-  report.py       static HTML page of your record (tiles, weekly agreement trend, decisions)
-  cli.py          judgement-gate stats | list | report | resolve | init
-  adapters/
-    claude_code.py   UserPromptSubmit hook. Hard enforcement (blocks until you commit). The agent sees your take.
-    mcp.py           MCP server for any MCP client. Soft enforcement (model chooses to comply), rejects vague takes.
-    proxy.py         OpenAI and Anthropic-format proxy for any model/app. Hard enforcement, and hides your take.
+  report.py       static HTML report of your record
+  cli.py          the judgement-gate command
+  adapters/       claude_code.py, mcp.py and proxy.py
+extension/        browser extension (no build step), with rules.js generated from trigger.py
 ```
-
-The core has no dependencies. A new adapter (proxy, browser extension, Slack bot) is one thin file over
-`trigger`, `ledger` and `prompts`.
 
 ## Install
 
@@ -44,64 +41,50 @@ The core has no dependencies. A new adapter (proxy, browser extension, Slack bot
 uv tool install "~/Code-Projects/judgement-gate[mcp]"   # puts judgement-gate, -hook, -mcp and -proxy on your PATH
 ```
 
-**MCP (any client):**
+**Browser extension.** Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `JUDGEMENT_GATE_LOG=~/Downloads/judgement-gate-log.jsonl judgement-gate report`.
+
+**Claude Code hook.** `judgement-gate init` adds the hook to `~/.claude/settings.json`, and `judgement-gate init --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
+
+**MCP.** `claude mcp add judgement-gate -- judgement-gate-mcp`, or point another client's MCP config at the `judgement-gate-mcp` command.
+
+**Proxy.**
 ```sh
-claude mcp add judgement-gate -- judgement-gate-mcp
+JUDGEMENT_GATE_UPSTREAM=https://api.openai.com judgement-gate-proxy   # or https://api.anthropic.com, https://openrouter.ai/api, http://localhost:11434
 ```
-Other clients: point their MCP config at the `judgement-gate-mcp` command.
+Set the app's base URL to `http://127.0.0.1:8787/v1` for OpenAI-format clients, or `http://127.0.0.1:8787` for Anthropic-format ones, and keep your API key as normal. Setting `JUDGEMENT_GATE_JUDGE_MODEL` has a separate, cheaper model judge agreement so the answering model isn't marking its own work. With `!other` in the prompt, or `JUDGEMENT_GATE_OTHER_SIDE=1`, the proxy also runs an independent answer that assumes the obvious answer is wrong and shows it underneath. Gated answers are fetched in full so they can be judged, which means a streaming app receives them all at once rather than word by word.
 
-**Claude Code hook (enforced):** `judgement-gate init` adds it to `~/.claude/settings.json` (backing the old file up
-to `settings.json.bak`). Or add it by hand:
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      { "hooks": [{ "type": "command", "command": "judgement-gate-hook" }] }
-    ]
-  }
-}
+## Writing a take
+
 ```
-
-**Proxy (any model, any app with a base URL setting):**
-```sh
-JUDGEMENT_GATE_UPSTREAM=https://api.openai.com judgement-gate-proxy   # or https://openrouter.ai/api, http://localhost:11434 (Ollama)
-```
-Then set the app's base URL to `http://127.0.0.1:8787/v1` and keep your API key as normal. For Anthropic-format
-clients use `JUDGEMENT_GATE_UPSTREAM=https://api.anthropic.com` and base URL `http://127.0.0.1:8787`.
-Set `JUDGEMENT_GATE_JUDGE_MODEL` to have a different (cheaper, fixed) model judge agreement, so the answering model
-isn't marking its own work. The proxy:
-- answers a judgement call with no `take:` itself, without calling the model,
-- **strips your take** before forwarding, so the model can't simply agree with you,
-- makes one extra call to judge whether the answer agreed with your take, and shows both under the answer,
-- with `!other` in the prompt (or `JUDGEMENT_GATE_OTHER_SIDE=1`), runs a second, independent answer told the obvious
-  answer is wrong, and shows it under the first. It never sees the first answer, so the gap between the two
-  shows how much the answer depends on framing. That counters the hidden steering Anthropic found (86% follow-through).
-
-Gated answers are fetched in full so they can be judged, so a streaming client gets them in one go rather than
-token by token. Everything else streams as normal.
-
-**Your record:**
-```sh
-judgement-gate list
-judgement-gate resolve <id> me|ai|both|neither
-judgement-gate stats
-judgement-gate report    # opens an HTML page: your agreement trend and who was right
+should I accept the startup's offer or stay where I am?
+take: stay, because the startup only has six months of runway (70%)
 ```
 
-Log lives at `~/.judgement-gate/log.jsonl` (override with `JUDGEMENT_GATE_LOG`).
+The confidence in brackets is optional. In the browser extension you write the view in the panel and pick a confidence there instead.
 
-## Test
+## Your record
 
 ```sh
-pytest -q              # or: python3 -m tests.test_gate, test_proxy, test_trigger, test_mcp
+judgement-gate stats                          # your record in the terminal
+judgement-gate report                         # the same as an HTML page
+judgement-gate list                           # every decision
+judgement-gate final <id> kept|switched       # after reading the answer
+judgement-gate resolve <id> me|ai|both|neither  # once you know the outcome
+judgement-gate off                            # or on
+```
+
+The log is kept at `~/.judgement-gate/log.jsonl`, or wherever `JUDGEMENT_GATE_LOG` points. Decisions more than a week old without an outcome are listed under the next gate message or answer until you record one.
+
+## Tests
+
+```sh
+pytest -q                              # Python core, adapters, and parity with the extension (needs the mcp extra and Node)
 ruff check .
+cd extension && npm ci && npm test     # the extension against a simulated chat page
 ```
 
-## Next
+After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/rules.js`, since a test fails while the two disagree.
 
-- **Measure the anchor:** log your final decision too, to see how often you switch to the AI's view after seeing it.
-- **Confidence on takes** (`take: … (70%)`) so stats can show calibration, not just agreement.
-- **Resolve from the report page** instead of the CLI.
-- **"Is this necessary?" and "learn it first"**: offer a source and an optional quiz when you skip on unfamiliar material.
-- **Better trigger:** replace the keyword heuristic with a cheap classifier call once it misfires.
-- **Packaging:** licence, PyPI release.
+## Not done yet
+
+The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. There is no licence or PyPI release yet, no team view, and no evidence yet that the gate improves decisions, which would need a small trial.

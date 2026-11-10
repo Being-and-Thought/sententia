@@ -5,7 +5,7 @@ Limit: Claude Code shows the agent the whole prompt, so the agent still sees you
 import json
 import sys
 
-from .. import ledger, prompts, trigger
+from .. import ledger, prompts, store, trigger
 
 FOLLOW_UP_WINDOW_S = 30 * 60  # a gated-looking prompt this soon after a take in the same session is a follow-up
 
@@ -13,9 +13,11 @@ FOLLOW_UP_WINDOW_S = 30 * 60  # a gated-looking prompt this soon after a take in
 def decide(event: dict) -> dict | None:
     """Hook output for one UserPromptSubmit event, or None to let the prompt through untouched."""
     prompt, session = event.get("prompt"), event.get("session_id")
-    if not isinstance(prompt, str):
+    if not isinstance(prompt, str) or not store.enabled():
         return None
     status, take = trigger.check(prompt)
+    if status == "learn":
+        return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": prompts.LEARN_FIRST}}
     if status == "needs_take" and isinstance(session, str) and ledger.recent_in_session(session, FOLLOW_UP_WINDOW_S):
         return None
     if status == "needs_take":
@@ -24,8 +26,10 @@ def decide(event: dict) -> dict | None:
         return {"decision": "block", "reason": prompts.WEAK_TAKE}
     if status != "has_take":
         return None
-    did = ledger.commit(prompt, take, source="claude-code", session=session if isinstance(session, str) else None)
-    context = prompts.committed(take, did)
+    text, confidence = trigger.split_confidence(take)
+    did = ledger.commit(prompt, text, source="claude-code", confidence=confidence,
+                        session=session if isinstance(session, str) else None)
+    context = prompts.committed(text, did)
     overdue = ledger.overdue()
     if overdue:
         context += "\nAt the end of your answer, remind the user:" + prompts.reminder(overdue)

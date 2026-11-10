@@ -72,6 +72,53 @@ def test_hook_and_reminders():
     assert "old1" not in ledger.overdue()
 
 
+def test_confidence_final_and_calibration():
+    from judgement_gate.trigger import split_confidence
+    assert split_confidence("the tracker because fees are low (70%)") == ("the tracker because fees are low", 70)
+    assert split_confidence("fees are 0.2% lower on the tracker") == ("fees are 0.2% lower on the tracker", None)
+    assert split_confidence("go (150%)") == ("go (150%)", None)
+    assert check("which fund?\ntake: tracker (90%)")[0] == "weak_take"  # confidence doesn't count as words
+
+    a = commit("t", "x", confidence=90)
+    record_ai(a, "no", agrees=False)
+    ledger.record_final(a, "switched")
+    resolve(a, "ai")
+    b = commit("t", "y", confidence=85)
+    resolve(b, "me")
+    s = stats()
+    assert s["switched_after_disagreeing_pct"] == 100.0 and s["finals_after_disagreeing"] == 1
+    top = s["calibration"][-1]
+    assert top == {"band": "80-100%", "n": 2, "right_pct": 50.0}, top
+    for bad in (lambda: ledger.record_final(a, "maybe"), lambda: commit("t", "z", confidence=101)):
+        try:
+            bad()
+            raise AssertionError("should have raised")
+        except ValueError:
+            pass
+
+
+def test_on_off_and_learn():
+    gated = "should I accept the job offer from the startup or stay where I am"
+    store.set_enabled(False)
+    assert claude_code.decide({"prompt": gated}) is None
+    store.set_enabled(True)
+    assert claude_code.decide({"prompt": gated})["decision"] == "block"
+    learn = claude_code.decide({"prompt": gated + " !learn"})
+    assert "three short questions" in learn["hookSpecificOutput"]["additionalContext"]
+    take = "\ntake: stay, because the startup only has six months of runway (80%)"
+    did = claude_code.decide({"prompt": gated + take})["hookSpecificOutput"]["additionalContext"].split("id ")[1][:8]
+    assert store.records()[did]["confidence"] == 80 and "(80%)" not in store.records()[did]["take"]
+
+
+def test_cli_errors_are_readable():
+    for argv in (["resolve", "nope", "me"], ["final", "nope", "kept"]):
+        try:
+            cli.main(argv)
+            raise AssertionError("should have exited")
+        except SystemExit as e:
+            assert str(e.code).startswith("judgement-gate: no decision"), e.code
+
+
 def test_corrupt_line_skipped():
     with store.path().open("a") as f:
         f.write('{"event": "commit", "id": "half\n[1,2]\n')
@@ -91,6 +138,9 @@ if __name__ == "__main__":
     test_gate()
     test_report()
     test_hook_and_reminders()
+    test_confidence_final_and_calibration()
+    test_on_off_and_learn()
+    test_cli_errors_are_readable()
     test_corrupt_line_skipped()
     test_install_hook()
     print("ok")

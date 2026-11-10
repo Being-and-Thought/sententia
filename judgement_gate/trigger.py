@@ -20,16 +20,21 @@ CODE_WORDS = re.compile(
 TAKE = re.compile(r"^\s*(?:my\s+)?take\s*:\s*(.+)$", re.I | re.M)
 # A take that hands the decision back to the AI is not a take.
 DEFERRAL = re.compile(r"\b(idk|dunno|no idea|not sure|don'?t know|up to you|you decide|whatever you)\b", re.I)
+# Optional confidence at the end of a take, e.g. "take: the tracker because fees are low (70%)".
+CONFIDENCE = re.compile(r"\s*\(\s*(\d{1,3})\s*%\s*\)\s*$")
 SKIP = "!skip"
 OTHER = "!other"  # ask for an other-side run (a second, opposite-assumption answer)
+LEARN = "!learn"  # explain the basics and test the user before giving a view
 MIN_PROMPT_WORDS = 5
 MIN_TAKE_WORDS = 5
 
 
 def check(prompt: str) -> tuple[str, str | None]:
-    """('skip', None) | ('needs_take', None) | ('weak_take', take) | ('has_take', take)"""
+    """('skip', None) | ('learn', None) | ('needs_take', None) | ('weak_take', take) | ('has_take', take)"""
     if SKIP in prompt:
         return "skip", None
+    if LEARN in prompt:
+        return "learn", None
     m = TAKE.search(prompt)
     if m:
         take = m.group(1).strip()
@@ -47,12 +52,21 @@ def is_judgement_call(prompt: str) -> bool:
 
 def is_weak_take(take: str) -> bool:
     """Too short to test yourself against, or hands the decision back to the AI."""
-    return len(take.split()) < MIN_TAKE_WORDS or bool(DEFERRAL.search(take))
+    text, _ = split_confidence(take)
+    return len(text.split()) < MIN_TAKE_WORDS or bool(DEFERRAL.search(text))
+
+
+def split_confidence(take: str) -> tuple[str, int | None]:
+    """('the tracker because fees are low', 70) from 'the tracker because fees are low (70%)'."""
+    m = CONFIDENCE.search(take)
+    if not m or int(m.group(1)) > 100:
+        return take, None
+    return take[: m.start()].strip(), int(m.group(1))
 
 
 def has_marker(prompt: str) -> bool:
     """True if the user already took a position (or skipped) in this message."""
-    return SKIP in prompt or bool(TAKE.search(prompt))
+    return SKIP in prompt or LEARN in prompt or bool(TAKE.search(prompt))
 
 
 def wants_other(prompt: str) -> bool:
@@ -61,4 +75,4 @@ def wants_other(prompt: str) -> bool:
 
 def strip_markers(prompt: str) -> str:
     """Remove the take line and gate markers, so a proxy can hide them from the model."""
-    return TAKE.sub("", prompt).replace(OTHER, "").replace(SKIP, "").strip()
+    return TAKE.sub("", prompt).replace(OTHER, "").replace(SKIP, "").replace(LEARN, "").strip()

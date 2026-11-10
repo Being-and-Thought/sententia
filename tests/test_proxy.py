@@ -108,7 +108,17 @@ def test_proxy():
     assert reply.startswith("Pick the active fund.") and "DISAGREES" in reply
     assert seen[0][1]["stream"] is False and ledger.stats()["compared_with_ai"] == 3
 
-    # 7. Upstream down: clean 502, not a dropped connection.
+    # 7. !learn: no take needed, the model is told to teach and test first, and the marker is stripped.
+    seen.clear()
+    assert _ask(port, GATED + " !learn") == "Pick the active fund."
+    body = json.dumps(seen[0][1])
+    assert "three short questions" in body and "!learn" not in body
+
+    # 8. Confidence is stored separately from the take.
+    _ask(port, GATED + TAKE + " (75%)")
+    assert any(r.get("confidence") == 75 for r in ledger.store.records().values())
+
+    # 9. Upstream down: clean 502, not a dropped connection.
     dead = _start(proxy.serve("http://127.0.0.1:9", 0))
     try:
         _ask(dead, "fix the typo")

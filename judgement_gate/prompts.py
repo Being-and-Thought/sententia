@@ -1,20 +1,24 @@
 """All user- and model-facing text in one place, shared by every adapter."""
-from .trigger import MIN_TAKE_WORDS, SKIP
+from .trigger import LEARN, MIN_TAKE_WORDS, SKIP
+
+TAKE_FORMAT = "  take: <what you would do> because <your main reason> (and, if you like, how sure you are, e.g. (70%))"
 
 GATE_MESSAGE = (
-    "Judgement Gate: this looks like a judgement call. Make it yours before the AI weighs in.\n"
-    "Take a minute and add one line, then resend:\n"
-    "  take: <what you would do> because <your main reason>\n"
-    "Before you write it, ask yourself what you expect to happen, and what would change your mind.\n"
-    f"Or add {SKIP} to go straight through."
+    "Judgement Gate: this looks like a judgement call, so think it through before the AI answers.\n"
+    "First ask whether it needs deciding now, and whether the AI adds anything you couldn't work out yourself. "
+    "If it does, add one line with your own view and resend:\n"
+    f"{TAKE_FORMAT}\n"
+    "It helps to think about what you expect to happen and what would change your mind.\n"
+    f"If you don't know enough to judge yet, add {LEARN} and the AI will explain the basics and test you "
+    f"before it gives a view. Or add {SKIP} to go straight through."
 )
 
 WEAK_TAKE = (
-    "Judgement Gate: that isn't a take yet. It's too short, or it hands the decision back to the AI.\n"
-    f"Say what you would do and why, in a sentence of at least {MIN_TAKE_WORDS} words:\n"
-    "  take: <what you would do> because <your main reason>\n"
-    "If you're unsure, commit to your best guess anyway. A wrong guess you can check later teaches you more "
-    f"than no guess at all. Or add {SKIP}."
+    "Judgement Gate: that isn't a take yet, because it's too short or it hands the decision back to the AI.\n"
+    f"Say what you would do and why, in at least {MIN_TAKE_WORDS} words:\n"
+    f"{TAKE_FORMAT}\n"
+    "If you're unsure, commit to your best guess anyway, since a guess you can check later teaches you more "
+    f"than no guess at all. Or add {LEARN} to learn the basics first, or {SKIP}."
 )
 
 CORE_RULES = (
@@ -34,14 +38,24 @@ HIDDEN_TAKE_RULES = (
     "You cannot see it. Give your best independent answer, then:\n" + CORE_RULES
 )
 
+LEARN_FIRST = (
+    "Judgement Gate: the user wants to understand this before judging it. Do not give your view or a "
+    "recommendation yet. Explain the few ideas someone needs to judge this well, in under 200 words, and name "
+    "one or two reputable sources worth reading. Then ask three short questions that check they understood, and "
+    "wait for their answers. Mark them, correct any misunderstanding, and only then ask for their own view."
+)
+
 MCP_INSTRUCTIONS = (
     "Before substantial work on a judgement call (a decision, recommendation, analysis or interpretation), "
-    "ask the user for their own one-line take FIRST: what they would do and why. Give no view of yours, "
-    "no options list and no hints until they have committed, then call commit_take. "
-    "If their take is vague, one or two words, or defers to you ('not sure', 'you decide'), press once: "
-    "ask what they would do if they had to choose now, and why. If they say skip, go straight through.\n"
+    "ask whether it needs deciding now, then ask the user for their own one-line take FIRST: what they would do "
+    "and why, and optionally how confident they are. Give no view of yours, no options list and no hints until "
+    "they have committed, then call commit_take. If their take is vague, one or two words, or defers to you "
+    "('not sure', 'you decide'), press once: ask what they would do if they had to choose now, and why. "
+    "If they say they don't know enough to judge, teach first: " + LEARN_FIRST.removeprefix("Judgement Gate: ")
+    + " If they say skip, go straight through.\n"
     + ANSWER_RULES
-    + "\nFinally call record_ai_answer saying whether you agree with their take."
+    + "\nThen call record_ai_answer saying whether you agree with their take. After they have read your answer, "
+    "ask whether they kept their view or switched to yours, and call record_final_decision."
 )
 
 OTHER_SIDE = (
@@ -83,5 +97,6 @@ def footer(take: str, did: str, agrees: bool | None, other_side: str | None = No
     )
     return (
         f"\n\n---\nJudgement Gate · your take before the answer: \"{take}\" · AI {verdict}.\n{other}"
+        f"Did the answer change your mind? judgement-gate final {did} kept|switched\n"
         f"Once you know the outcome: judgement-gate resolve {did} me|ai|both|neither"
     )

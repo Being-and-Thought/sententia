@@ -1,7 +1,7 @@
 name: test
 on: [push, pull_request]
 jobs:
-  test:
+  python:
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -14,3 +14,16 @@ jobs:
       - run: pip install -e ".[mcp]" pytest ruff
       - run: ruff check .
       - run: pytest -q
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: for f in *.js; do node --check "$f"; done
+      - run: npm test

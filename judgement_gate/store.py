@@ -45,3 +45,21 @@ def _parse(line: str) -> dict | None:
         return None
     ok = isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("ts"), (int, float))
     return e if ok else None
+
+
+def enabled() -> bool:
+    """False after `judgement-gate off`: every adapter lets prompts through untouched."""
+    return not _off_flag().exists()
+
+
+def set_enabled(on: bool) -> None:
+    flag = _off_flag()
+    if on:
+        flag.unlink(missing_ok=True)
+        return
+    flag.parent.mkdir(parents=True, exist_ok=True)
+    flag.touch()
+
+
+def _off_flag() -> Path:
+    return path().with_name("off")
