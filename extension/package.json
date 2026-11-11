@@ -1,6 +1,7 @@
 {
   "name": "judgement-gate-extension",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Test setup for the Judgement Gate browser extension. The extension itself has no build step.",
   "scripts": { "test": "node --test test/*.test.js" },
   "devDependencies": { "jsdom": "26.1.0" }

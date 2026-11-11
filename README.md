@@ -87,4 +87,8 @@ After changing `trigger.py`, run `python3 -m tests.test_extension --write` to re
 
 ## Not done yet
 
-The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. There is no licence or PyPI release yet, no team view, and no evidence yet that the gate improves decisions, which would need a small trial.
+The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. There is no PyPI release yet, no team view, and no evidence yet that the gate improves decisions, which would need a small trial.
+
+## Licence
+
+Apache License 2.0. See [LICENSE](LICENSE).
