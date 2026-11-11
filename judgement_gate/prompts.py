@@ -1,13 +1,18 @@
 """All user- and model-facing text in one place, shared by every adapter."""
 from .trigger import LEARN, SKIP
 
+def held_question(question: str) -> str:
+    """Context for a take sent on its own after a block: the question it answers."""
+    return f"Judgement Gate: the user's question, held back until they gave their view:\n{question}\n\n"
+
+
 # Shown to people, so each one is a short title, one instruction, the line to add, and the ways out.
 TAKE_LINE = "  take: what you'd do, because why (70%)"
 ATTACK_LINE = "  attack: the objection you expect"
 
 GATE_MESSAGE = (
     "Judgement Gate: what do you think?\n\n"
-    "Before the AI answers, add your own view on a new line and send again:\n"
+    "Before the AI answers, reply with your own view:\n"
     f"{TAKE_LINE}\n\n"
     f"How sure you are is optional. Add {LEARN} to learn the basics first, or {SKIP} to send as it is."
 )
@@ -28,7 +33,7 @@ FIRM_TAKE = (
 
 REVIEW_GATE = (
     "Judgement Gate: before this goes out\n\n"
-    "What would a critical reader attack? Add it on a new line and send again:\n"
+    "What would a critical reader attack? Reply with:\n"
     f"{ATTACK_LINE}\n\n"
     f"Or add {SKIP} to send as it is."
 )

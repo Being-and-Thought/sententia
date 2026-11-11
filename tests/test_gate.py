@@ -142,6 +142,28 @@ def test_help_and_uninstall():
         assert "isn't a command" in str(e.code)
 
 
+def test_home_records_outcomes_with_one_key():
+    from judgement_gate import home
+    before = os.environ["JUDGEMENT_GATE_LOG"]
+    os.environ["JUDGEMENT_GATE_LOG"] = str(Path(tempfile.mkdtemp()) / "log.jsonl")
+    try:
+        _home_flow(home)
+    finally:
+        os.environ["JUDGEMENT_GATE_LOG"] = before
+
+
+def _home_flow(home):
+    first = commit("should I take the offer or stay", "stay, because the runway is short")
+    second = commit("should I sell the car or keep it", "keep it, because it is paid off")
+    commit("which flat should we rent", "the cheaper one, because of the commute")
+    keys = iter([home.welcome.ENTER, "x", "m", "s", home.welcome.QUIT])  # a wrong key, then me, then later, then quit
+    out = io.StringIO()
+    home.run(out, read_key=lambda: next(keys))
+    assert store.records()[first]["winner"] == "me" and "winner" not in store.records()[second]
+    assert "Recorded 1 outcome" in out.getvalue() and "should I take the offer" in out.getvalue()
+    assert len(home.waiting()) == 2
+
+
 def test_corrupt_line_skipped():
     with store.path().open("a") as f:
         f.write('{"event": "commit", "id": "half\n[1,2]\n')
@@ -184,4 +206,5 @@ if __name__ == "__main__":
     test_install_hook()
     test_interactive_install()
     test_help_and_uninstall()
+    test_home_records_outcomes_with_one_key()
     print("ok")

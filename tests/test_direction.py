@@ -65,6 +65,19 @@ def test_review_through_proxy_hides_the_objection():
     assert "sample is too small" not in sent and "cannot see it" in sent
 
 
+def test_reply_with_just_a_take():
+    fresh()
+    assert claude_code.decide({"prompt": GATED, "session_id": "h1"})["decision"] == "block"
+    assert claude_code.decide({"prompt": "take: not sure", "session_id": "h1"})["decision"] == "block"
+    out = claude_code.decide({"prompt": TAKE.strip(), "session_id": "h1"})
+    context = out["hookSpecificOutput"]["additionalContext"]
+    assert GATED in context and "six months of runway" in context
+    (r,) = store.records().values()
+    assert GATED in r["task"]
+    assert claude_code.decide({"prompt": TAKE.strip(), "session_id": "h2"})["hookSpecificOutput"], "no held question"
+    assert GATED not in json.dumps(claude_code.decide({"prompt": TAKE.strip(), "session_id": "h1"})), "used once"
+
+
 def test_partway_and_skips():
     fresh()
     _decision(final="partway")
