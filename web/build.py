@@ -17,7 +17,6 @@ PAGES = {  # Markdown source -> page, and the short label used in the nav
     "README.md": ("guide.html", "Guide"),
     "RESEARCH.md": ("research.html", "Research"),
     "DIRECTION.md": ("direction.html", "Direction"),
-    "writing/taking-ai-help-as-confirmation.md": ("confirmation.html", "Notes"),
 }
 LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/blob/main/LICENSE"}
 
@@ -39,6 +38,7 @@ pre code, .prose code { white-space:pre; font-size:13px; }
 .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:12px; margin-top:20px; }
 .card { background:var(--bg); border:2px solid var(--line); border-radius:24px; padding:20px; color:inherit;
   text-decoration:none; display:block; }
+.cards.three { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); }
 a.card:hover { box-shadow:4px 4px 0 0 var(--shadow); }
 .card h3 { font-family:Fraunces,Georgia,serif; font-weight:400; font-size:22px; margin:4px 0 6px; }
 .card p { margin:0; color:var(--ink-2); font-size:15px; }
