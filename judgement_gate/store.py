@@ -21,16 +21,30 @@ def append(event: dict) -> None:
         f.write(json.dumps({"ts": time.time(), **event}) + "\n")
 
 
-def records() -> dict[str, dict]:
-    out: dict[str, dict] = {}
+DECISION_EVENTS = ("commit", "ai", "final", "resolve")  # skips and drills are logged too, but aren't decisions
+
+
+def events() -> list[dict]:
+    """Every valid event in the log, oldest first."""
     p = path()
     if not p.exists():
-        return out
+        return []
+    out = []
     for n, line in enumerate(p.read_text().splitlines(), 1):
         e = _parse(line)
         if e is None:
             if line.strip():
                 print(f"judgement-gate: skipping unreadable line {n} in {p}", file=sys.stderr)
+            continue
+        out.append(e)
+    return out
+
+
+def records() -> dict[str, dict]:
+    """One record per decision, folding its commit, ai, final and resolve events together."""
+    out: dict[str, dict] = {}
+    for e in events():
+        if e.get("event") not in DECISION_EVENTS:
             continue
         r = out.setdefault(e["id"], {"created": e["ts"]})
         r.update({k: v for k, v in e.items() if k != "event"})

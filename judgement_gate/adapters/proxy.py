@@ -3,7 +3,10 @@
 Speaks both OpenAI (/v1/chat/completions) and Anthropic (/v1/messages). On each chat request the proxy:
 - answers a judgement call that has no take (or a lazy one) with the gate message; the model is never called,
 - strips your take before forwarding, so the model can't just agree with you,
-- asks a judge model whether the answer agreed with your take, logs it, and shows both under the answer.
+- asks a judge model whether the answer agreed with your take, logs it, and shows both under the answer,
+- before work goes out, asks what a critic would attack, then has the model read it as a critic would.
+The judge is the independent one in judgement_gate/judge.py if that is set up, otherwise JUDGEMENT_GATE_JUDGE_MODEL
+(or the same model) on the same upstream.
 Everything else (/v1/models, embeddings, token counting...) passes straight through.
 """
 import json
@@ -13,7 +16,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .. import ledger, prompts, store, trigger
+from .. import judge, ledger, prompts, store, trigger
 
 OPENAI, ANTHROPIC = "openai", "anthropic"
 FORWARD_HEADERS = {"authorization", "content-type", "openai-organization", "openai-project", "http-referer",
@@ -49,31 +52,46 @@ def _set_text(msg: dict, text: str) -> None:
         msg["content"] = [p for p in msg["content"] if p.get("type") != "text"] + [{"type": "text", "text": text}]
 
 
+REPLIES = {"needs_attack": prompts.REVIEW_GATE, "weak_attack": prompts.WEAK_ATTACK, "weak_take": prompts.WEAK_TAKE}
+
+
 def gate(body: dict) -> tuple:
-    """Pure decision on a chat request (either format; messages share a shape):
-    ('reply', text) | ('pass', body) | ('learn', body) | ('forward', body, did, take, other_side_wanted)."""
+    """Decision on a chat request (either format; messages share a shape):
+    ('reply', text) | ('pass', body) | ('learn', body) | ('review', body)
+    | ('forward', body, did, take, other_side_wanted)."""
     users = [m for m in body.get("messages", []) if isinstance(m, dict) and m.get("role") == "user"]
     if not users or not store.enabled():
         return "pass", body
     last = _text(users[-1].get("content"))
     status, take = trigger.check(last)
     follow_up = any(trigger.has_marker(_text(m.get("content"))) for m in users[:-1])
-    if status == "needs_take" and not follow_up:
+    if status == "skip" and trigger.SKIP in last:
+        ledger.skip("proxy")
+    if status == "needs_take" and not follow_up and not _light_and_recent():
         return "reply", prompts.GATE_MESSAGE + prompts.reminder(ledger.overdue())
-    if status == "weak_take":
-        return "reply", prompts.WEAK_TAKE
-    for m in users:  # hide every take and marker in the conversation, not just the latest
+    if status in REPLIES:
+        return "reply", REPLIES[status]
+    take, confidence = trigger.split_confidence(take) if status == "has_take" else (take, None)
+    if status == "has_take" and confidence is None and ledger.gate_level() == "firm":
+        return "reply", prompts.FIRM_TAKE
+    for m in users:  # hide every take, objection and marker in the conversation, not just the latest
         t = _text(m.get("content"))
         if trigger.has_marker(t) or trigger.OTHER in t:
             _set_text(m, trigger.strip_markers(t))
     if status == "learn":
         return "learn", body
+    if status == "has_attack":
+        return "review", body
     if status != "has_take":
         return "pass", body
-    take, confidence = trigger.split_confidence(take)
     did = ledger.commit(last, take, source="proxy", confidence=confidence)
     other = trigger.wants_other(last) or os.environ.get("JUDGEMENT_GATE_OTHER_SIDE") == "1"
     return "forward", body, did, take, other
+
+
+def _light_and_recent() -> bool:
+    """The gate steps back for a long, well-calibrated record, asking for a view at most once a day."""
+    return ledger.gate_level() == "light" and ledger.recent(ledger.LIGHT_GAP_S)
 
 
 def with_system(body: dict, fmt: str, text: str) -> dict:
@@ -227,8 +245,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, json.dumps(completion(fmt, model, decision[1])).encode())
         if decision[0] == "pass":
             return self._relay(self._call("POST", json.dumps(body).encode()))
-        if decision[0] == "learn":
-            return self._relay(self._call("POST", json.dumps(with_system(body, fmt, prompts.LEARN_FIRST)).encode()))
+        if decision[0] in ("learn", "review"):
+            system = prompts.LEARN_FIRST if decision[0] == "learn" else prompts.HIDDEN_REVIEW
+            return self._relay(self._call("POST", json.dumps(with_system(body, fmt, system)).encode()))
         self._judged(fmt, model, stream, *decision[1:])
 
     def _judged(self, fmt: str, model: str, stream: bool, body: dict, did: str, take: str, other: bool) -> None:
@@ -248,10 +267,10 @@ class Handler(BaseHTTPRequestHandler):
         answer = reply_text(out, fmt)
         if answer is None:
             return self._error(502, "upstream answer was not in the expected format")
-        agrees = self._judge(fmt, model, take, answer)
+        agrees, judged_by = self._judge(fmt, model, take, answer)
         # shortcut: sequential extra calls. Run them in threads if latency matters.
         other_side = self._other_side(fmt, body) if other else None
-        ledger.record_ai(did, answer, agrees)
+        ledger.record_ai(did, answer, agrees, judged_by)
         tail = prompts.footer(take, did, agrees, other_side) + prompts.reminder(ledger.overdue())
         if stream:
             return self._send(200, sse(fmt, model, answer + tail), "text/event-stream")
@@ -275,11 +294,14 @@ class Handler(BaseHTTPRequestHandler):
         other.pop("stream_options", None)
         return self._ask(fmt, other)
 
-    def _judge(self, fmt: str, model: str, take: str, answer: str) -> bool | None:
-        """Did the answer agree with the user's take? A separate judge model, if set, avoids self-marking."""
-        user = prompts.JUDGE.format(take=take, answer=answer[:4000])
-        word = (self._ask(fmt, extra_request(fmt, self.judge_model or model, None, user)) or "").strip().lower()
-        return True if word.startswith("yes") else False if word.startswith("no") else None
+    def _judge(self, fmt: str, model: str, take: str, answer: str) -> tuple[bool | None, str]:
+        """Did the answer agree with the user's take, and who decided? The independent judge if it is set up,
+        else a separate judge model on this upstream, else the answering model itself."""
+        if judge.config() is not None:
+            return judge.agrees(take, answer), "judge"
+        user = prompts.JUDGE.format(take=take, answer=answer[:judge.MAX_ANSWER_CHARS])
+        word = self._ask(fmt, extra_request(fmt, self.judge_model or model, None, user))
+        return judge.verdict(word), "judge" if self.judge_model else "self"
 
 
 def serve(upstream: str, port: int, judge_model: str | None = None) -> ThreadingHTTPServer:

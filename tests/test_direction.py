@@ -1,0 +1,196 @@
+"""The review step, adaptive gate, partway finals, skips, independent judge, drills and team view:
+python3 -m tests.test_direction (or pytest)."""
+import json
+import os
+import tempfile
+import time
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from judgement_gate import cli, drill, judge, ledger, report, store, team, trigger
+from judgement_gate.adapters import claude_code, proxy
+from tests.test_proxy import FakeModel, _ask, _start, seen
+
+GATED = "should I accept the job offer from the startup or stay where I am"
+TAKE = "\ntake: stay, because the startup only has six months of runway"
+
+
+def fresh() -> Path:
+    """Point the log at a new empty file, so each scenario starts from a clean record."""
+    path = Path(tempfile.mkdtemp()) / "log.jsonl"
+    os.environ["JUDGEMENT_GATE_LOG"] = str(path)
+    return path
+
+
+def setup_module():
+    fresh()
+
+
+def _decision(final=None, agrees=False, winner=None, confidence=None, created=None):
+    did = ledger.commit("t", "a take of several words", confidence=confidence)
+    if created is not None:  # backdate by rewriting the commit's timestamp
+        lines = store.path().read_text().splitlines()
+        e = json.loads(lines[-1])
+        e["ts"] = created
+        store.path().write_text("\n".join([*lines[:-1], json.dumps(e)]) + "\n")
+    ledger.record_ai(did, "", agrees)
+    if final:
+        ledger.record_final(did, final)
+    if winner:
+        ledger.resolve(did, winner)
+    return did
+
+
+def test_review_step():
+    fresh()
+    draft = "about to publish my piece on clinic wait times, can you tidy the intro"
+    assert trigger.check(draft) == ("needs_attack", None)
+    assert trigger.check("before I submit this PR can you fix the failing test")[0] == "skip"  # code isn't reviewed
+    assert claude_code.decide({"prompt": draft})["reason"].startswith("Judgement Gate: before this goes out")
+    assert "isn't an objection" in claude_code.decide({"prompt": draft + "\nattack: not sure"})["reason"]
+    attack = "\nattack: the sample of forty patients is too small for the claim"
+    context = claude_code.decide({"prompt": draft + attack})["hookSpecificOutput"]["additionalContext"]
+    assert "critical reader who wants it to fail" in context and "forty patients" in context
+    assert trigger.strip_markers("!review my draft" + attack) == "my draft"
+    assert store.records() == {}, "a review is not a decision"
+
+
+def test_review_through_proxy_hides_the_objection():
+    fresh()
+    port = _start(proxy.serve(f"http://127.0.0.1:{_start(ThreadingHTTPServer(('127.0.0.1', 0), FakeModel))}", 0))
+    assert "attack:" in _ask(port, "!review my report on wait times")
+    seen.clear()
+    _ask(port, "!review my report on wait times\nattack: the sample is too small to support the claim")
+    sent = json.dumps(seen[-1][1])
+    assert "sample is too small" not in sent and "cannot see it" in sent
+
+
+def test_partway_and_skips():
+    fresh()
+    _decision(final="partway")
+    _decision(final="switched")
+    assert claude_code.decide({"prompt": GATED + " !skip"}) is None
+    s = ledger.stats()
+    assert s["partway_after_disagreeing_pct"] == 50.0 and s["switched_after_disagreeing_pct"] == 50.0
+    assert s["skipped"] == 1 and s["decisions"] == 2
+
+
+def test_firm_gate_asks_for_confidence():
+    fresh()
+    for _ in range(ledger.MIN_LEVEL_FINALS):
+        _decision(final="switched")
+    assert ledger.gate_level() == "firm"
+    assert "how sure you are" in claude_code.decide({"prompt": GATED + TAKE})["reason"]
+    assert "additionalContext" in claude_code.decide({"prompt": GATED + TAKE + " (70%)"})["hookSpecificOutput"]
+
+
+def test_light_gate_steps_back_once_a_day():
+    fresh()
+    old = time.time() - 3 * 86400
+    for _ in range(ledger.MIN_LEVEL_SCORED):
+        _decision(agrees=True, winner="me", confidence=90, created=old)
+    assert ledger.gate_level() == "light"
+    assert claude_code.decide({"prompt": GATED})["decision"] == "block", "no view given today yet"
+    ledger.commit("t", "a take of several words")
+    assert claude_code.decide({"prompt": GATED}) is None
+
+
+def test_independent_judge_and_stop_hook():
+    fresh()
+    port = _start(ThreadingHTTPServer(("127.0.0.1", 0), FakeModel))
+    os.environ.update(JUDGEMENT_GATE_JUDGE_URL="http://example.com/v1", JUDGEMENT_GATE_JUDGE_MODEL="j")
+    assert judge.config() is None, "a key must never go over plain http to a remote host"
+    os.environ["JUDGEMENT_GATE_JUDGE_URL"] = f"http://127.0.0.1:{port}/v1"
+    try:
+        assert judge.agrees("stay", "Pick the active fund.") is False
+        claude_code.decide({"prompt": GATED + TAKE, "session_id": "s9"})
+        claude_code.decide({"hook_event_name": "Stop", "session_id": "s9", "last_assistant_message": "Take the job."})
+        (r,) = store.records().values()
+        assert r["agrees"] is False and r["judged_by"] == "judge" and r["ai_answer"] == "Take the job."
+        assert ledger.stats()["independently_judged"] == 1
+    finally:
+        os.environ.pop("JUDGEMENT_GATE_JUDGE_URL")
+        os.environ.pop("JUDGEMENT_GATE_JUDGE_MODEL")
+    assert claude_code.decide({"hook_event_name": "Stop", "session_id": "s9"}) is None
+
+
+def test_last_answer_from_transcript():
+    path = Path(tempfile.mkdtemp()) / "t.jsonl"
+    lines = [
+        {"type": "user", "message": {"role": "user", "content": "first question"}},
+        {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "old answer"}]}},
+        {"type": "user", "message": {"role": "user", "content": "second question"}},
+        {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Part one."}]}},
+        {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "content": "x"}]}},
+        {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Part two."}]}},
+    ]
+    path.write_text("\n".join(json.dumps(x) for x in lines) + "\nnot json\n")
+    assert claude_code.last_answer(str(path)) == "Part one.\nPart two."
+    assert claude_code.last_answer("/no/such/file") == "" and claude_code.last_answer(None) == ""
+
+
+def test_drills():
+    fresh()
+    cases = drill.load(Path(__file__).resolve().parent.parent / "drills" / "statistics.json")
+    assert any(c["flawed"] for c in cases) and not all(c["flawed"] for c in cases)
+    replies = []
+    for c in cases:  # catch every planted mistake, and wrongly flag the first sound answer
+        flag = c["flawed"] or c is next(x for x in cases if not x["flawed"])
+        replies += ["my own answer", "y" if flag else "n"] + (["it is wrong"] if flag else [])
+    answers = iter(replies)
+    tally = drill.run(cases, ask=lambda _: next(answers), say=lambda _: None)
+    assert tally["caught"] == tally["flawed"] and tally["false_alarms"] == 1
+    d = ledger.stats()["drills"]
+    assert d["caught_pct"] == 100.0 and d["false_alarm_pct"] == round(100 / (len(cases) - tally["flawed"]), 1)
+    assert "Error drills" in report.render()
+    bad = Path(tempfile.mkdtemp()) / "bad.json"
+    bad.write_text(json.dumps([{"id": "x", "question": "q", "ai_answer": "a", "flawed": "yes", "explanation": "e"}]))
+    try:
+        drill.load(bad)
+        raise AssertionError("should have raised")
+    except ValueError as e:
+        assert "case 1" in str(e)
+
+
+def test_team_summary_and_report():
+    fresh()
+    _decision(final="switched", winner="ai", confidence=80)
+    ledger.skip("browser")
+    ledger.record_drill("c1", True, True, "secret take text", "secret objection")
+    out = Path(tempfile.mkdtemp()) / "me.json"
+    cli.main(["summary", str(out)])
+    text = out.read_text()
+    assert "secret" not in text and "a take of several words" not in text
+    summaries = team.load([out] * team.MIN_GROUP)
+    try:
+        team.combine(summaries[:-1])
+        raise AssertionError("should have refused a small group")
+    except ValueError as e:
+        assert "at least" in str(e)
+    months = team.combine(summaries)
+    f = team.figures(team.total(months))
+    assert f["decisions"] == team.MIN_GROUP and f["switched_pct"] == 100.0 and f["caught_pct"] == 100.0
+    assert f["skip_pct"] == 50.0 and f["brier"] == 0.64
+    html = report.render_team(months, team.MIN_GROUP)
+    assert "Article 14" in html and "Planted mistakes caught" in html
+    bad = Path(tempfile.mkdtemp()) / "bad.json"
+    bad.write_text(json.dumps({"judgement_gate_summary": 1, "months": {"2026-11": {"decisions": -1}}}))
+    try:
+        team.load([bad])
+        raise AssertionError("should have rejected a bad summary")
+    except ValueError:
+        pass
+
+
+def test_report_marks_self_judged_and_partway():
+    fresh()
+    _decision(final="partway")
+    html = report.render()
+    assert "Moved partway" in html and "marked by the AI itself" in html
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+    print("ok")

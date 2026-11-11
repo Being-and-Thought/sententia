@@ -2,8 +2,11 @@
   stats [--json]                          your record so far
   list                                    every decision
   report                                  open the HTML report
-  final <id> kept|switched                after reading the answer, did you keep your view?
+  final <id> kept|partway|switched        after reading the answer, did you keep your view?
   resolve <id> me|ai|both|neither         once you know the outcome, who was right?
+  drill <cases.json>                      practise spotting planted mistakes in AI answers
+  summary [<file>]                        your monthly counts for a team report, with no takes or questions
+  team <summary.json>...                  combine summaries from at least 5 people into a team report
   on | off                                turn the gate on or off for every tool
   init [--project]                        add the Claude Code hook (globally, or for this folder only)
 """
@@ -14,7 +17,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from . import ledger, report, store
+from . import drill, ledger, report, store, team
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -52,6 +55,27 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd == "resolve" and len(args) == 2:
         ledger.resolve(*args)
         return print(f"resolved {args[0]} -> {args[1]}")
+    if cmd in ("drill", "summary", "team"):
+        return _team_command(cmd, args)
+    sys.exit(__doc__)
+
+
+def _team_command(cmd: str, args: list[str]) -> None:
+    if cmd == "drill" and len(args) == 1:
+        t = drill.run(drill.load(Path(args[0])))
+        return print(f"\nCaught {t['caught']} of {t['flawed']} planted mistakes, and flagged "
+                     f"{t['false_alarms']} of {t['cases'] - t['flawed']} sound answers.")
+    if cmd == "summary" and len(args) <= 1:
+        text = json.dumps(team.summary(), indent=2)
+        if not args:
+            return print(text)
+        Path(args[0]).write_text(text + "\n")
+        return print(f"Wrote {args[0]}. It holds monthly counts only, with no takes, questions or answers.")
+    if cmd == "team" and args:
+        months = team.combine(team.load([Path(a) for a in args]))
+        path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(args)))
+        print(path)
+        return webbrowser.open(path.as_uri())
     sys.exit(__doc__)
 
 
@@ -61,12 +85,20 @@ def print_stats(s: dict) -> None:
   Decisions                              {s['decisions']}  ({len(s['unresolved'])} without an outcome yet)
   AI agreed with your take               {pct(s['agreed_with_ai_pct'])}  ({s['compared_with_ai']} decisions with an AI answer)
   You switched, when the AI disagreed    {pct(s['switched_after_disagreeing_pct'])}  ({s['finals_after_disagreeing']} disagreements where you recorded a final choice)
-  You were right, when the AI disagreed  {pct(s['you_right_when_disagreeing_pct'])}  ({s['resolved_disagreements']} disagreements with an outcome)""")
+  You moved partway, when it disagreed   {pct(s['partway_after_disagreeing_pct'])}
+  You were right, when the AI disagreed  {pct(s['you_right_when_disagreeing_pct'])}  ({s['resolved_disagreements']} disagreements with an outcome)
+  Calibration score                      {'–' if s['brier'] is None else f"{s['brier']:.2f}"}  (0 is perfect, 0.25 is always saying 50%, from {s['brier_n']} decisions)
+  Skipped                                {s['skipped']}""")
+    d = s["drills"]
+    if d["cases"]:
+        print(f"  Error drills                           caught {pct(d['caught_pct'])} of planted mistakes, "
+              f"flagged {pct(d['false_alarm_pct'])} of sound answers")
     bands = [b for b in s["calibration"] if b["n"]]
     if bands:
         print("\n  How often your take was right, by how sure you said you were")
         for b in bands:
-            print(f"    {b['band']:<8} {pct(b['right_pct'])}  ({b['n']} decisions)")
+            few = "" if b["enough"] else ", too few to read much into"
+            print(f"    {b['band']:<8} {pct(b['right_pct'])}  ({b['n']} decisions{few})")
     if s["unresolved"]:
         print(f"\n  Without an outcome: {' '.join(s['unresolved'][:10])}"
               "\n  Record one: judgement-gate resolve <id> me|ai|both|neither\n  Full report: judgement-gate report")
@@ -79,26 +111,34 @@ def claude_settings_path() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "settings.json"
 
 
+# Gate prompts, remind about outcomes when a session starts, and send answers to the independent judge if set up.
+HOOK_EVENTS = ("UserPromptSubmit", "SessionStart", "Stop")
+
+
 def install_hook(path: Path) -> bool:
-    """Add the UserPromptSubmit hook to a Claude Code settings file, keeping everything else.
-    Returns False if it was already there. Backs the old file up to settings.json.bak first."""
+    """Add the hook for each of HOOK_EVENTS to a Claude Code settings file, keeping everything else.
+    Returns False if nothing needed adding. Backs the old file up to settings.json.bak first."""
     settings = json.loads(path.read_text()) if path.exists() else {}
-    hooks = settings.get("hooks", {}) if isinstance(settings, dict) else None
-    groups = hooks.get("UserPromptSubmit", []) if isinstance(hooks, dict) else None
-    if not isinstance(groups, list):
-        raise SystemExit(f"{path}: unexpected shape for hooks.UserPromptSubmit, add the hook by hand (see README)")
-    entries = [h for g in groups if isinstance(g, dict) for h in g.get("hooks", [])]
-    commands = [h.get("command") for h in entries if isinstance(h, dict)]
-    if HOOK_COMMAND in commands:
+    hooks = settings.setdefault("hooks", {}) if isinstance(settings, dict) else None
+    if not isinstance(hooks, dict):
+        raise SystemExit(f"{path}: unexpected shape for hooks, add the hook by hand (see README)")
+    missing = [e for e in HOOK_EVENTS if not _has_hook(hooks.get(e, []), path, e)]
+    for event in missing:
+        hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
+    if not missing:
         return False
-    groups.append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
-    settings.setdefault("hooks", hooks)["UserPromptSubmit"] = groups
     if path.exists():
         shutil.copy2(path, path.with_suffix(".json.bak"))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, indent=2) + "\n")
     return True
 
+
+def _has_hook(groups, path: Path, event: str) -> bool:
+    if not isinstance(groups, list):
+        raise SystemExit(f"{path}: unexpected shape for hooks.{event}, add the hook by hand (see README)")
+    entries = [h for g in groups if isinstance(g, dict) for h in g.get("hooks", [])]
+    return HOOK_COMMAND in [h.get("command") for h in entries if isinstance(h, dict)]
 
 if __name__ == "__main__":
     main()

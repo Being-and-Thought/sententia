@@ -60,3 +60,4 @@ button { font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
   background: none; border: 0; border-radius: 8px; color: var(--ink-2);
 }
 @media (prefers-reduced-motion: reduce) { .jg-primary:active { transform: none; } }
+.jg-hint { margin: 16px 0 0; font-size: 13px; }

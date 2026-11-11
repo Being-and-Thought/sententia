@@ -68,8 +68,10 @@ def test_hook_and_reminders():
     store.append({"event": "commit", "id": "old1", "ts": time.time() - 30 * 86400, "task": "t", "take": "x"})
     assert "old1" in ledger.overdue()
     assert "old1" in claude_code.decide({"prompt": gated, "session_id": "s3"})["reason"]
+    assert "old1" in claude_code.decide({"hook_event_name": "SessionStart"})["systemMessage"]
     resolve("old1", "ai")
     assert "old1" not in ledger.overdue()
+    assert "old1" not in (claude_code.decide({"hook_event_name": "SessionStart"}) or {}).get("systemMessage", "")
 
 
 def test_confidence_final_and_calibration():
@@ -88,7 +90,8 @@ def test_confidence_final_and_calibration():
     s = stats()
     assert s["switched_after_disagreeing_pct"] == 100.0 and s["finals_after_disagreeing"] == 1
     top = s["calibration"][-1]
-    assert top == {"band": "80-100%", "n": 2, "right_pct": 50.0}, top
+    assert top == {"band": "80-100%", "n": 2, "right_pct": 50.0, "enough": False}, top
+    assert s["brier"] == round((0.9 ** 2 + 0.15 ** 2) / 2, 3) and s["brier_n"] == 2
     for bad in (lambda: ledger.record_final(a, "maybe"), lambda: commit("t", "z", confidence=101)):
         try:
             bad()
@@ -131,6 +134,7 @@ def test_install_hook():
     assert cli.install_hook(path) is True and cli.install_hook(path) is False
     s = json.loads(path.read_text())
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
+    assert len(s["hooks"]["SessionStart"]) == 1 and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
     assert path.with_suffix(".json.bak").exists()
 
 
