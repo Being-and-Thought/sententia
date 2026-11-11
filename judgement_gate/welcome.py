@@ -119,7 +119,8 @@ def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None
             key = read_key()
             if key in (ENTER, QUIT):
                 answer = options[current] if key == ENTER else "cancelled"
-                out.write(f"\033[{len(options) + 2}A{CLEAR_LINE}  {BOLD}{question}{RESET} {TEAL}{answer}{RESET}\n\033[J")
+                up = len(options) + 2  # the menu, its key hint and the question
+                out.write(f"\033[{up}A{CLEAR_LINE}  {BOLD}{question}{RESET} {TEAL}{answer}{RESET}\n\033[J")
                 return current if key == ENTER else None
             current = (current + (key == DOWN) - (key == UP)) % len(options)
             out.write(f"\033[{len(options)}A")
