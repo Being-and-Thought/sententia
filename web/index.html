@@ -1,0 +1,50 @@
+<p class="eyebrow">Open source · Apache 2.0</p>
+<h1>Write down your own view before the AI answers</h1>
+<p class="sub">Judgement Gate holds back a decision question until you have said what you think and why. It then keeps a record of whether the AI agreed, whether you kept your view, and which of you turned out to be right, so you can see over time whether you are judging the AI's advice or simply approving it.</p>
+
+<section class="hero">
+  <p>Ask a judgement call and the gate asks for your take first, on a line of its own.</p>
+  <pre><code>should I accept the startup's offer or stay where I am?
+take: stay, because the startup only has six months of runway (70%)</code></pre>
+</section>
+
+<section class="section">
+  <h2>Why your view comes first</h2>
+  <p>Warnings that arrive after an AI has answered barely change what people choose. In a 2026 Behavioural Insights Team trial, an AI recommending an unsuitable fund took the share of people choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Newer models flatter less, but the larger problem was never only the model. People defer more as models improve, and the rarer mistakes of a good model are easier to miss. Once someone has read the answer they are anchored on it, so the gate gets their own judgement down before they see it.</p>
+  <p>The same happens with work that doesn't look like a decision. Asking an AI to help phrase a report can feel like a check on the report, when the AI was only ever helping to finish it. When work is about to be sent or published, the gate asks what a critical reader would attack, and then has the AI read it as that reader would.</p>
+</section>
+
+<section class="section">
+  <h2>Where it runs</h2>
+  <div class="cards">
+    <div class="card"><p class="eyebrow">Browser</p><h3>ChatGPT and Claude</h3><p>An extension that holds a judgement-call message until you write your view in a panel. Your view stays in your browser, so the AI never sees it.</p></div>
+    <div class="card"><p class="eyebrow">Terminal</p><h3>Claude Code</h3><p>Hooks that ask for a take before a decision prompt, remind you of open decisions, and note whether each answer agreed with you.</p></div>
+    <div class="card"><p class="eyebrow">Any app</p><h3>API proxy</h3><p>Sits between an app and an OpenAI or Anthropic-format API, hides your take from the model and has a separate judge check the answer.</p></div>
+    <div class="card"><p class="eyebrow">Any agent</p><h3>MCP server</h3><p>Tools any MCP client can use to commit a take, record the answer and your final choice, and resolve outcomes.</p></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Install</h2>
+  <p class="sub">It needs Python 3.11 or later and has no other dependencies.</p>
+  <ol class="steps">
+    <li>Install the commands from the source folder.
+      <pre><code>pip install -e ~/Code-Projects/judgement-gate</code></pre></li>
+    <li>Add the Claude Code hooks. Your previous settings are kept as a backup.
+      <pre><code>judgement-gate install</code></pre></li>
+    <li>For the browser, open <code>chrome://extensions</code>, turn on Developer mode, choose "Load unpacked" and pick the <code>extension</code> folder.</li>
+    <li>Try a practice drill, where you answer first and then spot the AI answers with a planted mistake.
+      <pre><code>judgement-gate drill drills/statistics.json</code></pre></li>
+  </ol>
+  <p class="note">The <a href="guide.html">guide</a> covers the proxy, the MCP server, the independent judge and the team view.</p>
+</section>
+
+<section class="section">
+  <h2>Reading</h2>
+  <div class="cards">
+    <a class="card" href="confirmation.html"><p class="eyebrow">Notes</p><h3>Taking an AI's help as confirmation</h3><p>How help with phrasing a piece became a sense that the piece was sound, and what it took to see otherwise.</p></a>
+    <a class="card" href="research.html"><p class="eyebrow">Research</p><h3>The research behind it</h3><p>The studies on deference, sycophancy and anchoring, including those with current models, and how each part of the tool follows from them.</p></a>
+    <a class="card" href="direction.html"><p class="eyebrow">Direction</p><h3>Where it is going</h3><p>From a personal tool to a way for organisations to measure whether human oversight of AI is real.</p></a>
+    <a class="card" href="guide.html"><p class="eyebrow">Guide</p><h3>Using it</h3><p>Every command, the review step, drills, your record and the team view.</p></a>
+  </div>
+</section>

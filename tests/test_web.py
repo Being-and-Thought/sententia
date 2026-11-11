@@ -1,0 +1,23 @@
+"""The site builds from the repo's Markdown: python3 -m tests.test_web (or pytest)."""
+from web import build
+
+
+def test_markdown_subset():
+    html = build.markdown("# T\n\nSee [the research](RESEARCH.md) and `a<b>`.\n\n"
+                          "| A | B |\n|---|---|\n| **x** | *y* |\n\n```\nkeep <this>\n```\n- one\n- two")
+    assert "<h1>T</h1>" in html and 'href="research.html"' in html and "<code>a&lt;b&gt;</code>" in html
+    assert "<td><strong>x</strong></td><td><em>y</em></td>" in html and "---" not in html
+    assert "<pre><code>keep &lt;this&gt;</code></pre>" in html and "<li>two</li>" in html
+
+
+def test_site_builds_with_every_page():
+    out = build.build()
+    for name, _ in build.PAGES.values():
+        assert '.md"' not in (out / name).read_text(), f"{name} links to a Markdown file"
+    assert "judgement-gate install" in (out / "index.html").read_text()
+
+
+if __name__ == "__main__":
+    test_markdown_subset()
+    test_site_builds_with_every_page()
+    print("ok")

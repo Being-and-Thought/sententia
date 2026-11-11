@@ -110,6 +110,8 @@ ruff check .
 cd extension && npm ci && npm test     # the extension against a simulated chat page
 ```
 
+The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`.
+
 After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/rules.js`, since a test fails while the two disagree.
 
 ## Not done yet
