@@ -103,7 +103,7 @@ def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, 
     out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'Turned on' if added else 'Already on'}"
               f" {DIM}· saved in {_home(path)}{RESET}\n\n")
     try_it(out, ask)
-    out.write(f"  {BOLD}To start{RESET}\n")
+    out.write(f"  {BOLD}To start{RESET}\n\n")
     _say(out, "Open a new Claude Code session and ask it something you would normally hand straight over.")
     out.write(f"  {DIM}Pause it at any time with{RESET} {TEAL}judgement-gate off{RESET}\n\n")
 
@@ -148,7 +148,7 @@ def _spin(label: str, out) -> None:
 
 def try_it(out, ask) -> None:
     """Let the person meet the gate on a sample question, checked by the same rules the gate uses."""
-    out.write(f"  {BOLD}Try it{RESET} {DIM}· press Enter to skip{RESET}\n")
+    out.write(f"  {BOLD}Try it{RESET} {DIM}· press Enter to skip{RESET}\n\n")
     _say(out, "Imagine you had asked Claude:")
     out.write(f"\n    {TEAL}“{QUESTION}”{RESET}\n\n")
     _say(out, "Before Claude answers, Judgement Gate would ask you this. What would you do, and why?")
