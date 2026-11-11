@@ -25,7 +25,7 @@ SPIN_S = 0.05
 MAX_KEYS = 500  # keypresses read by one menu before it settles on the current choice
 MAX_TRIES = 2  # attempts at a take in the demo
 
-WHERE = ("Every Claude Code session", "Only in this folder", "Not now")
+WHERE = ("in every Claude Code session", "only in this folder", "not now")
 QUESTION = "should I take the job offer or stay where I am?"
 UP, DOWN, ENTER, QUIT = "up", "down", "enter", "quit"
 
@@ -53,18 +53,20 @@ def message(path: Path, added: bool) -> str:
 def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, read_key=None, ask=input) -> None:
     """Guided setup. install(path) adds the hooks and returns whether anything changed."""
     read_key = read_key or _read_key
-    out.write(f"\n  {BOLD}Judgement Gate{RESET} {DIM}{_version()}{RESET}\n")
-    out.write(f"  {DIM}Your view first, then the AI's.{RESET}\n\n")
-    choice = choose("Where should it ask for your view?", WHERE, out, read_key)
+    out.write(f"\n  {BOLD}Judgement Gate{RESET} {DIM}{_version()}{RESET}\n\n")
+    out.write("  When you ask Claude Code to make a judgement call,\n")
+    out.write("  this asks for your own answer before Claude replies.\n\n")
+    choice = choose("Turn it on", WHERE, out, read_key)
     if choice is None or choice == 2:
-        out.write(f"\n  {DIM}No hooks added. Run judgement-gate install when you're ready.{RESET}\n\n")
+        out.write(f"\n  {DIM}Nothing changed. Run judgement-gate install when you're ready.{RESET}\n\n")
         return
     path = global_path if choice == 0 else project_path
-    _spin("Adding the hooks", out)
+    _spin("Turning it on", out)
     added = install(path)
-    out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'Added to' if added else 'Already in'} {_home(path)}\n\n")
+    out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'On' if added else 'Already on'}. "
+              f"{DIM}Saved in {_home(path)}{RESET}\n\n")
     try_it(out, ask)
-    out.write(f"  Open a new Claude Code session to start.\n  {DIM}judgement-gate off pauses it.{RESET}\n\n")
+    out.write(f"  Open a new Claude Code session to start.\n  {DIM}To pause it anywhere: judgement-gate off{RESET}\n\n")
 
 
 def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None:
@@ -77,6 +79,7 @@ def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None
         for _ in range(MAX_KEYS):
             key = read_key()
             if key == ENTER:
+                out.write(f"\033[{len(options) + 1}A{CLEAR_LINE}  {question} {TEAL}{options[current]}{RESET}\n\033[J")
                 return current
             if key == QUIT:
                 return None
@@ -105,19 +108,22 @@ def _spin(label: str, out) -> None:
 
 def try_it(out, ask) -> None:
     """Let the person meet the gate on a sample question, checked by the same rules the gate uses."""
-    out.write(f"  {CORAL}Try it.{RESET} {DIM}Press Enter to skip.{RESET}\n")
-    out.write(f"  {DIM}›{RESET} {QUESTION}\n")
-    out.write(f"  {CORAL}│{RESET} What would you do, and why?\n")
+    out.write("  Here's how it works. Say you asked Claude:\n")
+    out.write(f"  {TEAL}{QUESTION}{RESET}\n\n")
+    out.write("  Before Claude answers, you'd be asked what you\n")
+    out.write("  would do and why. Try it, or press Enter to skip.\n")
     for _ in range(MAX_TRIES):
-        take = ask("  take: ").strip()
+        take = ask("  › ").strip()
         if not take:
             out.write("\n")
             return
         status, _ = trigger.check(f"{QUESTION}\ntake: {take}")
         if status == "has_take":
-            out.write(f"  {TEAL}✓{RESET} That's a take. The AI now answers without leaning on it.\n\n")
+            out.write(f"\n  {TEAL}✓{RESET} Good. In Claude Code your answer is saved before\n")
+            out.write("    Claude replies, so later you can see whether it\n    agreed and which of you was right.\n")
+            out.write(f"  {DIM}There you add it on a line starting take:{RESET}\n\n")
             return
-        out.write(f"  {CORAL}│{RESET} Commit to a best guess and a reason.\n")
+        out.write(f"  {CORAL}Pick one and give a reason, e.g. stay, because...{RESET}\n")
     out.write("\n")
 
 

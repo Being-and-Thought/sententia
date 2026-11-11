@@ -143,16 +143,16 @@ def test_install_hook():
 
 def test_interactive_install():
     out, installed = io.StringIO(), []
-    keys = iter([welcome.DOWN, welcome.DOWN, welcome.UP, welcome.ENTER])  # ends on "Only in this folder"
+    keys = iter([welcome.DOWN, welcome.DOWN, welcome.UP, welcome.ENTER])  # ends on "only in this folder"
     takes = iter(["not sure", "stay, because the startup only has six months of runway"])
     welcome.interactive(Path("/g"), Path("/p"), lambda p: installed.append(p) or True, out,
                         read_key=lambda: next(keys), ask=lambda _: next(takes))
     text = out.getvalue()
-    assert installed == [Path("/p")] and "Added to /p" in text
-    assert "best guess" in text and "That's a take" in text
+    assert installed == [Path("/p")] and "On." in text and "Saved in /p" in text
+    assert "give a reason" in text and "which of you was right" in text
     out, installed = io.StringIO(), []
     welcome.interactive(Path("/g"), Path("/p"), installed.append, out, read_key=lambda: welcome.QUIT, ask=input)
-    assert installed == [] and "No hooks added" in out.getvalue()
+    assert installed == [] and "Nothing changed" in out.getvalue()
 
 
 if __name__ == "__main__":
