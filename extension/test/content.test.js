@@ -12,11 +12,11 @@ const GATED = "should I accept the job offer from the startup or stay where I am
 const TICK_MS = 0;
 const tick = () => new Promise((resolve) => setTimeout(resolve, TICK_MS));
 
-function page(text) {
+function page(text, chatPath = "/c/1") {
   const dom = new JSDOM(
     `<body><div id="prompt-textarea" contenteditable="true">${text}</div>
      <button data-testid="send-button">Send</button></body>`,
-    { url: "https://chatgpt.com/c/1", runScripts: "outside-only" });
+    { url: `https://chatgpt.com${chatPath}`, runScripts: "outside-only" });
   const w = dom.window;
   const stored = {};
   const listeners = [];
@@ -41,7 +41,7 @@ function page(text) {
   const shadow = () => w.document.querySelector("[data-judgement-gate]")?.shadowRoot ?? null;
   const button = (label) => [...shadow().querySelectorAll("button")].find((b) => b.textContent === label);
   const send = () => w.document.querySelector("[data-testid=send-button]").click();
-  return { w, stored, sent, shadow, button, send };
+  return { w, dom, stored, sent, shadow, button, send };
 }
 
 test("a message that isn't a judgement call sends normally", async () => {
@@ -101,7 +101,7 @@ test("Enter in the composer is held the same way, and Escape closes without send
 });
 
 test("Skip sends without saving anything, and turning the gate off lets everything through", async () => {
-  const p = page(GATED);
+  const p = page(GATED, "/"); // a new-chat page, so the second send isn't treated as a follow-up
   await tick();
   p.send();
   p.button("Skip").click();
@@ -112,4 +112,51 @@ test("Skip sends without saving anything, and turning the gate off lets everythi
   p.send();
   assert.deepEqual(p.sent, ["click", "click"]);
   assert.equal(p.shadow(), null);
+});
+
+test("follow-ups in the same chat aren't gated again, but a new chat is", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.send();
+  p.button("Skip").click();
+  assert.deepEqual(p.sent, ["click"]);
+
+  p.dom.reconfigure({ url: "https://chatgpt.com/c/abc" }); // the site moves to the conversation's own page
+  p.send();
+  assert.deepEqual(p.sent, ["click", "click"], "a follow-up in the conversation goes straight through");
+  assert.equal(p.shadow(), null);
+
+  p.dom.reconfigure({ url: "https://chatgpt.com/" }); // a new chat
+  p.send();
+  assert.deepEqual(p.sent, ["click", "click"]);
+  assert.ok(p.shadow().querySelector("textarea"), "a judgement call in a new chat is gated");
+});
+
+test("Learn the basics first adds a request to the message and sends it, without saving a view", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  const composer = p.w.document.querySelector("#prompt-textarea");
+  // jsdom has no editing commands, so stand in for the browser's insertText.
+  p.w.document.execCommand = (command, _ui, text) => {
+    composer.textContent += text;
+    return command === "insertText";
+  };
+  p.send();
+  p.button("Learn the basics first").click();
+  assert.equal(p.shadow(), null, "the panel closes");
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.deepEqual(p.sent, ["click"]);
+  assert.match(composer.textContent, /^should I accept.*three short questions/s);
+  assert.equal(p.stored.events, undefined);
+});
+
+test("if the site's editor rejects the request, nothing is sent and you are told why", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.w.document.execCommand = () => false;
+  p.send();
+  p.button("Learn the basics first").click();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.deepEqual(p.sent, []);
+  assert.match(p.shadow().querySelector(".jg-error").textContent, /Couldn't add the request/);
 });
