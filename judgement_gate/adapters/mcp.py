@@ -16,19 +16,22 @@ def commit_take(task: str, take: str, confidence: int | None = None) -> str:
         raise ToolError(prompts.WEAK_TAKE)  # ToolError text reaches the model; other exceptions are masked
     if confidence is not None and not 0 <= confidence <= 100:
         raise ToolError("confidence must be between 0 and 100")
+    if confidence is None and ledger.gate_level() == "firm":
+        raise ToolError(prompts.FIRM_TAKE)
     return ledger.commit(task, take, source="mcp", confidence=confidence)
 
 
 @server.tool()
 def record_ai_answer(decision_id: str, ai_answer_summary: str, agrees_with_user: bool) -> str:
     """Record a one-line summary of the AI's answer and whether it agrees with the user's take."""
-    _checked(ledger.record_ai, decision_id, ai_answer_summary, agrees_with_user)
+    _checked(ledger.record_ai, decision_id, ai_answer_summary, agrees_with_user, "self")
     return "recorded"
 
 
 @server.tool()
 def record_final_decision(decision_id: str, final: str) -> str:
-    """After the user has read your answer: did they keep their own view or switch to yours? kept | switched"""
+    """After the user has read your answer: did they keep their own view, move partway towards yours, or switch
+    to yours? kept | partway | switched"""
     _checked(ledger.record_final, decision_id, final)
     return "recorded"
 

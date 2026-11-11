@@ -25,16 +25,27 @@ CONFIDENCE = re.compile(r"\s*\(\s*(\d{1,3})\s*%\s*\)\s*$")
 SKIP = "!skip"
 OTHER = "!other"  # ask for an other-side run (a second, opposite-assumption answer)
 LEARN = "!learn"  # explain the basics and test the user before giving a view
+REVIEW = "!review"  # read the user's work as a critic would before it goes out
+# Work about to go out is reviewed even when it doesn't look like a decision.
+REVIEW_CUES = re.compile(r"\b(before|about to|ready to) (i |we )?(send|publish|submit|post|share)\b", re.I)
+ATTACK = re.compile(r"^\s*(?:attack|critic|objection)\s*:\s*(.+)$", re.I | re.M)
 MIN_PROMPT_WORDS = 5
 MIN_TAKE_WORDS = 5
 
 
 def check(prompt: str) -> tuple[str, str | None]:
-    """('skip', None) | ('learn', None) | ('needs_take', None) | ('weak_take', take) | ('has_take', take)"""
+    """('skip', None) | ('learn', None) | ('needs_take', None) | ('weak_take', take) | ('has_take', take)
+    | ('needs_attack', None) | ('weak_attack', attack) | ('has_attack', attack)"""
     if SKIP in prompt:
         return "skip", None
     if LEARN in prompt:
         return "learn", None
+    if is_review_request(prompt):
+        m = ATTACK.search(prompt)
+        if not m:
+            return "needs_attack", None
+        attack = m.group(1).strip()
+        return ("weak_attack" if is_weak_take(attack) else "has_attack"), attack
     m = TAKE.search(prompt)
     if m:
         take = m.group(1).strip()
@@ -48,6 +59,13 @@ def is_judgement_call(prompt: str) -> bool:
     if len(prompt.split()) < MIN_PROMPT_WORDS or CODE_WORDS.search(prompt):
         return False
     return bool(DECISION_CUES.search(prompt))
+
+
+def is_review_request(prompt: str) -> bool:
+    """Asked for with !review, or work that is about to go out (unless it is code)."""
+    if REVIEW in prompt:
+        return True
+    return bool(REVIEW_CUES.search(prompt)) and not CODE_WORDS.search(prompt)
 
 
 def is_weak_take(take: str) -> bool:
@@ -66,7 +84,7 @@ def split_confidence(take: str) -> tuple[str, int | None]:
 
 def has_marker(prompt: str) -> bool:
     """True if the user already took a position (or skipped) in this message."""
-    return SKIP in prompt or LEARN in prompt or bool(TAKE.search(prompt))
+    return any(m in prompt for m in (SKIP, LEARN, REVIEW)) or bool(TAKE.search(prompt) or ATTACK.search(prompt))
 
 
 def wants_other(prompt: str) -> bool:
@@ -74,5 +92,8 @@ def wants_other(prompt: str) -> bool:
 
 
 def strip_markers(prompt: str) -> str:
-    """Remove the take line and gate markers, so a proxy can hide them from the model."""
-    return TAKE.sub("", prompt).replace(OTHER, "").replace(SKIP, "").replace(LEARN, "").strip()
+    """Remove the take or attack line and gate markers, so a proxy can hide them from the model."""
+    text = ATTACK.sub("", TAKE.sub("", prompt))
+    for marker in (OTHER, SKIP, LEARN, REVIEW):
+        text = text.replace(marker, "")
+    return text.strip()

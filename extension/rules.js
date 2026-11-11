@@ -13,5 +13,19 @@ globalThis.JG_RULES = {
     "flags": "i"
   },
   "min_prompt_words": 5,
-  "min_take_words": 5
+  "min_take_words": 5,
+  "review_cues": {
+    "source": "\\b(before|about to|ready to) (i |we )?(send|publish|submit|post|share)\\b",
+    "flags": "i"
+  },
+  "review_marker": "!review",
+  "min_band_cases": 10,
+  "levels": {
+    "min_finals": 5,
+    "min_scored": 20,
+    "firm_switch_pct": 60,
+    "firm_brier": 0.25,
+    "light_brier": 0.15,
+    "light_gap_s": 86400
+  }
 };

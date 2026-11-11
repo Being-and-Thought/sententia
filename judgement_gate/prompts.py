@@ -21,6 +21,40 @@ WEAK_TAKE = (
     f"than no guess at all. Or add {LEARN} to learn the basics first, or {SKIP}."
 )
 
+FIRM_TAKE = (
+    "Judgement Gate: your record shows you often switch to the AI's view when it disagrees, or that how sure you "
+    "say you are doesn't yet match how often you turn out right, so the gate asks for a little more for now. "
+    "Add how sure you are to the end of your take, for example (70%), and resend."
+)
+
+REVIEW_GATE = (
+    "Judgement Gate: before this goes out, think about how someone who wants it to fail would read it.\n"
+    "What is the strongest objection a critical reader could raise, for example that the evidence or the "
+    "statistics don't support a claim as it is worded? Add one line and resend:\n"
+    "  attack: <the objection you expect>\n"
+    f"Or add {SKIP} to go straight through."
+)
+
+WEAK_ATTACK = (
+    "Judgement Gate: that isn't an objection yet. Say what a critical reader would actually attack, in at least "
+    f"{MIN_TAKE_WORDS} words, for example which claim they would say the figures don't support. Or add {SKIP}."
+)
+
+REVIEW_RULES = (
+    "Read the user's work as a critical reader who wants it to fail, not as a collaborator helping to finish it. "
+    "Do not polish the wording or praise it. Instead:\n"
+    "- List the strongest objections, most serious first, including whether the evidence, statistics and sources "
+    "support each claim as it is worded.\n"
+    "- For each, say who would raise it and what would fix it.\n"
+    "- Say plainly if the work is not ready to go out."
+)
+
+# Used by the proxy, which strips the user's expected objection so the critique is independent of it.
+HIDDEN_REVIEW = (
+    "Judgement Gate review: the user has privately written down the objection they expect. You cannot see it.\n"
+    + REVIEW_RULES
+)
+
 CORE_RULES = (
     "- Give the strongest case for the option you did not pick.\n"
     "- Name where you are most likely to be wrong.\n"
@@ -55,7 +89,11 @@ MCP_INSTRUCTIONS = (
     + " If they say skip, go straight through.\n"
     + ANSWER_RULES
     + "\nThen call record_ai_answer saying whether you agree with their take. After they have read your answer, "
-    "ask whether they kept their view or switched to yours, and call record_final_decision."
+    "ask whether they kept their view, moved partway towards yours, or switched to yours, and call "
+    "record_final_decision.\n"
+    "Before helping with work that is about to go out (a report, an article, anything that quotes evidence or "
+    "statistics), ask the user what a critical reader would attack and wait for their answer. Then: " + REVIEW_RULES
+    + "\nAfter your own list, say whether their expected objection was the most serious one."
 )
 
 OTHER_SIDE = (
@@ -80,6 +118,15 @@ def committed(take: str, did: str) -> str:
     )
 
 
+def review(attack: str) -> str:
+    """Context injected when the user asks for a critical read (hook adapter, where the model sees the prompt)."""
+    return (
+        "Judgement Gate review: " + REVIEW_RULES
+        + f"\nThe user expected this objection: {attack!r}. After your own list, say whether it was the most "
+        "serious one and what they missed."
+    )
+
+
 def reminder(ids: list[str]) -> str:
     """One line nudging the user to record outcomes, or '' if nothing is overdue."""
     if not ids:
@@ -97,6 +144,6 @@ def footer(take: str, did: str, agrees: bool | None, other_side: str | None = No
     )
     return (
         f"\n\n---\nJudgement Gate · your take before the answer: \"{take}\" · AI {verdict}.\n{other}"
-        f"Did the answer change your mind? judgement-gate final {did} kept|switched\n"
+        f"Did the answer change your mind? judgement-gate final {did} kept|partway|switched\n"
         f"Once you know the outcome: judgement-gate resolve {did} me|ai|both|neither"
     )

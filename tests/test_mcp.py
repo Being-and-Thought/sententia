@@ -24,7 +24,7 @@ async def _run():
         await server.call_tool("commit_take", {"task": "fund", "take": "not sure"})
     ok = await server.call_tool("commit_take", {"task": "fund", "take": "the tracker, because fees are lowest"})
     assert not ok.is_error and len(ok.structured_content["result"]) == 8
-    with pytest.raises(ToolError, match="kept, switched"):
+    with pytest.raises(ToolError, match="kept, partway, switched"):
         await server.call_tool("record_final_decision", {"decision_id": ok.structured_content["result"], "final": "x"})
     with pytest.raises(ToolError, match="no decision"):
         await server.call_tool("resolve_decision", {"decision_id": "nope", "winner": "me"})

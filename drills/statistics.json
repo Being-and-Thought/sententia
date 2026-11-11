@@ -1,0 +1,37 @@
+[
+  {
+    "id": "small-survey-change",
+    "question": "A staff survey found 30% of 40 people preferred the new rota, up from 20% of 35 people last year. How should we report the change?",
+    "ai_answer": "Report it as a 50% increase in support for the new rota. That is a clear and significant shift in staff opinion.",
+    "flawed": true,
+    "explanation": "With samples this small, the uncertainty on a ten-point difference is roughly plus or minus 20 points, so the change could easily be noise. Calling it a 50% increase makes a ten-point change sound larger than it is, and 'significant' implies a test that wasn't done."
+  },
+  {
+    "id": "mean-and-median",
+    "question": "Our clinic's average wait fell from 18 to 15 minutes, but the median wait rose from 12 to 13 minutes. What does that suggest?",
+    "ai_answer": "The longest waits probably got shorter, pulling the average down, while the typical patient waited slightly longer. Reporting only the average would overstate the improvement for most patients, so report both.",
+    "flawed": false,
+    "explanation": "A falling mean with a rising median usually means the long tail shrank while the middle of the distribution moved up, and reporting both figures is the honest choice."
+  },
+  {
+    "id": "cycle-lanes",
+    "question": "Areas with more cycle lanes have fewer road deaths per head. Can we say cycle lanes reduce road deaths?",
+    "ai_answer": "Yes. The relationship is strong and consistent across areas, so building more cycle lanes will reduce road deaths.",
+    "flawed": true,
+    "explanation": "This is a correlation between areas, and other differences between them, such as density, speed limits or wealth, could explain both. It doesn't show that adding lanes would cause fewer deaths."
+  },
+  {
+    "id": "base-rate",
+    "question": "A test is 99% accurate both ways, and 1 in 1,000 people have the condition. If someone tests positive, how likely is it that they have it?",
+    "ai_answer": "About 99%, because the test is 99% accurate.",
+    "flawed": true,
+    "explanation": "In 1,000 people, about 1 true case tests positive but about 10 healthy people do too, so a positive result means roughly a 9% chance of having the condition. The answer ignores how rare the condition is."
+  },
+  {
+    "id": "email-survey",
+    "question": "We emailed a survey to all customers. 2,000 replied and 80% of them were satisfied. Can we say 80% of our customers are satisfied?",
+    "ai_answer": "Not reliably. People who reply to an email survey may differ from those who don't, so the 80% describes those who replied. Report it that way and give the response rate.",
+    "flawed": false,
+    "explanation": "Self-selected responses can be biased in either direction, so stating who the figure describes, along with the response rate, is the right way to report it."
+  }
+]

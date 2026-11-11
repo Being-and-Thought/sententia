@@ -37,6 +37,12 @@ def rules_js() -> str:
         "deferral": _spec(trigger.DEFERRAL),
         "min_prompt_words": trigger.MIN_PROMPT_WORDS,
         "min_take_words": trigger.MIN_TAKE_WORDS,
+        "review_cues": _spec(trigger.REVIEW_CUES),
+        "review_marker": trigger.REVIEW,
+        "min_band_cases": ledger.MIN_BAND_CASES,
+        "levels": {"min_finals": ledger.MIN_LEVEL_FINALS, "min_scored": ledger.MIN_LEVEL_SCORED,
+                   "firm_switch_pct": ledger.FIRM_SWITCH_PCT, "firm_brier": ledger.FIRM_BRIER,
+                   "light_brier": ledger.LIGHT_BRIER, "light_gap_s": ledger.LIGHT_GAP_S},
     }
     return ("// Generated from judgement_gate/trigger.py by: python3 -m tests.test_extension --write\n"
             f"globalThis.JG_RULES = {json.dumps(rules, indent=2)};\n")
@@ -77,12 +83,16 @@ def test_stats_parity():
     ledger.record_ai(b, "", True)
     ledger.resolve(b, "me")
     c = ledger.commit("t", "take the job because the team is strong")
-    ledger.record_ai(c, "", False)
-    ledger.record_final(c, "kept")
+    ledger.record_ai(c, "", False, judged_by="person")
+    ledger.record_final(c, "partway")
+    ledger.skip("browser")
+    ledger.record_drill("d1", True, True, "my answer", "it ignores the base rate")
+    ledger.record_drill("d2", False, False, "my answer", "")
     events = [json.loads(line) for line in store.path().read_text().splitlines()]
     js = _node("const e = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
-               "console.log(JSON.stringify(JG.stats(e)));", events)
-    assert js == ledger.stats(), (js, ledger.stats())
+               "const s = JG.stats(e); console.log(JSON.stringify({s, level: JG.gateLevel(s)}));", events)
+    assert js["s"] == ledger.stats(), (js["s"], ledger.stats())
+    assert js["level"] == ledger.gate_level()
 
 
 if __name__ == "__main__":

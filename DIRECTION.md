@@ -38,13 +38,28 @@ Education is the third, where the evidence from Bastani and colleagues and from 
 
 **A gate that adapts.** Buçinca, Malaya and Gajos found that support adapted to each person's skill beat a fixed approach. The ledger already holds what is needed, so the gate can press harder in areas where a person's record shows they defer too readily or are poorly calibrated, and step back where they reliably judge well. This also answers the strongest objection to the tool, which is that people dislike friction and drop it.
 
-**A third choice after reading the answer.** At the moment a person records that they kept their view or switched. Research on advice shows that averaging the two views often beats picking one, so a "moved partway" option gives a more honest record and matches how the advice literature measures influence.
+**A third choice after reading the answer.** A person used to record only that they kept their view or switched. Research on advice shows that averaging the two views often beats picking one, so a "moved partway" option gives a more honest record and matches how the advice literature measures influence.
 
-**A check before work goes out.** Many important judgements never look like decisions. They sit inside ordinary requests for help with the task at hand, such as tidying the phrasing of a report that quotes statistics, and the model helps with that task without asking whether the work will hold up once others read it. The gate as built only fires on prompts that look like decisions, so it misses these entirely. A review step, started with a marker such as `!review` or when someone says they are about to send, publish or submit something, would ask the person what a critical reader would attack and have them answer first, and then have a separate run read the work as an opponent would, without seeing their answer. [writing/taking-ai-help-as-confirmation.md](writing/taking-ai-help-as-confirmation.md) describes the case that prompted this.
+**A check before work goes out.** Many important judgements never look like decisions. They sit inside ordinary requests for help with the task at hand, such as tidying the phrasing of a report that quotes statistics, and the model helps with that task without asking whether the work will hold up once others read it. A gate that only fires on prompts that look like decisions misses these entirely. The review step, started with `!review` or when someone says they are about to send, publish or submit something, asks the person what a critical reader would attack and has them answer first, and then has the model read the work as an opponent would. In the proxy and the extension the model never sees the person's answer, so its critique is independent of it. [writing/taking-ai-help-as-confirmation.md](writing/taking-ai-help-as-confirmation.md) describes the case that prompted this.
 
-**An independent judge.** Whether the AI agreed with the take is judged by a separate model call in the proxy, but in the Claude Code path the answering model marks its own work. Any figure that goes in front of a regulator has to come from an independent judge, ideally from a different provider to the model being judged.
+**An independent judge.** Whether the AI agreed with the take used to be judged by a separate model call in the proxy only, while in the Claude Code path the answering model marked its own work. Any figure that goes in front of a regulator has to come from an independent judge, ideally from a different provider to the model being judged.
 
 **Outcomes that are honest about luck.** A good decision can turn out badly, so "who was right" is noisy and calibration needs a reasonable number of resolved decisions before it means anything. The report says when a figure rests on too few cases, and uses a proper scoring rule such as the Brier score rather than raw percentages.
+
+## What is built so far
+
+Each of the changes above now exists in a first form that individuals and a trial can use, without any hosted service.
+
+- **Error drills.** `judgement-gate drill` runs a file of practice cases with planted mistakes. Each person answers first, judges the AI's answer, and sees the explanation afterwards. An example set on reporting statistics is in `drills/`.
+- **The team view.** `judgement-gate summary` exports monthly counts with no text or ids, and `judgement-gate team` combines them into a report in the same design as the personal one. It refuses groups of fewer than five people and explains how the figures relate to Article 14.
+- **Hidden takes.** These are already the default in the proxy and the extension. The README now says plainly that the Claude Code hook is the weaker setup.
+- **The adaptive gate.** The gate asks for confidence with every take when a person's record shows they often switch or are poorly calibrated. It steps back to once a day for a long, well-calibrated record. It works the same way in every adapter and in the extension.
+- **"Moved partway".** This is a third choice everywhere a final choice is recorded.
+- **The review step.** This runs in the Claude Code hook, the proxy, the MCP instructions and the extension.
+- **The independent judge.** It works with any OpenAI-compatible endpoint, such as Gemini or OpenAI, and is used by the proxy and by a new Claude Code hook that runs when Claude finishes answering. Every verdict records who made it, and the report marks the ones the answering model made itself.
+- **Honest outcomes.** The personal and team reports show a Brier score and say when a band or score rests on too few decisions.
+
+What remains is everything that depends on the trial: a hosted gateway for organisations, accounts, consent flows beyond the counts-only summary, and drills and summaries inside the browser extension.
 
 ## What has to be true first
 

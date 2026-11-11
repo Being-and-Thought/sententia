@@ -5,7 +5,7 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-from . import ledger, store
+from . import ledger, store, team
 
 W, H, PAD, LEFT = 640, 220, 36, 52  # chart geometry (px); LEFT leaves room for y labels
 MAX_ROWS = 100
@@ -56,6 +56,7 @@ def _calibration(bands: list[dict]) -> str:
     for b in bands:
         width = b["right_pct"] or 0
         note = f'{b["right_pct"]:g}% right of {b["n"]}' if b["n"] else "no decisions yet"
+        note += "" if b["enough"] or not b["n"] else ", too few to read much into"
         rows.append(f'<div class="band"><span class="band-label">{b["band"]} sure</span>'
                     f'<span class="bar"><span style="width:{width}%"></span></span><span class="band-note">{note}</span></div>')
     return "".join(rows)
@@ -68,7 +69,8 @@ def _tile(label: str, value, note: str = "", hero: bool = False) -> str:
 
 
 AI_LABEL = {True: ("Agreed with you", "teal"), False: ("Disagreed with you", "coral"), None: ("–", "")}
-FINAL_LABEL = {"kept": ("Kept your view", "teal"), "switched": ("Switched to the AI", "coral")}
+FINAL_LABEL = {"kept": ("Kept your view", "teal"), "partway": ("Moved partway", "lilac"),
+               "switched": ("Switched to the AI", "coral")}
 WIN_LABEL = {"me": ("You were right", "mint"), "ai": ("AI was right", "lilac"),
              "both": ("Both right", ""), "neither": ("Neither right", "")}
 
@@ -79,6 +81,9 @@ def _label(text: str, tone: str) -> str:
 
 def _row(r: dict) -> str:
     ai = _label(*AI_LABEL[r.get("agrees")])
+    if r.get("agrees") is not None and r.get("judged_by", "self") == "self":
+        ai += ' <span class="sure">marked by the AI itself</span>'
+
     final = _label(*FINAL_LABEL[r["final"]]) if "final" in r else "–"
     outcome = _label(*WIN_LABEL[r["winner"]]) if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
     sure = f' <span class="sure">{r["confidence"]}% sure</span>' if "confidence" in r else ""
@@ -109,7 +114,7 @@ h2 { font-size:clamp(26px,5vw,36px); line-height:1.1; margin:0 0 8px; }
 .eyebrow { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); }
 .sub, .note, .label { color:var(--ink-2); overflow-wrap:anywhere; }
 .label, .note { font-size:14px; }
-.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:32px; }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:32px; }
 .tile { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:20px; }
 .tile.hero { background:var(--hero); color:var(--hero-ink); border-color:var(--shadow); box-shadow:4px 4px 0 0 var(--shadow); }
 .tile.hero .label, .tile.hero .note { color:inherit; opacity:.8; }
@@ -121,7 +126,7 @@ svg { width:100%; height:auto; display:block; }
 .line { fill:none; stroke:var(--series); stroke-width:2.5; stroke-linejoin:round; }
 .dot { fill:var(--series); stroke:var(--card); stroke-width:2; } .hit { fill:transparent; }
 .pt:hover .dot { r:7; }
-.band { display:grid; grid-template-columns:7.5em 1fr 9em; gap:12px; align-items:center; padding:8px 0; font-size:15px; }
+.band { display:grid; grid-template-columns:7.5em 1fr 13em; gap:12px; align-items:center; padding:8px 0; font-size:15px; }
 .bar { height:14px; border-radius:8px; background:var(--bar); overflow:hidden; }
 .bar span { display:block; height:100%; background:var(--bar-fill); border-radius:8px; }
 .band-note { color:var(--ink-2); font-size:14px; }
@@ -161,39 +166,108 @@ def _tiles(rs: list[dict], s: dict) -> str:
               f"{s['finals_after_disagreeing']} disagreements with a final choice"),
         _tile("You were right, when the AI disagreed", s["you_right_when_disagreeing_pct"], outcomes),
         _tile("AI was right, when it disagreed", ai_right, outcomes),
-        _tile("Decisions", s["decisions"], f"{len(s['unresolved'])} without an outcome yet"),
+        _tile("Calibration score", _score(s["brier"]), _brier_note(s["brier_n"])),
+        _tile("Decisions", s["decisions"], f"{len(s['unresolved'])} without an outcome yet, {s['skipped']} skipped"),
     ))
+
+
+def _score(brier: float | None) -> str | None:
+    return None if brier is None else f"{brier:.2f}"
+
+
+def _brier_note(n: int) -> str:
+    if not n:
+        return "Needs outcomes recorded for takes with how sure you were"
+    few = ", too few to read much into" if n < ledger.MIN_BAND_CASES else ""
+    return f"0 is perfect and 0.25 is what always saying 50% scores. From {n} decisions{few}"
+
+
+def _drills(d: dict) -> str:
+    if not d["cases"]:
+        return ""
+    return ('<div class="section"><h2>Error drills</h2><p class="sub">Practice cases where some AI answers had a '
+            'planted mistake. Catching them is the most direct sign that you are checking the AI rather than '
+            'approving it.</p><div class="tiles">'
+            + _tile("Planted mistakes you caught", d["caught_pct"], f'{d["flawed"]} cases with a mistake', hero=True)
+            + _tile("Sound answers you flagged", d["false_alarm_pct"], f'{d["cases"] - d["flawed"]} sound cases')
+            + "</div></div>")
+
+
+def _page(title: str, intro: str, body: str, footer: str) -> str:
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{FONTS}">
+<style>{CSS}</style></head><body><main>
+<div class="eyebrow">Generated {time.strftime('%d %b %Y, %H:%M')}</div>
+<h1>{title}</h1>
+<p class="sub">{intro}</p>
+{body}
+<div class="section why"><h2>Why the gate asks first</h2><p class="sub">{WHY}</p></div>
+<p class="sub" style="margin-top:32px;font-size:13px">{footer}</p>
+</main></body></html>"""
 
 
 def render() -> str:
     rs = sorted(store.records().values(), key=lambda r: r["created"], reverse=True)
     s = ledger.stats()
     rows = "".join(_row(r) for r in rs[:MAX_ROWS])
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Judgement Gate report</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{FONTS}">
-<style>{CSS}</style></head><body><main>
-<div class="eyebrow">Generated {time.strftime('%d %b %Y, %H:%M')}</div>
-<h1>Judgement Gate report</h1>
-<p class="sub">Decisions where you wrote down your own view before the AI answered, what the AI said, whether you changed your mind, and who turned out to be right.</p>
-<div class="tiles">{_tiles(rs, s)}</div>
+    body = f"""<div class="tiles">{_tiles(rs, s)}</div>
 <div class="section"><h2>How often your take was right</h2>
-<p class="sub">Grouped by how sure you said you were. If you are well calibrated, the takes you were 80% sure of are right about 80% of the time.</p>
+<p class="sub">Grouped by how sure you said you were. If you are well calibrated, the takes you were 80% sure of are right about 80% of the time. A good decision can still turn out badly through luck, so a handful of outcomes says little either way.</p>
 {_calibration(s["calibration"])}</div>
+{_drills(s["drills"])}
 <div class="section"><h2>AI agreement rate by week</h2>
 <p class="sub">The share of each week's decisions where the AI's answer agreed with your take.</p>
 {_chart(weekly_agreement(rs))}</div>
 <div class="section"><h2>Decisions</h2>
-<p class="sub">To record a choice or an outcome: <code>judgement-gate final &lt;id&gt; kept|switched</code> and <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code></p>
+<p class="sub">To record a choice or an outcome: <code>judgement-gate final &lt;id&gt; kept|partway|switched</code> and <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code></p>
 <div class="table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI answer</th><th>After reading</th><th>Outcome</th></tr></thead>
-<tbody>{rows or '<tr><td colspan="5" class="note">No decisions yet.</td></tr>'}</tbody></table></div></div>
-<div class="section why"><h2>Why the gate asks first</h2><p class="sub">{WHY}</p></div>
-<p class="sub" style="margin-top:32px;font-size:13px">Log: {escape(str(store.path()))}</p>
-</main></body></html>"""
+<tbody>{rows or '<tr><td colspan="5" class="note">No decisions yet.</td></tr>'}</tbody></table></div></div>"""
+    intro = ("Decisions where you wrote down your own view before the AI answered, what the AI said, whether you "
+             "changed your mind, and who turned out to be right.")
+    return _page("Judgement Gate report", intro, body, f"Log: {escape(str(store.path()))}")
 
 
-def write(path: Path | None = None) -> Path:
+TEAM_MEANING = (
+    "A high agreement rate on its own can mean the AI is good or that nobody is checking it, so it is not evidence "
+    "of oversight either way. The share of planted mistakes caught in error drills is the direct measure, and the "
+    "switch rate shows how often people abandon their own view when the AI disagrees. Together these are the kind "
+    "of evidence Article 14 of the EU AI Act asks for when it requires that the people overseeing a high-risk system "
+    "stay aware of the tendency to rely too much on it. Each person's summary holds monthly counts only, with no "
+    f"takes, questions or answers, and a team report needs at least {team.MIN_GROUP} people."
+)
+
+
+def _team_row(month: str, f: dict) -> str:
+    cells = [f["decisions"], f["agreed_pct"], f["switched_pct"], f["skip_pct"], f["caught_pct"]]
+    shown = "".join(f"<td>{'–' if v is None else (f'{v:g}%' if isinstance(v, float) else v)}</td>" for v in cells)
+    return f'<tr><td class="date">{month}</td>{shown}</tr>'
+
+
+def render_team(months: dict[str, dict], people: int) -> str:
+    f = team.figures(team.total(months))
+    tiles = "".join((
+        _tile("Planted mistakes caught", f["caught_pct"], f'{f["drill_flawed"]} drill cases with a mistake', hero=True),
+        _tile("Sound answers flagged", f["false_alarm_pct"], "False alarms in drills"),
+        _tile("Switched to the AI, when it disagreed", f["switched_pct"], f'{f["partway_pct"] or 0:g}% moved partway'),
+        _tile("AI agreed with the person's view", f["agreed_pct"], f'{f["independent_pct"] or 0:g}% checked independently'),
+        _tile("Gate skipped", f["skip_pct"], "Share of judgement calls"),
+        _tile("Calibration score", _score(f["brier"]), _brier_note(f["scored"])),
+    ))
+    rows = "".join(_team_row(k, team.figures(m)) for k, m in reversed(months.items()))
+    body = f"""<div class="tiles">{tiles}</div>
+<div class="section"><h2>Month by month</h2>
+<p class="sub">Engagement with checks like this tends to fade over time, so the trend matters more than any one month.</p>
+<div class="table-wrap"><table><thead><tr><th>Month</th><th>Decisions</th><th>AI agreed</th><th>Switched</th><th>Skipped</th><th>Mistakes caught</th></tr></thead>
+<tbody>{rows}</tbody></table></div></div>
+<div class="section"><h2>What the figures mean</h2><p class="sub">{TEAM_MEANING}</p></div>"""
+    intro = (f"How {people} people are overseeing the AI they work with: whether they form their own view first, "
+             "how often they catch its mistakes, and how often they defer to it.")
+    return _page("Judgement Gate team report", intro, body, f"Combined from {people} summaries.")
+
+
+def write(path: Path | None = None, html: str | None = None) -> Path:
     path = path or store.path().with_name("report.html")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render())
+    path.write_text(html if html is not None else render())
     return path

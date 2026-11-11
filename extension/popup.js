@@ -26,7 +26,8 @@
   function renderStats(s) {
     doc.getElementById("tiles").replaceChildren(
       tile("AI agreed with you", fmt(s.agreed_with_ai_pct)),
-      tile("You switched, when it disagreed", fmt(s.switched_after_disagreeing_pct)),
+      tile("You switched, when it disagreed" + (s.partway_after_disagreeing_pct
+        ? `, and moved partway ${fmt(s.partway_after_disagreeing_pct)}` : ""), fmt(s.switched_after_disagreeing_pct)),
       tile("You were right, when it disagreed", fmt(s.you_right_when_disagreeing_pct)),
       tile("Decisions", String(s.decisions)));
     const bands = s.calibration.filter((b) => b.n);
@@ -40,7 +41,13 @@
       fill.style.width = `${b.right_pct || 0}%`;
       return el("div", { class: "band" }, el("span", { text: `${b.band} sure` }), el("span", { class: "bar" }, fill),
         el("span", { text: `${fmt(b.right_pct)} of ${b.n}` }));
-    }));
+    }), el("p", { class: "muted note", text: calibrationNote(s, bands) }));
+  }
+
+  function calibrationNote(s, bands) {
+    const score = s.brier === null ? "" : `Calibration score ${s.brier.toFixed(2)} from ${s.brier_n} decisions, where 0 is perfect and 0.25 is what always saying 50% scores. `;
+    const few = bands.some((b) => !b.enough) ? "Bands with only a few decisions say little yet, since a good decision can still turn out badly." : "";
+    return score + few;
   }
 
   function renderOpen(events, refresh) {
