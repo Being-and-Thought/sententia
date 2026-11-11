@@ -182,6 +182,22 @@ def test_team_summary_and_report():
         pass
 
 
+def test_tampered_log_and_summary_are_harmless():
+    path = fresh()
+    path.write_text(json.dumps({"event": "commit", "id": "<script>x</script>", "ts": 1, "take": "<b>t</b>",
+                                "confidence": "<i>", "final": "odd", "winner": "odd", "agrees": "odd"}) + "\n")
+    html = report.render()
+    assert "<script>x" not in html and "<b>t</b>" not in html and "<i>" not in html
+    bad = Path(tempfile.mkdtemp()) / "bad.json"
+    months = {"<scrip": dict.fromkeys(team.COUNTS, 0)}
+    bad.write_text(json.dumps({"judgement_gate_summary": 1, "months": months}))
+    try:
+        team.load([bad])
+        raise AssertionError("should have rejected a bad month")
+    except ValueError:
+        pass
+
+
 def test_report_marks_self_judged_and_partway():
     fresh()
     _decision(final="partway")

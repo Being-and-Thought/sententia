@@ -12,7 +12,7 @@ The AI then answers independently, says whether it agrees, gives the strongest c
 
 The gate adjusts to your record. If you often switch to the AI when it disagrees, or your confidence doesn't match how often you turn out right, it asks you to say how sure you are with every take. Once you have a long, well-calibrated record it steps back and asks for a view at most once a day.
 
-Many judgements don't look like decisions, such as asking for help with the phrasing of a report that quotes statistics. When a prompt says the work is about to be sent, published, submitted or posted, or includes `!review`, the gate asks what a critical reader would attack. You write that down with `attack:`, and the AI is then asked to read the work as a critic would rather than help you finish it. [writing/taking-ai-help-as-confirmation.md](writing/taking-ai-help-as-confirmation.md) describes the case that led to this.
+Many judgements don't look like decisions, such as asking for help with the phrasing of a report that quotes statistics. When a prompt says the work is about to be sent, published, submitted or posted, or includes `!review`, the gate asks what a critical reader would attack. You write that down with `attack:`, and the AI is then asked to read the work as a critic would rather than help you finish it.
 
 If you don't know enough to judge yet, `!learn` asks the AI to explain the basics, point to sources and test you before it gives any view. `!skip` goes straight through, and `judgement-gate off` turns the gate off everywhere until you turn it back on.
 
@@ -51,7 +51,7 @@ uv tool install "~/Code-Projects/judgement-gate[mcp]"   # puts judgement-gate, -
 
 **Browser extension.** Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `JUDGEMENT_GATE_LOG=~/Downloads/judgement-gate-log.jsonl judgement-gate report`.
 
-**Claude Code hook.** `judgement-gate init` adds the hook, which gates prompts, lists decisions waiting for an outcome when a session starts and sends answers to the independent judge, to `~/.claude/settings.json`, and `judgement-gate init --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
+**Claude Code hook.** `judgement-gate install` adds the hook, which gates prompts, lists decisions waiting for an outcome when a session starts and sends answers to the independent judge, to `~/.claude/settings.json`, and `judgement-gate install --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
 
 **MCP.** `claude mcp add judgement-gate -- judgement-gate-mcp`, or point another client's MCP config at the `judgement-gate-mcp` command.
 
@@ -109,6 +109,8 @@ pytest -q                              # Python core, adapters, and parity with 
 ruff check .
 cd extension && npm ci && npm test     # the extension against a simulated chat page
 ```
+
+The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`.
 
 After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/rules.js`, since a test fails while the two disagree.
 

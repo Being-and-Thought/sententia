@@ -8,7 +8,7 @@
   summary [<file>]                        your monthly counts for a team report, with no takes or questions
   team <summary.json>...                  combine summaries from at least 5 people into a team report
   on | off                                turn the gate on or off for every tool
-  init [--project]                        add the Claude Code hook (globally, or for this folder only)
+  install [--project]                     add the Claude Code hooks (globally, or for this folder only)
 """
 import json
 import os
@@ -17,7 +17,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from . import drill, ledger, report, store, team
+from . import drill, ledger, report, store, team, welcome
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -44,11 +44,9 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd in ("on", "off"):
         store.set_enabled(cmd == "on")
         return print(f"Judgement Gate is {cmd} for every tool.")
-    if cmd == "init":
+    if cmd in ("install", "init"):
         path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
-        added = install_hook(path)
-        print(f"{'Added' if added else 'Already installed:'} judgement-gate-hook in {path}")
-        return print("For the MCP tools too: claude mcp add judgement-gate -- judgement-gate-mcp")
+        return print(welcome.message(path, install_hook(path), HOOK_EVENTS, _color()))
     if cmd == "final" and len(args) == 2:
         ledger.record_final(*args)
         return print(f"recorded {args[0]}: {args[1]}")
@@ -105,6 +103,10 @@ def print_stats(s: dict) -> None:
 
 
 HOOK_COMMAND = "judgement-gate-hook"
+
+
+def _color() -> bool:
+    return sys.stdout.isatty() and "NO_COLOR" not in os.environ and os.environ.get("TERM") != "dumb"
 
 
 def claude_settings_path() -> Path:

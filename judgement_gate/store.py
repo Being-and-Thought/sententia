@@ -22,6 +22,14 @@ def append(event: dict) -> None:
 
 
 DECISION_EVENTS = ("commit", "ai", "final", "resolve")  # skips and drills are logged too, but aren't decisions
+# The log can come from the browser extension's download, so fields are checked before anything uses them.
+FIELDS = {
+    "take": lambda v: isinstance(v, str),
+    "confidence": lambda v: type(v) is int and 0 <= v <= 100,
+    "agrees": lambda v: v is None or type(v) is bool,
+    "final": lambda v: v in ("kept", "partway", "switched"),
+    "winner": lambda v: v in ("me", "ai", "both", "neither"),
+}
 
 
 def events() -> list[dict]:
@@ -58,7 +66,7 @@ def _parse(line: str) -> dict | None:
     except json.JSONDecodeError:
         return None
     ok = isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("ts"), (int, float))
-    return e if ok else None
+    return e if ok and all(check(e[k]) for k, check in FIELDS.items() if k in e) else None
 
 
 def enabled() -> bool:

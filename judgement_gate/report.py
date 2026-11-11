@@ -80,15 +80,16 @@ def _label(text: str, tone: str) -> str:
 
 
 def _row(r: dict) -> str:
-    ai = _label(*AI_LABEL[r.get("agrees")])
+    ai = _label(*AI_LABEL.get(r.get("agrees"), AI_LABEL[None]))
     if r.get("agrees") is not None and r.get("judged_by", "self") == "self":
         ai += ' <span class="sure">marked by the AI itself</span>'
 
-    final = _label(*FINAL_LABEL[r["final"]]) if "final" in r else "–"
-    outcome = _label(*WIN_LABEL[r["winner"]]) if "winner" in r else f"No outcome yet (<code>{r['id']}</code>)"
-    sure = f' <span class="sure">{r["confidence"]}% sure</span>' if "confidence" in r else ""
+    final = _label(*FINAL_LABEL[r["final"]]) if r.get("final") in FINAL_LABEL else "–"
+    outcome = (_label(*WIN_LABEL[r["winner"]]) if r.get("winner") in WIN_LABEL
+               else f"No outcome yet (<code>{escape(r['id'])}</code>)")
+    sure = f' <span class="sure">{r["confidence"]}% sure</span>' if isinstance(r.get("confidence"), int) else ""
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
-    return (f'<tr><td class="date">{when}</td><td>{escape(r["take"])}{sure}</td>'
+    return (f'<tr><td class="date">{when}</td><td>{escape(str(r.get("take", "")))}{sure}</td>'
             f"<td>{ai}</td><td>{final}</td><td>{outcome}</td></tr>")
 
 

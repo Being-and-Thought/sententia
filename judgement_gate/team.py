@@ -4,6 +4,7 @@ A summary holds monthly counts and nothing else, so no takes, tasks, answers or 
 report refuses to combine fewer than MIN_GROUP summaries, so no one's figures can be picked out.
 """
 import json
+import re
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +14,7 @@ from . import ledger, store
 SUMMARY_KEY = "judgement_gate_summary"
 SUMMARY_VERSION = 1
 MIN_GROUP = 5
+MONTH = re.compile(r"\d{4}-\d{2}")
 MAX_SUMMARIES = 10000
 MAX_MONTHS = 120
 COUNTS = ("decisions", "compared", "agreed", "independently_judged", "finals_after_disagreeing", "switched",
@@ -76,7 +78,7 @@ def _valid(s) -> bool:
         return False
     if len(s["months"]) > MAX_MONTHS:
         return False
-    return all(isinstance(k, str) and len(k) == 7 and isinstance(m, dict)
+    return all(isinstance(k, str) and MONTH.fullmatch(k) and isinstance(m, dict)
                and all(isinstance(m.get(c), (int, float)) and not isinstance(m.get(c), bool) and m[c] >= 0
                        for c in COUNTS)
                for k, m in s["months"].items())

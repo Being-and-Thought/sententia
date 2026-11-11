@@ -9,6 +9,7 @@ from pathlib import Path  # noqa: E402
 
 from judgement_gate import check, cli, commit, ledger, record_ai, report, resolve, stats, store, strip_markers  # noqa: E402
 from judgement_gate.adapters import claude_code  # noqa: E402
+from judgement_gate import welcome  # noqa: E402
 
 
 def setup_module():  # pytest imports every test file first; give each its own log
@@ -136,6 +137,9 @@ def test_install_hook():
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
     assert len(s["hooks"]["SessionStart"]) == 1 and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
     assert path.with_suffix(".json.bak").exists()
+    text = welcome.message(path, True, cli.HOOK_EVENTS, color=False)
+    assert "Added the Claude Code hooks" in text and "Stop" in text and "\033" not in text
+    assert "\033[" in welcome.message(path, False, cli.HOOK_EVENTS, color=True)
 
 
 if __name__ == "__main__":
