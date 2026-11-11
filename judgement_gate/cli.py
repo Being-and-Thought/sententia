@@ -1,15 +1,4 @@
-"""Usage: judgement-gate <command>
-  stats [--json]                          your record so far
-  list                                    every decision
-  report                                  open the HTML report
-  final <id> kept|partway|switched        after reading the answer, did you keep your view?
-  resolve <id> me|ai|both|neither         once you know the outcome, who was right?
-  drill <cases.json>                      practise spotting planted mistakes in AI answers
-  summary [<file>]                        your monthly counts for a team report, with no takes or questions
-  team <summary.json>...                  combine summaries from at least 5 people into a team report
-  on | off                                turn the gate on or off for every tool
-  install [--project]                     add the Claude Code hooks (globally, or for this folder only)
-"""
+"""The judgement-gate command. Run judgement-gate help to see every command."""
 import json
 import os
 import shutil
@@ -22,14 +11,23 @@ from . import drill, ledger, report, store, team, welcome
 
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
-    cmd, args = (argv[0], argv[1:]) if argv else ("stats", [])
+    cmd, args = (argv[0], argv[1:]) if argv else ("help", [])
     try:
         _run(cmd, args)
     except (KeyError, ValueError) as e:
         sys.exit(f"judgement-gate: {e.args[0] if e.args else e}")
+    except (KeyboardInterrupt, EOFError):
+        print(f"{welcome.SHOW_CURSOR}\n\n  Stopped. To remove it at any time: judgement-gate uninstall\n")
+        sys.exit(130)
 
 
 def _run(cmd: str, args: list[str]) -> None:
+    if cmd in ("help", "-h", "--help"):
+        return print(welcome.commands(_color()))
+    if cmd == "uninstall":
+        path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
+        removed = uninstall_hook(path)
+        return print(f"{'Turned off and removed' if removed else 'Nothing to remove'} in {welcome.home(path)}.")
     if cmd == "stats":
         return print(json.dumps(ledger.stats(), indent=2)) if "--json" in args else print_stats(ledger.stats())
     if cmd == "list":
@@ -58,7 +56,12 @@ def _run(cmd: str, args: list[str]) -> None:
         return print(f"Saved. {WINNER_SAID[args[1]]}")
     if cmd in ("drill", "summary", "team"):
         return _team_command(cmd, args)
-    sys.exit(__doc__)
+    _unknown(cmd)
+
+
+def _unknown(cmd: str) -> None:
+    print(welcome.commands(_color()), file=sys.stderr)
+    sys.exit(f"judgement-gate: '{cmd}' isn't a command, or is missing something. The commands are listed above.")
 
 
 def _team_command(cmd: str, args: list[str]) -> None:
@@ -77,7 +80,7 @@ def _team_command(cmd: str, args: list[str]) -> None:
         path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(args)))
         print(path)
         return webbrowser.open(path.as_uri())
-    sys.exit(__doc__)
+    _unknown(cmd)
 
 
 def print_stats(s: dict) -> None:
@@ -141,6 +144,39 @@ def install_hook(path: Path) -> bool:
     if path.exists():
         shutil.copy2(path, path.with_suffix(".json.bak"))
     path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(settings, indent=2) + "\n")
+    return True
+
+
+def uninstall_hook(path: Path) -> bool:
+    """Remove this tool's hooks from a Claude Code settings file, keeping everything else.
+    Returns False if there was nothing to remove. Backs the old file up to settings.json.bak first."""
+    if not path.exists():
+        return False
+    settings = json.loads(path.read_text())
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    if not isinstance(hooks, dict):
+        return False
+    changed = False
+    for event in HOOK_EVENTS:
+        groups = hooks.get(event)
+        if not isinstance(groups, list) or not _has_hook(groups, path, event):
+            continue
+        kept = []
+        for g in groups:  # drop only this tool's entries, so hooks the user added in the same group survive
+            if isinstance(g, dict) and isinstance(g.get("hooks"), list):
+                g["hooks"] = [h for h in g["hooks"] if not (isinstance(h, dict) and h.get("command") == HOOK_COMMAND)]
+                if not g["hooks"]:
+                    continue
+            kept.append(g)
+        if kept:
+            hooks[event] = kept
+        else:
+            del hooks[event]
+        changed = True
+    if not changed:
+        return False
+    shutil.copy2(path, path.with_suffix(".json.bak"))
     path.write_text(json.dumps(settings, indent=2) + "\n")
     return True
 

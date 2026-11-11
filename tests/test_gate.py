@@ -124,6 +124,24 @@ def test_cli_errors_are_readable():
             assert str(e.code).startswith("judgement-gate: no decision"), e.code
 
 
+def test_help_and_uninstall():
+    assert "uninstall" in welcome.commands(color=False) and "take: ..." in welcome.commands(color=False)
+    path = Path(tempfile.mkdtemp()) / "settings.json"
+    mine = {"type": "command", "command": "my-own-hook"}
+    path.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [mine]}]}}))
+    cli.install_hook(path)
+    s = json.loads(path.read_text())
+    s["hooks"]["Stop"][0]["hooks"].append({"type": "command", "command": cli.HOOK_COMMAND})  # shares a group
+    path.write_text(json.dumps(s))
+    assert cli.uninstall_hook(path) is True and cli.uninstall_hook(path) is False
+    assert json.loads(path.read_text())["hooks"] == {"Stop": [{"hooks": [mine]}]}
+    try:
+        cli.main(["nonsense"])
+        raise AssertionError("should have exited")
+    except SystemExit as e:
+        assert "isn't a command" in str(e.code)
+
+
 def test_corrupt_line_skipped():
     with store.path().open("a") as f:
         f.write('{"event": "commit", "id": "half\n[1,2]\n')
@@ -165,4 +183,5 @@ if __name__ == "__main__":
     test_corrupt_line_skipped()
     test_install_hook()
     test_interactive_install()
+    test_help_and_uninstall()
     print("ok")

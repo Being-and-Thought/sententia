@@ -48,7 +48,7 @@ def _version() -> str:
         return ""
 
 
-def _home(path: Path) -> str:
+def home(path: Path) -> str:
     try:
         return "~/" + str(path.relative_to(Path.home()))
     except ValueError:
@@ -61,7 +61,7 @@ def _width() -> int:
 
 def message(path: Path, added: bool) -> str:
     """The plain result, for pipes, NO_COLOR and --project."""
-    done = f"Turned on in {_home(path)}" if added else f"Already on in {_home(path)}"
+    done = f"Turned on in {home(path)}" if added else f"Already on in {home(path)}"
     return f"Judgement Gate: {done}.\nOpen a new Claude Code session to start. Pause it with: judgement-gate off"
 
 
@@ -101,7 +101,7 @@ def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, 
     _spin("Turning it on", out)
     added = install(path)
     out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'Turned on' if added else 'Already on'}"
-              f" {DIM}· saved in {_home(path)}{RESET}\n\n")
+              f" {DIM}· saved in {home(path)}{RESET}\n\n")
     try_it(out, ask)
     out.write(f"  {BOLD}To start{RESET}\n\n")
     _say(out, "Open a new Claude Code session and ask it something you would normally hand straight over.")
@@ -110,19 +110,17 @@ def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, 
 
 def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None:
     """An arrow-key menu. Returns the chosen index, or None if the person quits."""
-    out.write(f"  {BOLD}{question}{RESET} {DIM}Use ↑ ↓ and Enter{RESET}\n")
+    out.write(f"  {BOLD}{question}{RESET}\n  {DIM}↑ ↓ to move · Enter to choose · q to quit{RESET}\n")
     current = 0
     out.write(HIDE_CURSOR)
     try:
         _draw(options, current, out)
         for _ in range(MAX_KEYS):
             key = read_key()
-            if key == ENTER:
-                out.write(f"\033[{len(options) + 1}A{CLEAR_LINE}  {BOLD}{question}{RESET} "
-                          f"{TEAL}{options[current]}{RESET}\n\033[J")
-                return current
-            if key == QUIT:
-                return None
+            if key in (ENTER, QUIT):
+                answer = options[current] if key == ENTER else "cancelled"
+                out.write(f"\033[{len(options) + 2}A{CLEAR_LINE}  {BOLD}{question}{RESET} {TEAL}{answer}{RESET}\n\033[J")
+                return current if key == ENTER else None
             current = (current + (key == DOWN) - (key == UP)) % len(options)
             out.write(f"\033[{len(options)}A")
             _draw(options, current, out)
@@ -148,7 +146,7 @@ def _spin(label: str, out) -> None:
 
 def try_it(out, ask) -> None:
     """Let the person meet the gate on a sample question, checked by the same rules the gate uses."""
-    out.write(f"  {BOLD}Try it{RESET} {DIM}· press Enter to skip{RESET}\n\n")
+    out.write(f"  {BOLD}Try it{RESET}\n  {DIM}Enter to skip · Ctrl+C to quit{RESET}\n\n")
     _say(out, "Imagine you had asked Claude:")
     out.write(f"\n    {TEAL}“{QUESTION}”{RESET}\n\n")
     _say(out, "Before Claude answers, Judgement Gate would ask you this. What would you do, and why?")
@@ -184,3 +182,42 @@ def _read_key() -> str:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
     keys = {"\x1b[A": UP, "\x1b[B": DOWN, "k": UP, "j": DOWN, "\r": ENTER, "\n": ENTER, "\x03": QUIT, "q": QUIT}
     return keys.get(ch, ch)
+
+
+COMMANDS = (
+    ("Setup", (
+        ("install", "turn it on for Claude Code"),
+        ("uninstall", "remove it from Claude Code"),
+        ("on, off", "turn the gate on or off everywhere"),
+    )),
+    ("Your record", (
+        ("stats", "your record so far"),
+        ("report", "the same record as a page in your browser"),
+        ("list", "every decision and its id"),
+        ("final <id> kept", "after the answer: kept, partway or switched"),
+        ("resolve <id> me", "once you know: me, ai, both or neither"),
+    )),
+    ("Practice and teams", (
+        ("drill <file>", "spot planted mistakes in AI answers"),
+        ("summary <file>", "your counts for a team report"),
+        ("team <files>", "combine summaries from 5 or more people"),
+    )),
+    ("In a prompt", (
+        ("take: ...", "your view, before the AI answers"),
+        ("attack: ...", "the objection you expect, before work goes out"),
+        ("!learn", "learn the basics before judging"),
+        ("!skip", "send without the gate"),
+    )),
+)
+
+
+def commands(color: bool) -> str:
+    """Every command, grouped, for judgement-gate help."""
+    def c(code: str, text: str) -> str:
+        return f"{code}{text}{RESET}" if color else text
+
+    lines = ["", f"  {c(BOLD, 'Judgement Gate')}", f"  {c(DIM, 'Usage: judgement-gate <command>')}"]
+    for group, rows in COMMANDS:
+        lines += ["", f"  {c(BOLD, group)}"]
+        lines += [f"    {c(TEAL, f'{cmd:<18}')}{c(DIM, what)}" for cmd, what in rows]
+    return "\n".join([*lines, ""])
