@@ -18,6 +18,9 @@ CORAL = "\033[38;2;224;122;95m"
 BOLD = "\033[1m"
 DIM = "\033[2m"
 RESET = "\033[0m"
+# The report's hero card: cream on deep teal, with the lilac it uses for highlights.
+HERO = "\033[48;2;14;59;68m\033[38;2;251;247;233m"
+LILAC = "\033[38;2;214;202;255m"
 CLEAR_LINE = "\r\033[2K"
 HIDE_CURSOR, SHOW_CURSOR = "\033[?25l", "\033[?25h"
 
@@ -29,9 +32,10 @@ MAX_KEYS = 500  # keypresses read by one menu before it settles on the current c
 MAX_TRIES = 2  # attempts at an answer in the demo
 
 TAGLINE = "Think it through yourself, then ask the AI."
-INTRO = ("AI makes it easy to hand over your thinking without noticing. When you ask Claude Code something that "
-         "needs your judgement, Judgement Gate asks what you think first, so your own reasoning stays in use and "
-         "you can see over time whether you or the AI was right.")
+INTRO = ("It is easy to let an AI do your thinking without noticing.",
+         "Before Claude answers a question that needs your judgement, this asks what you think, and keeps a "
+         "record of whether you or the AI turned out right.")
+LINE_S = 0.05  # pause between lines, so text arrives line by line rather than as one block
 WHERE = ("Every Claude Code session", "Only this folder", "Not now")
 QUESTION = "Should I take the job offer, or stay where I am?"
 UP, DOWN, ENTER, QUIT = "up", "down", "enter", "quit"
@@ -65,23 +69,28 @@ def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
     """A paragraph of plain text wrapped to the terminal, so nothing breaks mid-word."""
     for line in textwrap.wrap(text, _width() - len(indent)):
         out.write(f"{indent}{style}{line}{RESET if style else ''}\n")
+        out.flush()
+        time.sleep(LINE_S)
 
 
 def _header(out) -> None:
+    """A solid block in the report's hero colours, padded to the same width as the text below it."""
     w = _width()
-    title = f"Judgement Gate {_version()}".strip()
-    out.write(f"\n  {DIM}╭{'─' * (w - 2)}╮{RESET}\n")
-    out.write(f"  {DIM}│{RESET}  {BOLD}{title}{RESET}{' ' * (w - 4 - len(title))}{DIM}│{RESET}\n")
-    out.write(f"  {DIM}│{RESET}  {TAGLINE}{' ' * max(0, w - 4 - len(TAGLINE))}{DIM}│{RESET}\n")
-    out.write(f"  {DIM}╰{'─' * (w - 2)}╯{RESET}\n\n")
+    lines = ["", f"{BOLD}Judgement Gate{RESET}{HERO} {LILAC}{_version()}", f"{HERO}{TAGLINE}", ""]
+    plain = ["", f"Judgement Gate {_version()}", TAGLINE, ""]
+    out.write("\n")
+    for styled, text in zip(lines, plain, strict=True):
+        out.write(f"  {HERO}  {styled}{HERO}{' ' * max(0, w - 2 - len(text))}{RESET}\n")
+    out.write("\n")
 
 
 def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, read_key=None, ask=input) -> None:
     """Guided setup. install(path) adds the hooks and returns whether anything changed."""
     read_key = read_key or _read_key
     _header(out)
-    _say(out, INTRO)
-    out.write("\n")
+    for paragraph in INTRO:
+        _say(out, paragraph)
+        out.write("\n")
     choice = choose("Where should it run?", WHERE, out, read_key)
     if choice is None or choice == 2:
         out.write("\n")
