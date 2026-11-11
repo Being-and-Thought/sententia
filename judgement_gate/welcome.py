@@ -3,7 +3,9 @@
 In a terminal it is a short guided setup: choose where the gate runs with the arrow keys, then try the gate on a
 sample question. Piped, with NO_COLOR, or with --project, it sets up without asking and prints a few plain lines.
 """
+import shutil
 import sys
+import textwrap
 import time
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
@@ -19,14 +21,19 @@ RESET = "\033[0m"
 CLEAR_LINE = "\r\033[2K"
 HIDE_CURSOR, SHOW_CURSOR = "\033[?25l", "\033[?25h"
 
+MIN_WIDTH, MAX_WIDTH = 40, 62
 SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
 SPIN_FRAMES = 12
 SPIN_S = 0.05
 MAX_KEYS = 500  # keypresses read by one menu before it settles on the current choice
-MAX_TRIES = 2  # attempts at a take in the demo
+MAX_TRIES = 2  # attempts at an answer in the demo
 
-WHERE = ("in every Claude Code session", "only in this folder", "not now")
-QUESTION = "should I take the job offer or stay where I am?"
+TAGLINE = "Think it through yourself, then ask the AI."
+INTRO = ("AI makes it easy to hand over your thinking without noticing. When you ask Claude Code something that "
+         "needs your judgement, Judgement Gate asks what you think first, so your own reasoning stays in use and "
+         "you can see over time whether you or the AI was right.")
+WHERE = ("Every Claude Code session", "Only this folder", "Not now")
+QUESTION = "Should I take the job offer, or stay where I am?"
 UP, DOWN, ENTER, QUIT = "up", "down", "enter", "quit"
 
 
@@ -44,34 +51,57 @@ def _home(path: Path) -> str:
         return str(path)
 
 
+def _width() -> int:
+    return max(MIN_WIDTH, min(MAX_WIDTH, shutil.get_terminal_size().columns - 4))
+
+
 def message(path: Path, added: bool) -> str:
     """The plain result, for pipes, NO_COLOR and --project."""
-    done = f"Added the hooks to {_home(path)}" if added else f"The hooks were already in {_home(path)}"
-    return f"Judgement Gate: {done}.\nOpen a new Claude Code session to start. judgement-gate off pauses it."
+    done = f"Turned on in {_home(path)}" if added else f"Already on in {_home(path)}"
+    return f"Judgement Gate: {done}.\nOpen a new Claude Code session to start. Pause it with: judgement-gate off"
+
+
+def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
+    """A paragraph of plain text wrapped to the terminal, so nothing breaks mid-word."""
+    for line in textwrap.wrap(text, _width() - len(indent)):
+        out.write(f"{indent}{style}{line}{RESET if style else ''}\n")
+
+
+def _header(out) -> None:
+    w = _width()
+    title = f"Judgement Gate {_version()}".strip()
+    out.write(f"\n  {DIM}╭{'─' * (w - 2)}╮{RESET}\n")
+    out.write(f"  {DIM}│{RESET}  {BOLD}{title}{RESET}{' ' * (w - 4 - len(title))}{DIM}│{RESET}\n")
+    out.write(f"  {DIM}│{RESET}  {TAGLINE}{' ' * max(0, w - 4 - len(TAGLINE))}{DIM}│{RESET}\n")
+    out.write(f"  {DIM}╰{'─' * (w - 2)}╯{RESET}\n\n")
 
 
 def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, read_key=None, ask=input) -> None:
     """Guided setup. install(path) adds the hooks and returns whether anything changed."""
     read_key = read_key or _read_key
-    out.write(f"\n  {BOLD}Judgement Gate{RESET} {DIM}{_version()}{RESET}\n\n")
-    out.write("  When you ask Claude Code to make a judgement call,\n")
-    out.write("  this asks for your own answer before Claude replies.\n\n")
-    choice = choose("Turn it on", WHERE, out, read_key)
+    _header(out)
+    _say(out, INTRO)
+    out.write("\n")
+    choice = choose("Where should it run?", WHERE, out, read_key)
     if choice is None or choice == 2:
-        out.write(f"\n  {DIM}Nothing changed. Run judgement-gate install when you're ready.{RESET}\n\n")
+        out.write("\n")
+        _say(out, "Nothing was changed. Run judgement-gate install whenever you're ready.", DIM)
+        out.write("\n")
         return
     path = global_path if choice == 0 else project_path
     _spin("Turning it on", out)
     added = install(path)
-    out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'On' if added else 'Already on'}. "
-              f"{DIM}Saved in {_home(path)}{RESET}\n\n")
+    out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'Turned on' if added else 'Already on'}"
+              f" {DIM}· saved in {_home(path)}{RESET}\n\n")
     try_it(out, ask)
-    out.write(f"  Open a new Claude Code session to start.\n  {DIM}To pause it anywhere: judgement-gate off{RESET}\n\n")
+    out.write(f"  {BOLD}To start{RESET}\n")
+    _say(out, "Open a new Claude Code session and ask it something you would normally hand straight over.")
+    out.write(f"  {DIM}Pause it at any time with{RESET} {TEAL}judgement-gate off{RESET}\n\n")
 
 
 def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None:
     """An arrow-key menu. Returns the chosen index, or None if the person quits."""
-    out.write(f"  {question}\n")
+    out.write(f"  {BOLD}{question}{RESET} {DIM}Use ↑ ↓ and Enter{RESET}\n")
     current = 0
     out.write(HIDE_CURSOR)
     try:
@@ -79,7 +109,8 @@ def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None
         for _ in range(MAX_KEYS):
             key = read_key()
             if key == ENTER:
-                out.write(f"\033[{len(options) + 1}A{CLEAR_LINE}  {question} {TEAL}{options[current]}{RESET}\n\033[J")
+                out.write(f"\033[{len(options) + 1}A{CLEAR_LINE}  {BOLD}{question}{RESET} "
+                          f"{TEAL}{options[current]}{RESET}\n\033[J")
                 return current
             if key == QUIT:
                 return None
@@ -94,8 +125,8 @@ def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None
 
 def _draw(options: tuple[str, ...], current: int, out) -> None:
     for i, option in enumerate(options):
-        mark = f"{TEAL}›{RESET} {option}" if i == current else f"  {DIM}{option}{RESET}"
-        out.write(f"{CLEAR_LINE}  {mark}\n")
+        mark = f"{TEAL}❯ {option}{RESET}" if i == current else f"  {DIM}{option}{RESET}"
+        out.write(f"{CLEAR_LINE}    {mark}\n")
     out.flush()
 
 
@@ -108,22 +139,24 @@ def _spin(label: str, out) -> None:
 
 def try_it(out, ask) -> None:
     """Let the person meet the gate on a sample question, checked by the same rules the gate uses."""
-    out.write("  Here's how it works. Say you asked Claude:\n")
-    out.write(f"  {TEAL}{QUESTION}{RESET}\n\n")
-    out.write("  Before Claude answers, you'd be asked what you\n")
-    out.write("  would do and why. Try it, or press Enter to skip.\n")
+    out.write(f"  {BOLD}Try it{RESET} {DIM}· press Enter to skip{RESET}\n")
+    _say(out, "Imagine you had asked Claude:")
+    out.write(f"\n    {TEAL}“{QUESTION}”{RESET}\n\n")
+    _say(out, "Before Claude answers, Judgement Gate would ask you this. What would you do, and why?")
     for _ in range(MAX_TRIES):
-        take = ask("  › ").strip()
-        if not take:
+        answer = ask(f"\n  {TEAL}❯{RESET} ").strip()
+        if not answer:
             out.write("\n")
             return
-        status, _ = trigger.check(f"{QUESTION}\ntake: {take}")
+        status, _ = trigger.check(f"{QUESTION}\ntake: {answer}")
         if status == "has_take":
-            out.write(f"\n  {TEAL}✓{RESET} Good. In Claude Code your answer is saved before\n")
-            out.write("    Claude replies, so later you can see whether it\n    agreed and which of you was right.\n")
-            out.write(f"  {DIM}There you add it on a line starting take:{RESET}\n\n")
+            out.write(f"\n  {TEAL}✓{RESET} That's your own view, written down before the AI's.\n")
+            _say(out, "In Claude Code it is saved, Claude then answers, and later you can see whether it agreed "
+                      "and which of you was right. There you write it on a line that starts with take:",
+                 indent="    ")
+            out.write("\n")
             return
-        out.write(f"  {CORAL}Pick one and give a reason, e.g. stay, because...{RESET}\n")
+        _say(out, "Pick one option and give your main reason, for example: stay, because…", CORAL)
     out.write("\n")
 
 

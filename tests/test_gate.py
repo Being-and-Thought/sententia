@@ -138,7 +138,7 @@ def test_install_hook():
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
     assert len(s["hooks"]["SessionStart"]) == 1 and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
     assert path.with_suffix(".json.bak").exists()
-    assert "Added the hooks" in welcome.message(path, True)
+    assert "Turned on" in welcome.message(path, True)
 
 
 def test_interactive_install():
@@ -148,11 +148,11 @@ def test_interactive_install():
     welcome.interactive(Path("/g"), Path("/p"), lambda p: installed.append(p) or True, out,
                         read_key=lambda: next(keys), ask=lambda _: next(takes))
     text = out.getvalue()
-    assert installed == [Path("/p")] and "On." in text and "Saved in /p" in text
-    assert "give a reason" in text and "which of you was right" in text
+    assert installed == [Path("/p")] and "Turned on" in text and "saved in /p" in text
+    assert "main reason" in text and "which of you was right" in text
     out, installed = io.StringIO(), []
     welcome.interactive(Path("/g"), Path("/p"), installed.append, out, read_key=lambda: welcome.QUIT, ask=input)
-    assert installed == [] and "Nothing changed" in out.getvalue()
+    assert installed == [] and "Nothing was changed" in out.getvalue()
 
 
 if __name__ == "__main__":
