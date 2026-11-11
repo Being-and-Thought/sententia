@@ -83,7 +83,7 @@ def test_proxy():
     reply = _ask(port, GATED + TAKE)
     forwarded = json.dumps(seen[0][1])
     assert "global tracker" not in forwarded and "privately committed" in forwarded
-    assert reply.startswith("Pick the active fund.") and "DISAGREES" in reply and "global tracker" in reply
+    assert reply.startswith("Pick the active fund.") and "disagrees with you" in reply and "global tracker" in reply
     assert ledger.stats()["agreed_with_ai_pct"] == 0.0
 
     # 3. Not a judgement call: passes straight through, nothing logged.
@@ -105,7 +105,7 @@ def test_proxy():
     # 6. Streamed: buffered upstream, judged, and streamed back with the footer.
     seen.clear()
     reply = _ask(port, GATED + TAKE, stream=True)
-    assert reply.startswith("Pick the active fund.") and "DISAGREES" in reply
+    assert reply.startswith("Pick the active fund.") and "disagrees with you" in reply
     assert seen[0][1]["stream"] is False and ledger.stats()["compared_with_ai"] == 3
 
     # 7. !learn: no take needed, the model is told to teach and test first, and the marker is stripped.
@@ -134,13 +134,13 @@ def test_anthropic_format():
 
     assert "take:" in _ask_claude(port, GATED) and seen == []
     reply = _ask_claude(port, GATED + TAKE)
-    assert reply.startswith("Pick the active fund.") and "DISAGREES" in reply
+    assert reply.startswith("Pick the active fund.") and "disagrees with you" in reply
     answer_body, judge_body = seen[0][1], seen[1][1]
     assert answer_body["system"].startswith("Judgement Gate") and answer_body["system"].endswith("Be brief.")
     assert "global tracker" not in json.dumps(answer_body)
     assert judge_body["model"] == "judge-m" and judge_body["max_tokens"] > 0  # separate judge model
 
-    assert "DISAGREES" in _ask_claude(port, GATED + TAKE, stream=True)
+    assert "disagrees with you" in _ask_claude(port, GATED + TAKE, stream=True)
     assert "take:" in _ask_claude(port, GATED, stream=True)
 
 

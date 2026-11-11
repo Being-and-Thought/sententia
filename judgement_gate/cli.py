@@ -52,10 +52,10 @@ def _run(cmd: str, args: list[str]) -> None:
         return print(welcome.message(path, install_hook(path)))
     if cmd == "final" and len(args) == 2:
         ledger.record_final(*args)
-        return print(f"recorded {args[0]}: {args[1]}")
+        return print(f"Saved. {FINAL_SAID[args[1]]}")
     if cmd == "resolve" and len(args) == 2:
         ledger.resolve(*args)
-        return print(f"resolved {args[0]} -> {args[1]}")
+        return print(f"Saved. {WINNER_SAID[args[1]]}")
     if cmd in ("drill", "summary", "team"):
         return _team_command(cmd, args)
     sys.exit(__doc__)
@@ -82,29 +82,35 @@ def _team_command(cmd: str, args: list[str]) -> None:
 
 def print_stats(s: dict) -> None:
     pct = lambda v: "–" if v is None else f"{v:g}%"  # noqa: E731
-    print(f"""Judgement Gate stats{'' if store.enabled() else ' (the gate is off: judgement-gate on)'}
-  Decisions                              {s['decisions']}  ({len(s['unresolved'])} without an outcome yet)
-  AI agreed with your take               {pct(s['agreed_with_ai_pct'])}  ({s['compared_with_ai']} decisions with an AI answer)
-  You switched, when the AI disagreed    {pct(s['switched_after_disagreeing_pct'])}  ({s['finals_after_disagreeing']} disagreements where you recorded a final choice)
-  You moved partway, when it disagreed   {pct(s['partway_after_disagreeing_pct'])}
-  You were right, when the AI disagreed  {pct(s['you_right_when_disagreeing_pct'])}  ({s['resolved_disagreements']} disagreements with an outcome)
-  Calibration score                      {'–' if s['brier'] is None else f"{s['brier']:.2f}"}  (0 is perfect, 0.25 is always saying 50%, from {s['brier_n']} decisions)
-  Skipped                                {s['skipped']}""")
+    rows = [
+        ("Decisions", s["decisions"], f"{len(s['unresolved'])} without an outcome" if s["unresolved"] else ""),
+        ("AI agreed with you", pct(s["agreed_with_ai_pct"]), ""),
+        ("You switched", pct(s["switched_after_disagreeing_pct"]), "when it disagreed"),
+        ("You moved partway", pct(s["partway_after_disagreeing_pct"]), "when it disagreed"),
+        ("You were right", pct(s["you_right_when_disagreeing_pct"]), "when it disagreed"),
+        ("Calibration", "–" if s["brier"] is None else f"{s['brier']:.2f}", "0 is perfect"),
+        ("Skipped", s["skipped"], ""),
+    ]
     d = s["drills"]
     if d["cases"]:
-        print(f"  Error drills                           caught {pct(d['caught_pct'])} of planted mistakes, "
-              f"flagged {pct(d['false_alarm_pct'])} of sound answers")
+        rows.append(("Planted mistakes caught", pct(d["caught_pct"]), "in drills"))
+    print("Judgement Gate" + ("" if store.enabled() else "  (off, turn on with: judgement-gate on)") + "\n")
+    for label, value, note in rows:
+        print(f"  {label:<24}{value!s:<6}{note}".rstrip())
     bands = [b for b in s["calibration"] if b["n"]]
     if bands:
-        print("\n  How often your take was right, by how sure you said you were")
+        print("\n  Right, by how sure you were")
         for b in bands:
-            few = "" if b["enough"] else ", too few to read much into"
-            print(f"    {b['band']:<8} {pct(b['right_pct'])}  ({b['n']} decisions{few})")
+            print(f"  {b['band']:<24}{pct(b['right_pct']):<6}{b['n']} decision{'s' * (b['n'] != 1)}{'' if b['enough'] else ', too few yet'}")
     if s["unresolved"]:
-        print(f"\n  Without an outcome: {' '.join(s['unresolved'][:10])}"
-              "\n  Record one: judgement-gate resolve <id> me|ai|both|neither\n  Full report: judgement-gate report")
+        print(f"\n  Waiting for an outcome: {' '.join(s['unresolved'][:10])}"
+              "\n  judgement-gate resolve <id> me|ai|both|neither")
 
 
+FINAL_SAID = {"kept": "You kept your view.", "partway": "You moved partway towards the AI.",
+              "switched": "You switched to the AI's view."}
+WINNER_SAID = {"me": "You were right.", "ai": "The AI was right.", "both": "You were both right.",
+               "neither": "Neither of you was right."}
 HOOK_COMMAND = "judgement-gate-hook"
 
 

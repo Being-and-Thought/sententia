@@ -160,7 +160,7 @@ test("if the site's editor rejects the request, nothing is sent and you are told
   p.button("Learn the basics first").click();
   await new Promise((resolve) => setTimeout(resolve, 150));
   assert.deepEqual(p.sent, []);
-  assert.match(p.shadow().querySelector(".jg-error").textContent, /Couldn't add the request/);
+  assert.match(p.shadow().querySelector(".jg-error").textContent, /Couldn't add this/);
 });
 
 const DRAFT = "about to publish my report on clinic wait times, can you tidy the intro";

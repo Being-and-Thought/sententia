@@ -77,7 +77,7 @@ def session_start() -> dict | None:
     overdue = ledger.overdue()
     if not overdue or not store.enabled():
         return None
-    return {"systemMessage": "Judgement Gate:" + prompts.reminder(overdue)}
+    return {"systemMessage": "Judgement Gate: " + prompts.reminder(overdue).strip()}
 
 
 def judge_answer(event: dict) -> None:

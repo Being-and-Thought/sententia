@@ -1,43 +1,43 @@
 """All user- and model-facing text in one place, shared by every adapter."""
-from .trigger import LEARN, MIN_TAKE_WORDS, SKIP
+from .trigger import LEARN, SKIP
 
-TAKE_FORMAT = "  take: <what you would do> because <your main reason> (and, if you like, how sure you are, e.g. (70%))"
+# Shown to people, so each one is a short title, one instruction, the line to add, and the ways out.
+TAKE_LINE = "  take: what you'd do, because why (70%)"
+ATTACK_LINE = "  attack: the objection you expect"
 
 GATE_MESSAGE = (
-    "Judgement Gate: this looks like a judgement call, so think it through before the AI answers.\n"
-    "First ask whether it needs deciding now, and whether the AI adds anything you couldn't work out yourself. "
-    "If it does, add one line with your own view and resend:\n"
-    f"{TAKE_FORMAT}\n"
-    "It helps to think about what you expect to happen and what would change your mind.\n"
-    f"If you don't know enough to judge yet, add {LEARN} and the AI will explain the basics and test you "
-    f"before it gives a view. Or add {SKIP} to go straight through."
+    "Judgement Gate: what do you think?\n\n"
+    "Before the AI answers, add your own view on a new line and send again:\n"
+    f"{TAKE_LINE}\n\n"
+    f"How sure you are is optional. Add {LEARN} to learn the basics first, or {SKIP} to send as it is."
 )
 
 WEAK_TAKE = (
-    "Judgement Gate: that isn't a take yet, because it's too short or it hands the decision back to the AI.\n"
-    f"Say what you would do and why, in at least {MIN_TAKE_WORDS} words:\n"
-    f"{TAKE_FORMAT}\n"
-    "If you're unsure, commit to your best guess anyway, since a guess you can check later teaches you more "
-    f"than no guess at all. Or add {LEARN} to learn the basics first, or {SKIP}."
+    "Judgement Gate: that isn't a take yet.\n\n"
+    "Say what you'd do and why, even if it's a guess:\n"
+    f"{TAKE_LINE}\n\n"
+    f"Or add {LEARN} or {SKIP}."
 )
 
 FIRM_TAKE = (
-    "Judgement Gate: your record shows you often switch to the AI's view when it disagrees, or that how sure you "
-    "say you are doesn't yet match how often you turn out right, so the gate asks for a little more for now. "
-    "Add how sure you are to the end of your take, for example (70%), and resend."
+    "Judgement Gate: how sure are you?\n\n"
+    "Your record shows you often switch to the AI, or that your confidence doesn't yet match your results, "
+    "so for now add how sure you are:\n"
+    f"{TAKE_LINE}"
 )
 
 REVIEW_GATE = (
-    "Judgement Gate: before this goes out, think about how someone who wants it to fail would read it.\n"
-    "What is the strongest objection a critical reader could raise, for example that the evidence or the "
-    "statistics don't support a claim as it is worded? Add one line and resend:\n"
-    "  attack: <the objection you expect>\n"
-    f"Or add {SKIP} to go straight through."
+    "Judgement Gate: before this goes out\n\n"
+    "What would a critical reader attack? Add it on a new line and send again:\n"
+    f"{ATTACK_LINE}\n\n"
+    f"Or add {SKIP} to send as it is."
 )
 
 WEAK_ATTACK = (
-    "Judgement Gate: that isn't an objection yet. Say what a critical reader would actually attack, in at least "
-    f"{MIN_TAKE_WORDS} words, for example which claim they would say the figures don't support. Or add {SKIP}."
+    "Judgement Gate: that isn't an objection yet.\n\n"
+    "Say what a critical reader would attack, such as a claim the figures don't support:\n"
+    f"{ATTACK_LINE}\n\n"
+    f"Or add {SKIP}."
 )
 
 REVIEW_RULES = (
@@ -128,22 +128,21 @@ def review(attack: str) -> str:
 
 
 def reminder(ids: list[str]) -> str:
-    """One line nudging the user to record outcomes, or '' if nothing is overdue."""
+    """A short note asking for outcomes, or '' if nothing is overdue. Starts with a blank line, to append."""
     if not ids:
         return ""
-    return (f"\n{len(ids)} older decision{'s' * (len(ids) != 1)} still need an outcome "
-            f"({' '.join(ids)}): judgement-gate resolve <id> me|ai|both|neither")
+    n = len(ids)
+    return (f"\n\n{n} older decision{'s' * (n != 1)} still need{'s' * (n == 1)} an outcome: {' '.join(ids)}\n"
+            "  judgement-gate resolve <id> me|ai|both|neither")
 
 
 def footer(take: str, did: str, agrees: bool | None, other_side: str | None = None) -> str:
     """Shown under the AI's answer: your committed take next to the AI's, plus the other-side run if any."""
-    verdict = {True: "agrees with you", False: "DISAGREES with you", None: "agreement unknown"}[agrees]
-    other = (
-        f"\nOther side (a separate run told the obvious answer is wrong):\n{other_side.strip()[:800]}\n"
-        if other_side else ""
-    )
+    verdict = {True: "agrees with you", False: "disagrees with you", None: "may or may not agree"}[agrees]
+    other = (f"\nOther side, from a run told the obvious answer is wrong:\n{other_side.strip()[:800]}\n"
+             if other_side else "")
     return (
-        f"\n\n---\nJudgement Gate · your take before the answer: \"{take}\" · AI {verdict}.\n{other}"
-        f"Did the answer change your mind? judgement-gate final {did} kept|partway|switched\n"
-        f"Once you know the outcome: judgement-gate resolve {did} me|ai|both|neither"
+        f"\n\n---\nJudgement Gate: the AI {verdict}.\nYour view before the answer: \"{take}\"\n{other}\n"
+        f"Changed your mind?   judgement-gate final {did} kept|partway|switched\n"
+        f"Once you know:       judgement-gate resolve {did} me|ai|both|neither"
     )
