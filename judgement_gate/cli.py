@@ -15,7 +15,7 @@ def main(argv: list[str] | None = None) -> None:
     try:
         _run(cmd, args)
     except (KeyError, ValueError) as e:
-        sys.exit(f"judgement-gate: {e.args[0] if e.args else e}")
+        sys.exit(welcome.done(str(e.args[0] if e.args else e), color=_color(), mark="✗"))
     except (KeyboardInterrupt, EOFError):
         print(f"{welcome.SHOW_CURSOR}\n\n  Stopped. To remove it at any time: judgement-gate uninstall\n")
         sys.exit(130)
@@ -27,33 +27,35 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd == "uninstall":
         path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
         removed = uninstall_hook(path)
-        return print(f"{'Turned off and removed' if removed else 'Nothing to remove'} in {welcome.home(path)}.")
+        if not removed:
+            return print(welcome.done("Nothing to remove", f"Judgement Gate isn't in {welcome.home(path)}.", _color(), "·"))
+        return print(welcome.done("Removed from Claude Code",
+                                  f"Your previous settings are kept at {welcome.home(path.with_suffix('.json.bak'))}.\n"
+                                  "To turn it back on: judgement-gate install", _color()))
     if cmd == "stats":
         return print(json.dumps(ledger.stats(), indent=2)) if "--json" in args else print_stats(ledger.stats())
     if cmd == "list":
-        for did, r in store.records().items():
-            print(f"{did}  agrees={r.get('agrees', '?')}  final={r.get('final', '-')}  "
-                  f"winner={r.get('winner', '-')}  take: {r['take'][:70]}")
-        return None
+        return print_list(store.records())
     if cmd == "report":
         path = report.write()
-        print(path)
+        print(welcome.done("Report opened in your browser", str(path), _color()))
         return webbrowser.open(path.as_uri())
     if cmd in ("on", "off"):
         store.set_enabled(cmd == "on")
-        return print(f"Judgement Gate is {cmd} for every tool.")
+        note = "It applies to every tool." if cmd == "on" else "To turn it back on: judgement-gate on"
+        return print(welcome.done(f"Judgement Gate is {cmd}", note, _color()))
     if cmd in ("install", "init"):
         project = Path.cwd() / ".claude" / "settings.json"
         if not args and _color() and sys.stdin.isatty() and os.name == "posix":
             return welcome.interactive(claude_settings_path(), project, install_hook)
         path = project if "--project" in args else claude_settings_path()
-        return print(welcome.message(path, install_hook(path)))
+        return print(welcome.message(path, install_hook(path), _color()))
     if cmd == "final" and len(args) == 2:
         ledger.record_final(*args)
-        return print(f"Saved. {FINAL_SAID[args[1]]}")
+        return print(welcome.done("Saved", FINAL_SAID[args[1]], _color()))
     if cmd == "resolve" and len(args) == 2:
         ledger.resolve(*args)
-        return print(f"Saved. {WINNER_SAID[args[1]]}")
+        return print(welcome.done("Saved", WINNER_SAID[args[1]], _color()))
     if cmd in ("drill", "summary", "team"):
         return _team_command(cmd, args)
     _unknown(cmd)
@@ -61,26 +63,40 @@ def _run(cmd: str, args: list[str]) -> None:
 
 def _unknown(cmd: str) -> None:
     print(welcome.commands(_color()), file=sys.stderr)
-    sys.exit(f"judgement-gate: '{cmd}' isn't a command, or is missing something. The commands are listed above.")
+    sys.exit(welcome.done(f"'{cmd}' isn't a command, or is missing something", "The commands are listed above.",
+                          _color(), "✗"))
 
 
 def _team_command(cmd: str, args: list[str]) -> None:
     if cmd == "drill" and len(args) == 1:
         t = drill.run(drill.load(Path(args[0])))
-        return print(f"\nCaught {t['caught']} of {t['flawed']} planted mistakes, and flagged "
-                     f"{t['false_alarms']} of {t['cases'] - t['flawed']} sound answers.")
+        return print(welcome.done(f"Caught {t['caught']} of {t['flawed']} planted mistakes",
+                                  f"Flagged {t['false_alarms']} of {t['cases'] - t['flawed']} sound answers by mistake.",
+                                  _color()))
     if cmd == "summary" and len(args) <= 1:
         text = json.dumps(team.summary(), indent=2)
         if not args:
             return print(text)
         Path(args[0]).write_text(text + "\n")
-        return print(f"Wrote {args[0]}. It holds monthly counts only, with no takes, questions or answers.")
+        return print(welcome.done(f"Wrote {args[0]}", "Monthly counts only, with no takes, questions or answers.",
+                                  _color()))
     if cmd == "team" and args:
         months = team.combine(team.load([Path(a) for a in args]))
         path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(args)))
-        print(path)
+        print(welcome.done("Team report opened in your browser", str(path), _color()))
         return webbrowser.open(path.as_uri())
     _unknown(cmd)
+
+
+def print_list(records: dict[str, dict]) -> None:
+    if not records:
+        return print(welcome.done("No decisions yet", "They appear here once the gate has asked for your view.", _color(), "·"))
+    agreed = {True: "agreed", False: "disagreed", None: "–"}
+    print(f"\n  {'Id':<10}{'AI':<11}{'You':<10}{'Who was right':<15}Your view")
+    for did, r in records.items():
+        print(f"  {did:<10}{agreed.get(r.get('agrees'), '–'):<11}{r.get('final', '–'):<10}"
+              f"{r.get('winner', '–'):<15}{str(r.get('take', ''))[:40]}")
+    return print()
 
 
 def print_stats(s: dict) -> None:
@@ -97,7 +113,8 @@ def print_stats(s: dict) -> None:
     d = s["drills"]
     if d["cases"]:
         rows.append(("Planted mistakes caught", pct(d["caught_pct"]), "in drills"))
-    print("Judgement Gate" + ("" if store.enabled() else "  (off, turn on with: judgement-gate on)") + "\n")
+    title = welcome.BOLD + "Judgement Gate" + welcome.RESET if _color() else "Judgement Gate"
+    print(f"\n  {title}" + ("" if store.enabled() else "  (off, turn on with: judgement-gate on)") + "\n")
     for label, value, note in rows:
         print(f"  {label:<24}{value!s:<6}{note}".rstrip())
     bands = [b for b in s["calibration"] if b["n"]]

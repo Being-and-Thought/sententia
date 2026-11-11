@@ -59,10 +59,21 @@ def _width() -> int:
     return max(MIN_WIDTH, min(MAX_WIDTH, shutil.get_terminal_size().columns - 4))
 
 
-def message(path: Path, added: bool) -> str:
-    """The plain result, for pipes, NO_COLOR and --project."""
-    done = f"Turned on in {home(path)}" if added else f"Already on in {home(path)}"
-    return f"Judgement Gate: {done}.\nOpen a new Claude Code session to start. Pause it with: judgement-gate off"
+def done(title: str, note: str = "", color: bool = False, mark: str = "✓") -> str:
+    """A short result: a marked title and an optional note wrapped to the terminal."""
+    title = title[:1].upper() + title[1:]
+    tone = CORAL if mark == "✗" else TEAL
+    lines = [f"  {tone}{mark}{RESET} {BOLD}{title}{RESET}" if color else f"  {mark} {title}"]
+    for part in note.splitlines():
+        for line in textwrap.wrap(part, _width() - 4):
+            lines.append(f"    {DIM}{line}{RESET}" if color else f"    {line}")
+    return "\n" + "\n".join(lines)
+
+
+def message(path: Path, added: bool, color: bool = False) -> str:
+    """The non-interactive install result, for pipes, NO_COLOR and --project."""
+    title = "Turned on" if added else "Already on"
+    return done(title, f"Saved in {home(path)}. Open a new Claude Code session to start.", color)
 
 
 def _say(out, text: str, style: str = "", indent: str = "  ") -> None:

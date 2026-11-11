@@ -121,7 +121,7 @@ def test_cli_errors_are_readable():
             cli.main(argv)
             raise AssertionError("should have exited")
         except SystemExit as e:
-            assert str(e.code).startswith("judgement-gate: no decision"), e.code
+            assert "No decision" in str(e.code), e.code
 
 
 def test_help_and_uninstall():
