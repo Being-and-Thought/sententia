@@ -57,7 +57,8 @@ INLINE = [
     (re.compile(r"\*\*([^*]+)\*\*"), r"<strong>\1</strong>"),
     (re.compile(r"(?<![*\w])\*([^*\s][^*]*)\*(?![*\w])"), r"<em>\1</em>"),
 ]
-LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+LINK = re.compile(r"\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)")  # allows one level of brackets, as in DOIs
+BARE_URL = re.compile(r"(?<![(\[])https://(?:[^\s<()]|\([^\s<()]*\))+")
 
 
 def inline(text: str) -> str:
@@ -71,6 +72,7 @@ def inline(text: str) -> str:
         s = escape(part, quote=False)
         for pattern, repl in INLINE:
             s = pattern.sub(repl, s)
+        s = BARE_URL.sub(lambda m: f'<a href="{m[0]}">{m[0]}</a>', s)
         out.append(LINK.sub(lambda m: f'<a href="{escape(LINKS.get(m[2], m[2]))}">{m[1]}</a>', s))
     return "".join(out)
 

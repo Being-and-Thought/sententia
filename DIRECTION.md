@@ -36,7 +36,7 @@ Education is the third, where the evidence from Bastani and colleagues and from 
 
 **Hidden takes as the default.** The sycophancy research shows that a model which can see the user's view leans towards it, and leans further the more certain the user sounds. For organisations, the gate sits between staff and the model, the way the proxy does now, so the model never sees the take. The Claude Code hook, where the model can see the take, stays as the lightweight personal option.
 
-**A gate that adapts.** Buçinca, Malaya and Gajos found that support adapted to each person's skill beat a fixed approach. The ledger already holds what is needed, so the gate can press harder in areas where a person's record shows they defer too readily or are poorly calibrated, and step back where they reliably judge well. This also answers the strongest objection to the tool, which is that people dislike friction and drop it.
+**A gate that adapts.** Buçinca and colleagues (2026) found that support adapted to each person's skill beat a fixed approach. The ledger already holds what is needed, so the gate can press harder in areas where a person's record shows they defer too readily or are poorly calibrated, and step back where they reliably judge well. This also answers the strongest objection to the tool, which is that people dislike friction and drop it.
 
 **A third choice after reading the answer.** A person used to record only that they kept their view or switched. Research on advice shows that averaging the two views often beats picking one, so a "moved partway" option gives a more honest record and matches how the advice literature measures influence.
 

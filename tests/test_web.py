@@ -8,6 +8,8 @@ def test_markdown_subset():
     assert "<h1>T</h1>" in html and 'href="research.html"' in html and "<code>a&lt;b&gt;</code>" in html
     assert "<td><strong>x</strong></td><td><em>y</em></td>" in html and "---" not in html
     assert "<pre><code>keep &lt;this&gt;</code></pre>" in html and "<li>two</li>" in html
+    assert '<a href="https://doi.org/1/a(1)b">' in build.markdown("- see https://doi.org/1/a(1)b")
+    assert '<a href="https://doi.org/1/a(1)b">DOI</a>' in build.markdown("[DOI](https://doi.org/1/a(1)b)")
 
 
 def test_site_builds_with_every_page():
