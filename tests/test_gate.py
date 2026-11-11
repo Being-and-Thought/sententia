@@ -3,6 +3,7 @@ import os
 import tempfile
 
 LOG = os.environ["JUDGEMENT_GATE_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+import io  # noqa: E402
 import json  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -137,9 +138,21 @@ def test_install_hook():
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
     assert len(s["hooks"]["SessionStart"]) == 1 and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
     assert path.with_suffix(".json.bak").exists()
-    text = welcome.message(path, True, cli.HOOK_EVENTS, color=False)
-    assert "Added the Claude Code hooks" in text and "Stop" in text and "\033" not in text
-    assert "\033[" in welcome.message(path, False, cli.HOOK_EVENTS, color=True)
+    assert "Added the hooks" in welcome.message(path, True)
+
+
+def test_interactive_install():
+    out, installed = io.StringIO(), []
+    keys = iter([welcome.DOWN, welcome.DOWN, welcome.UP, welcome.ENTER])  # ends on "Only in this folder"
+    takes = iter(["not sure", "stay, because the startup only has six months of runway"])
+    welcome.interactive(Path("/g"), Path("/p"), lambda p: installed.append(p) or True, out,
+                        read_key=lambda: next(keys), ask=lambda _: next(takes))
+    text = out.getvalue()
+    assert installed == [Path("/p")] and "Added to /p" in text
+    assert "best guess" in text and "That's a take" in text
+    out, installed = io.StringIO(), []
+    welcome.interactive(Path("/g"), Path("/p"), installed.append, out, read_key=lambda: welcome.QUIT, ask=input)
+    assert installed == [] and "No hooks added" in out.getvalue()
 
 
 if __name__ == "__main__":
@@ -151,4 +164,5 @@ if __name__ == "__main__":
     test_cli_errors_are_readable()
     test_corrupt_line_skipped()
     test_install_hook()
+    test_interactive_install()
     print("ok")

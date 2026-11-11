@@ -45,8 +45,11 @@ def _run(cmd: str, args: list[str]) -> None:
         store.set_enabled(cmd == "on")
         return print(f"Judgement Gate is {cmd} for every tool.")
     if cmd in ("install", "init"):
-        path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
-        return print(welcome.message(path, install_hook(path), HOOK_EVENTS, _color()))
+        project = Path.cwd() / ".claude" / "settings.json"
+        if not args and _color() and sys.stdin.isatty() and os.name == "posix":
+            return welcome.interactive(claude_settings_path(), project, install_hook)
+        path = project if "--project" in args else claude_settings_path()
+        return print(welcome.message(path, install_hook(path)))
     if cmd == "final" and len(args) == 2:
         ledger.record_final(*args)
         return print(f"recorded {args[0]}: {args[1]}")
