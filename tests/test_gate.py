@@ -160,7 +160,7 @@ def _home_flow(home):
     out = io.StringIO()
     home.run(out, read_key=lambda: next(keys))
     assert store.records()[first]["winner"] == "me" and "winner" not in store.records()[second]
-    assert "Recorded 1 outcome" in out.getvalue() and "should I take the offer" in out.getvalue()
+    assert "Recorded 1 outcome" in out.getvalue() and "Should I take the offer" in out.getvalue()
     assert len(home.waiting()) == 2
 
 
