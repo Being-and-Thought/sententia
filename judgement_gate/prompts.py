@@ -1,22 +1,27 @@
 """All user- and model-facing text in one place, shared by every adapter."""
 from .trigger import LEARN, SKIP
 
-# Shown to people, so each one is a short title, one instruction, the line to add, and the ways out.
+def held_question(question: str) -> str:
+    """Context for a take sent on its own after a block: the question it answers."""
+    return f"Judgement Gate: the user's question, held back until they gave their view:\n{question}\n\n"
+
+
+# Shown to people, so each one is a short title, one instruction and the line to add. Each adapter adds its own
+# ways out (WAYS_OUT for Claude Code, PROXY_WAYS_OUT for the proxy), since what you can type differs.
 TAKE_LINE = "  take: what you'd do, because why (70%)"
 ATTACK_LINE = "  attack: the objection you expect"
 
 GATE_MESSAGE = (
     "Judgement Gate: what do you think?\n\n"
-    "Before the AI answers, add your own view on a new line and send again:\n"
+    "Before the AI answers, reply with your take, which is your own answer and why:\n"
     f"{TAKE_LINE}\n\n"
-    f"How sure you are is optional. Add {LEARN} to learn the basics first, or {SKIP} to send as it is."
+    "The % is how sure you are, and it's optional."
 )
 
 WEAK_TAKE = (
     "Judgement Gate: that isn't a take yet.\n\n"
     "Say what you'd do and why, even if it's a guess:\n"
-    f"{TAKE_LINE}\n\n"
-    f"Or add {LEARN} or {SKIP}."
+    f"{TAKE_LINE}"
 )
 
 FIRM_TAKE = (
@@ -28,17 +33,34 @@ FIRM_TAKE = (
 
 REVIEW_GATE = (
     "Judgement Gate: before this goes out\n\n"
-    "What would a critical reader attack? Add it on a new line and send again:\n"
-    f"{ATTACK_LINE}\n\n"
-    f"Or add {SKIP} to send as it is."
+    "Reply with your attack, the strongest objection a critic could raise:\n"
+    f"{ATTACK_LINE}"
 )
 
 WEAK_ATTACK = (
     "Judgement Gate: that isn't an objection yet.\n\n"
-    "Say what a critical reader would attack, such as a claim the figures don't support:\n"
-    f"{ATTACK_LINE}\n\n"
-    f"Or add {SKIP}."
+    "Say what a critic would attack, such as a claim the figures don't support:\n"
+    f"{ATTACK_LINE}"
 )
+
+WAYS_OUT = ("\n\nOr reply with one word: skip to send it as it is, help for what these words mean, "
+            "or off to turn the gate off.")
+PROXY_WAYS_OUT = f"\n\nOr add {SKIP} to send it without the gate, or {LEARN} to learn the basics first."
+
+HELP = (
+    "Judgement Gate: what the words mean\n\n"
+    "  take     your own answer and why, written before the AI's\n"
+    "  attack   the strongest objection a critic could raise\n"
+    "  (70%)    how sure you are, which is optional\n\n"
+    "Reply with your take, or with one word:\n"
+    "  skip     send the question without the gate\n"
+    "  learn    have the AI teach you the basics first\n"
+    "  off      turn the gate off (judgement-gate on brings it back)"
+)
+
+SKIPPED = "The user chose to answer this without giving their own view first. Answer it normally."
+TURNED_OFF = ("The user has just turned Judgement Gate off. Answer the question normally, and start with one short "
+              "line saying the gate is off and that `judgement-gate on` turns it back on.")
 
 REVIEW_RULES = (
     "Read the user's work as a critical reader who wants it to fail, not as a collaborator helping to finish it. "

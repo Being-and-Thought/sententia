@@ -75,7 +75,7 @@ should I accept the startup's offer or stay where I am?
 take: stay, because the startup only has six months of runway (70%)
 ```
 
-The confidence in brackets is optional unless your record has made the gate firmer. In the browser extension you write the view in the panel and pick a confidence there instead. For work about to go out, add the objection you expect:
+In Claude Code you don't need to resend the question. When the gate holds it back, reply with just the `take:` line and Claude answers the original question. The confidence in brackets is optional unless your record has made the gate firmer. In the browser extension you write the view in the panel instead. Enter saves it, Shift+Enter starts a new line, the number keys pick how sure you are, and Esc goes back to your message. For work about to go out, add the objection you expect:
 
 ```
 !review here is my piece on clinic wait times, can you tidy the introduction
@@ -85,6 +85,7 @@ attack: forty patients is too small a sample to say waits have improved
 ## Your record
 
 ```sh
+judgement-gate                                # what's waiting, with one key per outcome
 judgement-gate stats                          # your record in the terminal
 judgement-gate report                         # the same as an HTML page
 judgement-gate list                           # every decision

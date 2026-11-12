@@ -55,7 +55,7 @@ def home(path: Path) -> str:
         return str(path)
 
 
-def _width() -> int:
+def width() -> int:
     return max(MIN_WIDTH, min(MAX_WIDTH, shutil.get_terminal_size().columns - 4))
 
 
@@ -65,7 +65,7 @@ def done(title: str, note: str = "", color: bool = False, mark: str = "✓") -> 
     tone = CORAL if mark == "✗" else TEAL
     lines = [f"  {tone}{mark}{RESET} {BOLD}{title}{RESET}" if color else f"  {mark} {title}"]
     for part in note.splitlines():
-        for line in textwrap.wrap(part, _width() - 4):
+        for line in textwrap.wrap(part, width() - 4):
             lines.append(f"    {DIM}{line}{RESET}" if color else f"    {line}")
     return "\n" + "\n".join(lines)
 
@@ -78,7 +78,7 @@ def message(path: Path, added: bool, color: bool = False) -> str:
 
 def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
     """A paragraph of plain text wrapped to the terminal, so nothing breaks mid-word."""
-    for line in textwrap.wrap(text, _width() - len(indent)):
+    for line in textwrap.wrap(text, width() - len(indent)):
         out.write(f"{indent}{style}{line}{RESET if style else ''}\n")
         out.flush()
         time.sleep(LINE_S)
@@ -86,7 +86,7 @@ def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
 
 def _header(out) -> None:
     """A solid block in the report's hero colours, padded to the same width as the text below it."""
-    w = _width()
+    w = width()
     lines = ["", f"{BOLD}Judgement Gate{RESET}{HERO} {LILAC}{_version()}", f"{HERO}{TAGLINE}", ""]
     plain = ["", f"Judgement Gate {_version()}", TAGLINE, ""]
     out.write("\n")
@@ -97,7 +97,7 @@ def _header(out) -> None:
 
 def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, read_key=None, ask=input) -> None:
     """Guided setup. install(path) adds the hooks and returns whether anything changed."""
-    read_key = read_key or _read_key
+    read_key = read_key or read_key
     _header(out)
     for paragraph in INTRO:
         _say(out, paragraph)
@@ -179,7 +179,7 @@ def try_it(out, ask) -> None:
     out.write("\n")
 
 
-def _read_key() -> str:
+def read_key() -> str:
     """One keypress from the terminal, as UP, DOWN, ENTER, QUIT or the character itself."""
     import termios
     import tty
@@ -214,11 +214,18 @@ COMMANDS = (
         ("summary <file>", "your counts for a team report"),
         ("team <files>", "combine summaries from 5 or more people"),
     )),
-    ("In a prompt", (
-        ("take: ...", "your view, before the AI answers"),
-        ("attack: ...", "the objection you expect, before work goes out"),
-        ("!learn", "learn the basics before judging"),
-        ("!skip", "send without the gate"),
+    ("What the words mean", (
+        ("take", "your own answer and why, written before the AI's"),
+        ("attack", "the strongest objection a critic could raise"),
+        ("(70%)", "how sure you are"),
+        ("outcome", "who turned out right"),
+    )),
+    ("When Claude Code holds a question", (
+        ("take: ...", "reply with your take, and Claude answers"),
+        ("skip", "send the question without the gate"),
+        ("learn", "have the AI teach you the basics first"),
+        ("help", "what these words mean"),
+        ("off", "turn the gate off everywhere"),
     )),
 )
 

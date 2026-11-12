@@ -3,10 +3,12 @@ import re
 
 # shortcut: keyword heuristic tuned on tests/test_trigger.py. Upgrade to a classifier call if it misfires.
 LIFE_VERBS = "buy|sell|rent|quit|leave|hire|fire|accept|move|switch|invest|keep|stay|take"
+# After "or", "take" is too often ordinary speech ("what attack or take mean"), so it only counts before "or".
+AFTER_OR_VERBS = LIFE_VERBS.removesuffix("|take")
 DECISION_CUES = re.compile(
     r"\b(should|shall) (i|we)\b|\bwould you (recommend|advise)\b|\b(recommend|advise|decide|decision)\b|"
     r"\bworth (it|buying|doing|the)\b|\bpros and cons\b|\bbetter (to|off|option)\b|\bchoose\b|\bpick between\b|"
-    rf"\b({LIFE_VERBS})\b[^?]*\bor\b|\bor\b[^?]*\b({LIFE_VERBS})(ing)?\b|"
+    rf"\b({LIFE_VERBS})\b[^?]*\bor\b|\bor\b[^?]*\b({AFTER_OR_VERBS})(ing)?\b|"
     r"\bwhich (one|option|offer|fund|job|candidate|is better)\b",
     re.I,
 )

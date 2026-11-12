@@ -21,6 +21,9 @@
   position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 16px;
   background: #1d1c1966; font: 15px/1.55 var(--sans);
 }
+.jg-backdrop.jg-anchored { place-items: end start; background: #1d1c1933; }
+.jg-anchored .jg-card { max-width: calc(100vw - 32px); }
+.jg-keys { margin: 14px 0 0; font-size: 12px; color: var(--ink-2); }
 .jg-corner { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: min(360px, calc(100vw - 32px)); font: 14px/1.5 var(--sans); }
 
 .jg-card {

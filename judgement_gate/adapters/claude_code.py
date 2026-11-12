@@ -6,12 +6,18 @@ Limit: Claude Code shows the agent the whole prompt, so the agent still sees you
 """
 import json
 import sys
+import time
 from pathlib import Path
 
 from .. import judge, ledger, prompts, store, trigger
 
 FOLLOW_UP_WINDOW_S = 30 * 60  # a gated-looking prompt this soon after a take in the same session is a follow-up
 MAX_TRANSCRIPT_LINES = 400  # only the end of the transcript is read to find the last answer
+HOLD_S = 30 * 60  # a blocked question is remembered this long, so a reply of just "take: ..." answers it
+MAX_HELD = 20  # sessions with a held question, oldest dropped first
+MAX_HELD_CHARS = 4000
+REPLY_WORDS = ("skip", "learn", "help", "off")  # one-word replies to a block; "!" is left optional, since a prompt
+# starting with "!" runs as a shell command in Claude Code
 
 
 def decide(event: dict) -> dict | None:
@@ -25,6 +31,25 @@ def decide(event: dict) -> dict | None:
     if not isinstance(prompt, str) or not store.enabled():
         return None
     session = session if isinstance(session, str) else None
+    word = prompt.strip().strip("!").lower()
+    if word in REPLY_WORDS:
+        held = _held(session)
+        if held:
+            return _reply_word(word, held, session)
+    held = _held(session) if _bare_reply(prompt) else None
+    full = f"{held}\n{prompt}" if held else prompt
+    result = _route(full, session)
+    if result and result.get("decision") == "block":
+        _hold(session, held or trigger.strip_markers(prompt))
+    elif held:
+        _hold(session, None)
+        if result:  # tell the model which question the take answers, since the user didn't retype it
+            context = result["hookSpecificOutput"]["additionalContext"]
+            result["hookSpecificOutput"]["additionalContext"] = prompts.held_question(held) + context
+    return result
+
+
+def _route(prompt: str, session: str | None) -> dict | None:
     status, text = trigger.check(prompt)
     if status == "skip" and trigger.SKIP in prompt:
         ledger.skip("claude-code")
@@ -37,12 +62,64 @@ def decide(event: dict) -> dict | None:
     if status == "has_attack":
         return _context(prompts.review(text))
     if status == "needs_take":
-        return None if _steps_back(session) else _block(prompts.GATE_MESSAGE + prompts.reminder(ledger.overdue()))
+        return None if _steps_back(session) else _block(
+            prompts.GATE_MESSAGE + prompts.WAYS_OUT + prompts.reminder(ledger.overdue()), ways_out=False)
     if status == "weak_take":
         return _block(prompts.WEAK_TAKE)
     if status == "has_take":
         return _committed(prompt, text, session)
     return None
+
+
+def _reply_word(word: str, held: str, session: str | None) -> dict:
+    """skip, learn, help or off, sent on their own after a block."""
+    if word == "help":
+        return _block(prompts.HELP, ways_out=False)
+    _hold(session, None)
+    if word == "skip":
+        ledger.skip("claude-code")
+        return _context(prompts.held_question(held) + prompts.SKIPPED)
+    if word == "off":
+        store.set_enabled(False)
+        return _context(prompts.held_question(held) + prompts.TURNED_OFF)
+    return _context(prompts.held_question(held) + prompts.LEARN_FIRST)
+
+
+def _bare_reply(prompt: str) -> bool:
+    """A prompt that is only a take: or attack: line, sent after a block instead of the whole question again."""
+    marker = trigger.TAKE.search(prompt) or trigger.ATTACK.search(prompt)
+    return bool(marker) and len(trigger.strip_markers(prompt).split()) < trigger.MIN_PROMPT_WORDS
+
+
+def _held_path() -> Path:
+    return store.path().with_name("held.json")
+
+
+def _held_all() -> dict:
+    try:
+        data = json.loads(_held_path().read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _held(session: str | None) -> str | None:
+    """The question last blocked in this session, if it was blocked recently."""
+    entry = _held_all().get(session or "")
+    if not isinstance(entry, dict) or not isinstance(entry.get("prompt"), str):
+        return None
+    return entry["prompt"] if time.time() - entry.get("ts", 0) < HOLD_S else None
+
+
+def _hold(session: str | None, prompt: str | None) -> None:
+    """Remember (or forget, with None) the question a block held back, so the user can reply with just a take."""
+    held = {k: v for k, v in _held_all().items()
+            if isinstance(v, dict) and time.time() - v.get("ts", 0) < HOLD_S and k != (session or "")}
+    if prompt:
+        held[session or ""] = {"prompt": prompt[:MAX_HELD_CHARS], "ts": time.time()}
+    held = dict(list(held.items())[-MAX_HELD:])
+    _held_path().parent.mkdir(parents=True, exist_ok=True)
+    _held_path().write_text(json.dumps(held))
 
 
 def _steps_back(session: str | None) -> bool:
@@ -64,8 +141,8 @@ def _committed(prompt: str, take: str, session: str | None) -> dict:
     return _context(context)
 
 
-def _block(reason: str) -> dict:
-    return {"decision": "block", "reason": reason}
+def _block(reason: str, ways_out: bool = True) -> dict:
+    return {"decision": "block", "reason": reason + (prompts.WAYS_OUT if ways_out else "")}
 
 
 def _context(text: str) -> dict:

@@ -20,6 +20,7 @@
   };
   const FALLBACK = { composer: '[contenteditable="true"], textarea', send: 'button[type="submit"]' };
   const CONFIDENCE_CHOICES = [50, 60, 70, 80, 90, 100];
+  const MIN_ANCHOR_SPACE_PX = 360; // the card needs this much room above the message box to sit there
   // After a view or a skip, follow-ups in the same chat aren't gated again for this long, matching the Python hook.
   const FOLLOW_UP_WINDOW_MS = 30 * 60 * 1000;
   const NEW_CHAT_PATHS = ["/", "/new"]; // ChatGPT and Claude's empty-chat pages: a new conversation is gated afresh
@@ -167,6 +168,30 @@
     return b;
   }
 
+  function keyHint(text) {
+    return el("p", { class: "jg-keys", text });
+  }
+
+  function submitOnEnter(field, onSubmit) {
+    field.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      onSubmit();
+    });
+  }
+
+  // Sits the card just above the site's message box, so it reads as part of the page. Centred if there's no room.
+  function anchorToComposer(mounted) {
+    const composer = doc.querySelector(site.composer);
+    const rect = composer && composer.getBoundingClientRect();
+    if (!rect || rect.top < MIN_ANCHOR_SPACE_PX) return;
+    const wrap = mounted.shadow.querySelector(".jg-backdrop");
+    wrap.classList.add("jg-anchored");
+    wrap.style.paddingLeft = `${Math.max(16, rect.left)}px`;
+    wrap.style.paddingBottom = `${root.innerHeight - rect.top + 12}px`;
+    wrap.firstElementChild.style.width = `${Math.min(rect.width, 560)}px`;
+  }
+
   function dialog(title, ...children) {
     return el("div", { class: "jg-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "jg-title" },
       el("p", { class: "jg-eyebrow", text: "Judgement Gate" }), el("h2", { id: "jg-title", text: title }), ...children);
@@ -184,7 +209,14 @@
       el("p", { class: "jg-sub jg-hint", text: "Not sure enough to judge? Learn the basics first has the AI explain and test you before giving a view." }),
       error, el("div", { class: "jg-actions" },
         button("Save my view and send", true, () => onSave(take.value.trim(), picker.value(), error)),
-        button("Learn the basics first", false, () => onLearn(error)), button("Skip", false, onSkip)));
+        button("Learn the basics first", false, () => onLearn(error)), button("Skip", false, onSkip)),
+      keyHint("Enter to save · Shift+Enter for a new line · Tab then 1–6 for how sure · Esc to go back"));
+    submitOnEnter(take, () => onSave(take.value.trim(), picker.value(), error));
+    card.addEventListener("keydown", (e) => {
+      const n = Number(e.key);
+      if (e.target === take || !Number.isInteger(n) || n < 1 || n > CONFIDENCE_CHOICES.length) return;
+      picker.group.children[n - 1].click();
+    });
     return { card, take };
   }
 
@@ -196,7 +228,9 @@
       el("label", { for: "jg-take", class: "jg-label", text: "The objection you expect" }), attack,
       error, el("div", { class: "jg-actions" },
         button("Save and ask for a critical read", true, () => onSave(attack.value.trim(), error)),
-        button("Skip", false, onSkip)));
+        button("Skip", false, onSkip)),
+      keyHint("Enter to save · Shift+Enter for a new line · Esc to go back"));
+    submitOnEnter(attack, () => onSave(attack.value.trim(), error));
     return { card, take: attack };
   }
 
@@ -204,6 +238,7 @@
   function openModal(card, focus) {
     state.gateOpen = true;
     const mounted = mount(card, "jg-backdrop");
+    anchorToComposer(mounted);
     mounted.shadow.addEventListener("keydown", (e) => {
       if (e.key === "Escape") closeModal(mounted);
       e.stopPropagation(); // keep the site's own shortcuts out of the panel

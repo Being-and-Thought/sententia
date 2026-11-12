@@ -6,12 +6,12 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from . import drill, ledger, report, store, team, welcome
+from . import drill, home, ledger, report, store, team, welcome
 
 
 def main(argv: list[str] | None = None) -> None:
     argv = sys.argv[1:] if argv is None else argv
-    cmd, args = (argv[0], argv[1:]) if argv else ("help", [])
+    cmd, args = (argv[0], argv[1:]) if argv else ("home", [])
     try:
         _run(cmd, args)
     except (KeyError, ValueError) as e:
@@ -22,6 +22,10 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def _run(cmd: str, args: list[str]) -> None:
+    if cmd == "home":
+        if _color() and sys.stdin.isatty() and os.name == "posix":
+            return home.run()
+        return print(home.summary(len(home.waiting())))
     if cmd in ("help", "-h", "--help"):
         return print(welcome.commands(_color()))
     if cmd == "uninstall":

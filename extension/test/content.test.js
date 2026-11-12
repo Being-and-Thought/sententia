@@ -241,3 +241,19 @@ test("a long, well-calibrated record means the gate asks at most once a day", as
   assert.deepEqual(today.sent, ["click"]);
   assert.equal(today.shadow(), null);
 });
+
+test("in the panel, Enter saves and sends, Shift+Enter doesn't, and number keys pick how sure you are", async () => {
+  const p = page(GATED);
+  await tick();
+  p.send();
+  const take = p.shadow().querySelector("textarea");
+  take.value = "stay, because the startup only has six months of runway";
+  const key = (target, init) => target.dispatchEvent(new p.w.KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }));
+  key(take, { key: "Enter", shiftKey: true });
+  assert.ok(p.shadow().querySelector("textarea"), "Shift+Enter leaves the panel open");
+  key(p.button("Skip"), { key: "4" }); // focus outside the text box, so 4 picks the fourth choice
+  key(take, { key: "Enter" });
+  await tick();
+  assert.deepEqual(p.sent, ["click"]);
+  assert.equal(p.stored.events[0].confidence, 80);
+});

@@ -68,12 +68,12 @@ def gate(body: dict) -> tuple:
     if status == "skip" and trigger.SKIP in last:
         ledger.skip("proxy")
     if status == "needs_take" and not follow_up and not _light_and_recent():
-        return "reply", prompts.GATE_MESSAGE + prompts.reminder(ledger.overdue())
+        return "reply", prompts.GATE_MESSAGE + prompts.PROXY_WAYS_OUT + prompts.reminder(ledger.overdue())
     if status in REPLIES:
-        return "reply", REPLIES[status]
+        return "reply", REPLIES[status] + prompts.PROXY_WAYS_OUT
     take, confidence = trigger.split_confidence(take) if status == "has_take" else (take, None)
     if status == "has_take" and confidence is None and ledger.gate_level() == "firm":
-        return "reply", prompts.FIRM_TAKE
+        return "reply", prompts.FIRM_TAKE + prompts.PROXY_WAYS_OUT
     for m in users:  # hide every take, objection and marker in the conversation, not just the latest
         t = _text(m.get("content"))
         if trigger.has_marker(t) or trigger.OTHER in t:
