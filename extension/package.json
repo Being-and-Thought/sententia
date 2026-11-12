@@ -2,7 +2,16 @@
   "name": "sententia-extension",
   "private": true,
   "license": "Apache-2.0",
-  "description": "Test setup for the Sententia browser extension. The extension itself has no build step.",
-  "scripts": { "test": "node --test test/*.test.js" },
-  "devDependencies": { "jsdom": "26.1.0" }
+  "description": "Build and test setup for the Sententia browser extension.",
+  "scripts": {
+    "check": "tsc",
+    "build": "tsc && esbuild src/content.ts src/popup.ts --bundle --format=iife --target=chrome120 --outdir=build",
+    "test": "npm run build && node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.7",
+    "esbuild": "0.28.2",
+    "jsdom": "26.1.0",
+    "typescript": "7.0.2"
+  }
 }

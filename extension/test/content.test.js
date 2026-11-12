@@ -1,4 +1,4 @@
-// The content script against a fake chat page: npm test (from extension/).
+// The built content script against a fake chat page: npm test (from extension/), which builds first.
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -35,7 +35,7 @@ function page(text, chatPath = "/c/1", events = undefined) {
     runtime: { getURL: (p) => `chrome-extension://test/${p}` },
   };
   Object.defineProperty(w, "crypto", { value: webcrypto });
-  for (const file of ["rules.js", "core.js", "content.js"]) w.eval(fs.readFileSync(path.join(EXT, file), "utf8"));
+  w.eval(fs.readFileSync(path.join(EXT, "build", "content.js"), "utf8")); // built by npm test
   const sent = [];
   w.document.querySelector("[data-testid=send-button]").addEventListener("click", () => sent.push("click"));
   const shadow = () => w.document.querySelector("[data-sententia]")?.shadowRoot ?? null;
@@ -110,7 +110,7 @@ test("Skip sends the message and logs only that a skip happened, and turning the
   assert.deepEqual(p.stored.events.map((e) => [e.event, e.source]), [["skip", "browser"]]);
   assert.ok(!JSON.stringify(p.stored.events).includes("startup"), "nothing about the message is kept");
 
-  await p.w.JG.setEnabled(false);
+  await p.w.chrome.storage.local.set({ enabled: false });
   p.send();
   assert.deepEqual(p.sent, ["click", "click"]);
   assert.equal(p.shadow(), null);
