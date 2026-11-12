@@ -12,7 +12,7 @@ from sententia.report import CSS, FONTS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "_site"
-REPO = "https://github.com/Joe-Speed/judgement-gate"
+REPO = "https://github.com/Joe-Speed/sententia"
 PAGES = {  # Markdown source -> page, and the short label used in the nav
     "README.md": ("guide.html", "Guide"),
     "RESEARCH.md": ("research.html", "Research"),

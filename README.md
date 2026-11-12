@@ -46,7 +46,7 @@ drills/           example drill cases on reporting statistics
 ## Install
 
 ```sh
-uv tool install "~/Code-Projects/judgement-gate[mcp]"   # puts sen, sententia-hook, -mcp and -proxy on your PATH
+uv tool install "~/Code-Projects/sententia[mcp]"   # puts sen, sententia-hook, -mcp and -proxy on your PATH
 ```
 
 **Browser extension.** Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `SENTENTIA_LOG=~/Downloads/sententia-log.jsonl sen report`.
