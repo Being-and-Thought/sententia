@@ -136,7 +136,6 @@ FINAL_SAID = {"kept": "You kept your view.", "partway": "You moved partway towar
 WINNER_SAID = {"me": "You were right.", "ai": "The AI was right.", "both": "You were both right.",
                "neither": "Neither of you was right."}
 HOOK_COMMAND = "sententia-hook"
-OLD_HOOK_COMMANDS = ("judgement-gate-hook",)  # replaced by install, removed by uninstall
 
 
 def _color() -> bool:
@@ -152,30 +151,29 @@ HOOK_EVENTS = ("UserPromptSubmit", "SessionStart", "Stop")
 
 
 def install_hook(path: Path) -> bool:
-    """Add the hook for each of HOOK_EVENTS to a Claude Code settings file, keeping everything else, and replace
-    hooks left from before the rename. Returns False if nothing changed. Backs the old file up first."""
+    """Add the hook for each of HOOK_EVENTS to a Claude Code settings file, keeping everything else.
+    Returns False if nothing changed. Backs the old file up first."""
     settings = json.loads(path.read_text()) if path.exists() else {}
     hooks = settings.setdefault("hooks", {}) if isinstance(settings, dict) else None
     if not isinstance(hooks, dict):
         raise SystemExit(f"{path}: unexpected shape for hooks, add the hook by hand (see README)")
-    replaced = _drop(hooks, path, OLD_HOOK_COMMANDS)
     missing = [e for e in HOOK_EVENTS if not _has_hook(hooks.get(e, []), path, e)]
     for event in missing:
         hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
-    if not missing and not replaced:
+    if not missing:
         return False
     _save(path, settings)
     return True
 
 
 def uninstall_hook(path: Path) -> bool:
-    """Remove this tool's hooks, old names included, from a Claude Code settings file, keeping everything else.
+    """Remove this tool's hooks from a Claude Code settings file, keeping everything else.
     Returns False if there was nothing to remove. Backs the old file up first."""
     if not path.exists():
         return False
     settings = json.loads(path.read_text())
     hooks = settings.get("hooks") if isinstance(settings, dict) else None
-    if not isinstance(hooks, dict) or not _drop(hooks, path, (HOOK_COMMAND, *OLD_HOOK_COMMANDS)):
+    if not isinstance(hooks, dict) or not _drop(hooks, path, (HOOK_COMMAND,)):
         return False
     _save(path, settings)
     return True

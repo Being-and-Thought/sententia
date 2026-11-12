@@ -16,7 +16,6 @@ sen = "sententia.cli:main"
 sententia-hook = "sententia.adapters.claude_code:main"
 sententia-mcp = "sententia.adapters.mcp:main"
 sententia-proxy = "sententia.adapters.proxy:main"
-judgement-gate-hook = "sententia.adapters.claude_code:main"  # keeps hooks installed before the rename working
 
 [tool.hatch.build.targets.wheel]
 packages = ["sententia"]
