@@ -3,6 +3,7 @@ import os
 import tempfile
 
 LOG = os.environ["JUDGEMENT_GATE_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+import io  # noqa: E402
 import json  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
@@ -120,7 +121,25 @@ def test_cli_errors_are_readable():
             cli.main(argv)
             raise AssertionError("should have exited")
         except SystemExit as e:
-            assert str(e.code).startswith("judgement-gate: no decision"), e.code
+            assert "No decision" in str(e.code), e.code
+
+
+def test_help_and_uninstall():
+    assert "uninstall" in welcome.commands(color=False) and "take: ..." in welcome.commands(color=False)
+    path = Path(tempfile.mkdtemp()) / "settings.json"
+    mine = {"type": "command", "command": "my-own-hook"}
+    path.write_text(json.dumps({"hooks": {"Stop": [{"hooks": [mine]}]}}))
+    cli.install_hook(path)
+    s = json.loads(path.read_text())
+    s["hooks"]["Stop"][0]["hooks"].append({"type": "command", "command": cli.HOOK_COMMAND})  # shares a group
+    path.write_text(json.dumps(s))
+    assert cli.uninstall_hook(path) is True and cli.uninstall_hook(path) is False
+    assert json.loads(path.read_text())["hooks"] == {"Stop": [{"hooks": [mine]}]}
+    try:
+        cli.main(["nonsense"])
+        raise AssertionError("should have exited")
+    except SystemExit as e:
+        assert "isn't a command" in str(e.code)
 
 
 def test_corrupt_line_skipped():
@@ -137,9 +156,21 @@ def test_install_hook():
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
     assert len(s["hooks"]["SessionStart"]) == 1 and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
     assert path.with_suffix(".json.bak").exists()
-    text = welcome.message(path, True, cli.HOOK_EVENTS, color=False)
-    assert "Added the Claude Code hooks" in text and "Stop" in text and "\033" not in text
-    assert "\033[" in welcome.message(path, False, cli.HOOK_EVENTS, color=True)
+    assert "Turned on" in welcome.message(path, True)
+
+
+def test_interactive_install():
+    out, installed = io.StringIO(), []
+    keys = iter([welcome.DOWN, welcome.DOWN, welcome.UP, welcome.ENTER])  # ends on "only in this folder"
+    takes = iter(["not sure", "stay, because the startup only has six months of runway"])
+    welcome.interactive(Path("/g"), Path("/p"), lambda p: installed.append(p) or True, out,
+                        read_key=lambda: next(keys), ask=lambda _: next(takes))
+    text = out.getvalue()
+    assert installed == [Path("/p")] and "Turned on" in text and "saved in /p" in text
+    assert "main reason" in text and "which of you was right" in text
+    out, installed = io.StringIO(), []
+    welcome.interactive(Path("/g"), Path("/p"), installed.append, out, read_key=lambda: welcome.QUIT, ask=input)
+    assert installed == [] and "Nothing was changed" in out.getvalue()
 
 
 if __name__ == "__main__":
@@ -151,4 +182,6 @@ if __name__ == "__main__":
     test_cli_errors_are_readable()
     test_corrupt_line_skipped()
     test_install_hook()
+    test_interactive_install()
+    test_help_and_uninstall()
     print("ok")

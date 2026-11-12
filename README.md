@@ -92,6 +92,8 @@ judgement-gate final <id> kept|partway|switched  # after reading the answer
 judgement-gate resolve <id> me|ai|both|neither  # once you know the outcome
 judgement-gate drill drills/statistics.json   # practise spotting planted mistakes
 judgement-gate off                            # or on
+judgement-gate uninstall                      # remove the Claude Code hooks
+judgement-gate help                           # every command
 ```
 
 In a drill you answer each question yourself first, then read an AI answer and say whether something is wrong with it. Some answers contain a planted mistake, and the share you catch is the most direct measure of whether you are checking the AI or approving it. A drills file is a JSON list of cases with `id`, `question`, `ai_answer`, `flawed` and `explanation`, and an organisation can write its own from real cases in its field.

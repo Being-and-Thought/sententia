@@ -33,7 +33,7 @@
     const bands = s.calibration.filter((b) => b.n);
     const calibration = doc.getElementById("calibration");
     if (!bands.length) {
-      calibration.replaceChildren(el("p", { class: "muted", text: "Pick how sure you are when you write a view, then record outcomes here. This shows whether your confidence matches how often you are right." }));
+      calibration.replaceChildren(el("p", { class: "muted", text: "Pick how sure you are when you write a view, and record outcomes here, to see whether your confidence matches your results." }));
       return;
     }
     calibration.replaceChildren(...bands.map((b) => {
@@ -45,8 +45,8 @@
   }
 
   function calibrationNote(s, bands) {
-    const score = s.brier === null ? "" : `Calibration score ${s.brier.toFixed(2)} from ${s.brier_n} decisions, where 0 is perfect and 0.25 is what always saying 50% scores. `;
-    const few = bands.some((b) => !b.enough) ? "Bands with only a few decisions say little yet, since a good decision can still turn out badly." : "";
+    const score = s.brier === null ? "" : `Calibration score ${s.brier.toFixed(2)} from ${s.brier_n} decisions (0 is perfect, 0.25 is always guessing 50%). `;
+    const few = bands.some((b) => !b.enough) ? "Bands with few decisions say little yet." : "";
     return score + few;
   }
 
@@ -54,7 +54,7 @@
     const open = JG.records(events).filter((r) => !("winner" in r)).sort((a, b) => b.created - a.created);
     const list = doc.getElementById("open");
     if (!open.length) {
-      list.replaceChildren(el("li", {}, el("p", { class: "muted", text: "Nothing waiting. Decisions you make with the gate appear here until you record how they turned out." })));
+      list.replaceChildren(el("li", {}, el("p", { class: "muted", text: "Nothing waiting. Decisions appear here until you record how they turned out." })));
       return;
     }
     list.replaceChildren(...open.slice(0, MAX_OPEN_SHOWN).map((r) => {

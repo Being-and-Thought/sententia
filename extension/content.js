@@ -33,8 +33,8 @@
     + "collaborator helping me finish it. Don't polish the wording or praise it. List the strongest objections, most "
     + "serious first, including whether the evidence, statistics and sources support each claim as it is worded. For "
     + "each, say who would raise it and what would fix it, and say plainly if it isn't ready to go out.";
-  const WEAK_VIEW = "That isn't a view yet. Say what you would do and why, in a sentence. If you're unsure, write your best guess, since a guess you can check later teaches you more than none.";
-  const FIRM_VIEW = "Your record shows you often switch to the AI's view when it disagrees, or that how sure you say you are doesn't yet match how often you're right, so please also pick how sure you are.";
+  const WEAK_VIEW = "That isn't a view yet. Say what you'd do and why, even as a guess.";
+  const FIRM_VIEW = "Your record shows you often switch to the AI, so for now please pick how sure you are.";
 
   const site = SITES[root.location.hostname.replace(/^www\./, "")] || FALLBACK;
   const state = { enabled: true, bypass: false, gateOpen: false, answeredAt: 0, level: "normal", lastViewMs: 0 };
@@ -178,10 +178,10 @@
     const error = el("p", { class: "jg-error", role: "alert" });
     const sure = state.level === "firm" ? "How sure are you?" : "How sure are you? (optional)";
     const card = dialog("What would you do, and why?",
-      el("p", { class: "jg-sub", text: "This looks like a judgement call. Before the AI answers, ask whether it needs deciding now, then write down your own view. It stays in this browser and is not sent to the AI." }),
+      el("p", { class: "jg-sub", text: "Write down your own view before the AI answers. It stays in this browser and the AI never sees it." }),
       el("label", { for: "jg-take", class: "jg-label", text: "Your view" }), take,
       el("p", { class: "jg-label", text: sure }), picker.group,
-      el("p", { class: "jg-sub jg-hint", text: "Not sure you know enough to judge yet? Learn the basics first asks the AI to explain them and test you before it gives a view." }),
+      el("p", { class: "jg-sub jg-hint", text: "Not sure enough to judge? Learn the basics first has the AI explain and test you before giving a view." }),
       error, el("div", { class: "jg-actions" },
         button("Save my view and send", true, () => onSave(take.value.trim(), picker.value(), error)),
         button("Learn the basics first", false, () => onLearn(error)), button("Skip", false, onSkip)));
@@ -192,7 +192,7 @@
     const attack = el("textarea", { id: "jg-take", rows: "3", placeholder: "A critic would say ... because ..." });
     const error = el("p", { class: "jg-error", role: "alert" });
     const card = dialog("What would a critical reader attack?",
-      el("p", { class: "jg-sub", text: "This looks like work that is about to go out. Write down the strongest objection someone who wants it to fail could raise, for example that the figures don't support a claim as it is worded. It stays in this browser. The AI is then asked to read your work as a critic would." }),
+      el("p", { class: "jg-sub", text: "Before this goes out, write the strongest objection a critic could raise. It stays in this browser, and the AI then reads your work as a critic would." }),
       el("label", { for: "jg-take", class: "jg-label", text: "The objection you expect" }), attack,
       error, el("div", { class: "jg-actions" },
         button("Save and ask for a critical read", true, () => onSave(attack.value.trim(), error)),
@@ -250,7 +250,7 @@
     };
     const onLearn = (error) => {
       if (addAndSend(LEARN_REQUEST, mounted)) return;
-      error.textContent = "Couldn't add the request to your message on this site. You can ask the AI yourself to explain the basics and test you before it gives a view.";
+      error.textContent = "Couldn't add this to your message here. Ask the AI yourself to explain the basics and test you first.";
     };
     const { card, take } = gateCard(onSave, onLearn, () => skipAndSend(mounted));
     mounted = openModal(card, take);
@@ -260,14 +260,14 @@
     let mounted = null;
     const onSave = (attack, error) => {
       if (JG.isWeakTake(attack)) {
-        error.textContent = "That isn't an objection yet. Say what a critical reader would actually attack, in a sentence, for example which claim they would say the figures don't support.";
+        error.textContent = "That isn't an objection yet. Say what a critic would attack, such as a claim the figures don't support.";
         return;
       }
       if (!addAndSend(REVIEW_REQUEST, mounted)) {
-        error.textContent = "Couldn't add the request to your message on this site. You can ask the AI yourself to read your work as a critic would.";
+        error.textContent = "Couldn't add this to your message here. Ask the AI yourself to read your work as a critic would.";
         return;
       }
-      openNote("The objection you expected", attack, "Compare it with the AI's list. If it found something more serious, that is worth knowing before this goes out.");
+      openNote("The objection you expected", attack, "Compare it with the AI's list before this goes out.");
     };
     const { card, take } = reviewCard(onSave, () => skipAndSend(mounted));
     mounted = openModal(card, take);
@@ -296,7 +296,7 @@
       body.replaceChildren(el("p", { class: "jg-label", text: question }),
         el("div", { class: "jg-actions" }, ...choices.map(([label, fn]) => button(label, false, fn))));
     };
-    const done = () => body.replaceChildren(el("p", { class: "jg-sub", text: "Saved. Once you know how it turned out, record who was right from the Judgement Gate button in your toolbar." }));
+    const done = () => body.replaceChildren(el("p", { class: "jg-sub", text: "Saved. Once you know how it turned out, record who was right from the toolbar button." }));
     const askFinal = () => step("After reading it, did you keep your view?", [
       ["Kept my view", () => { save(JG.finalEvent(id, "kept")); done(); }],
       ["Moved partway", () => { save(JG.finalEvent(id, "partway")); done(); }],
