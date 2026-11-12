@@ -9,8 +9,16 @@ import time
 from pathlib import Path
 
 
+HOME_DIR = Path.home() / ".sententia"
+OLD_HOME_DIR = Path.home() / ".judgement-gate"  # where logs lived before the rename
+
+
 def path() -> Path:
-    return Path(os.environ.get("JUDGEMENT_GATE_LOG", Path.home() / ".judgement-gate" / "log.jsonl"))
+    if "SENTENTIA_LOG" in os.environ:
+        return Path(os.environ["SENTENTIA_LOG"])
+    if OLD_HOME_DIR.is_dir() and not HOME_DIR.exists():
+        OLD_HOME_DIR.rename(HOME_DIR)  # carry an existing record over to the new name, once
+    return HOME_DIR / "log.jsonl"
 
 
 def append(event: dict) -> None:
@@ -42,7 +50,7 @@ def events() -> list[dict]:
         e = _parse(line)
         if e is None:
             if line.strip():
-                print(f"judgement-gate: skipping unreadable line {n} in {p}", file=sys.stderr)
+                print(f"sen: skipping unreadable line {n} in {p}", file=sys.stderr)
             continue
         out.append(e)
     return out
@@ -70,7 +78,7 @@ def _parse(line: str) -> dict | None:
 
 
 def enabled() -> bool:
-    """False after `judgement-gate off`: every adapter lets prompts through untouched."""
+    """False after `sen off`: every adapter lets prompts through untouched."""
     return not _off_flag().exists()
 
 

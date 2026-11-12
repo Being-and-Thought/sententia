@@ -1,4 +1,4 @@
-"""Static HTML report of your record: judgement-gate report. Stdlib only, no JS."""
+"""Static HTML report of your record: sen report. Stdlib only, no JS."""
 import time
 from collections import defaultdict
 from datetime import datetime
@@ -9,7 +9,7 @@ from . import ledger, store, team
 
 W, H, PAD, LEFT = 640, 220, 36, 52  # chart geometry (px); LEFT leaves room for y labels
 MAX_ROWS = 100
-RESEARCH_URL = "https://github.com/Joe-Speed/judgement-gate/blob/main/RESEARCH.md"
+RESEARCH_URL = "https://github.com/Joe-Speed/sententia/blob/main/RESEARCH.md"
 
 
 def weekly_agreement(rs: list[dict]) -> list[tuple[str, float, int]]:
@@ -221,12 +221,12 @@ def render() -> str:
 <p class="sub">The share of each week's decisions where the AI's answer agreed with your take.</p>
 {_chart(weekly_agreement(rs))}</div>
 <div class="section"><h2>Decisions</h2>
-<p class="sub">To record a choice or an outcome: <code>judgement-gate final &lt;id&gt; kept|partway|switched</code> and <code>judgement-gate resolve &lt;id&gt; me|ai|both|neither</code></p>
+<p class="sub">To record a choice or an outcome: <code>sen final &lt;id&gt; kept|partway|switched</code> and <code>sen resolve &lt;id&gt; me|ai|both|neither</code></p>
 <div class="table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI answer</th><th>After reading</th><th>Outcome</th></tr></thead>
 <tbody>{rows or '<tr><td colspan="5" class="note">No decisions yet.</td></tr>'}</tbody></table></div></div>"""
     intro = ("Decisions where you wrote down your own view before the AI answered, what the AI said, whether you "
              "changed your mind, and who turned out to be right.")
-    return _page("Judgement Gate report", intro, body, f"Log: {escape(str(store.path()))}")
+    return _page("Sententia report", intro, body, f"Log: {escape(str(store.path()))}")
 
 
 TEAM_MEANING = (
@@ -264,7 +264,7 @@ def render_team(months: dict[str, dict], people: int) -> str:
 <div class="section"><h2>What the figures mean</h2><p class="sub">{TEAM_MEANING}</p></div>"""
     intro = (f"How {people} people are overseeing the AI they work with: whether they form their own view first, "
              "how often they catch its mistakes, and how often they defer to it.")
-    return _page("Judgement Gate team report", intro, body, f"Combined from {people} summaries.")
+    return _page("Sententia team report", intro, body, f"Combined from {people} summaries.")
 
 
 def write(path: Path | None = None, html: str | None = None) -> Path:

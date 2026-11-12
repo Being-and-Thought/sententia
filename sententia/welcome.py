@@ -1,4 +1,4 @@
-"""What `judgement-gate install` shows.
+"""What `sen install` shows.
 
 In a terminal it is a short guided setup: choose where the gate runs with the arrow keys, then try the gate on a
 sample question. Piped, with NO_COLOR, or with --project, it sets up without asking and prints a few plain lines.
@@ -43,7 +43,7 @@ UP, DOWN, ENTER, QUIT = "up", "down", "enter", "quit"
 
 def _version() -> str:
     try:
-        return version("judgement-gate")
+        return version("sententia-ai")
     except PackageNotFoundError:
         return ""
 
@@ -87,8 +87,8 @@ def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
 def _header(out) -> None:
     """A solid block in the report's hero colours, padded to the same width as the text below it."""
     w = width()
-    lines = ["", f"{BOLD}Judgement Gate{RESET}{HERO} {LILAC}{_version()}", f"{HERO}{TAGLINE}", ""]
-    plain = ["", f"Judgement Gate {_version()}", TAGLINE, ""]
+    lines = ["", f"{BOLD}Sententia{RESET}{HERO} {LILAC}{_version()}", f"{HERO}{TAGLINE}", ""]
+    plain = ["", f"Sententia {_version()}", TAGLINE, ""]
     out.write("\n")
     for styled, text in zip(lines, plain, strict=True):
         out.write(f"  {HERO}  {styled}{HERO}{' ' * max(0, w - 2 - len(text))}{RESET}\n")
@@ -105,7 +105,7 @@ def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, 
     choice = choose("Where should it run?", WHERE, out, read_key)
     if choice is None or choice == 2:
         out.write("\n")
-        _say(out, "Nothing was changed. Run judgement-gate install whenever you're ready.", DIM)
+        _say(out, "Nothing was changed. Run sen install whenever you're ready.", DIM)
         out.write("\n")
         return
     path = global_path if choice == 0 else project_path
@@ -116,7 +116,7 @@ def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, 
     try_it(out, ask)
     out.write(f"  {BOLD}To start{RESET}\n\n")
     _say(out, "Open a new Claude Code session and ask it something you would normally hand straight over.")
-    out.write(f"  {DIM}Pause it at any time with{RESET} {TEAL}judgement-gate off{RESET}\n\n")
+    out.write(f"  {DIM}Pause it at any time with{RESET} {TEAL}sen off{RESET}\n\n")
 
 
 def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None:
@@ -161,7 +161,7 @@ def try_it(out, ask) -> None:
     out.write(f"  {BOLD}Try it{RESET}\n  {DIM}Enter to skip · Ctrl+C to quit{RESET}\n\n")
     _say(out, "Imagine you had asked Claude:")
     out.write(f"\n    {TEAL}“{QUESTION}”{RESET}\n\n")
-    _say(out, "Before Claude answers, Judgement Gate would ask you this. What would you do, and why?")
+    _say(out, "Before Claude answers, Sententia would ask you this. What would you do, and why?")
     for _ in range(MAX_TRIES):
         answer = ask(f"\n  {TEAL}❯{RESET} ").strip()
         if not answer:
@@ -231,11 +231,11 @@ COMMANDS = (
 
 
 def commands(color: bool) -> str:
-    """Every command, grouped, for judgement-gate help."""
+    """Every command, grouped, for sen help."""
     def c(code: str, text: str) -> str:
         return f"{code}{text}{RESET}" if color else text
 
-    lines = ["", f"  {c(BOLD, 'Judgement Gate')}", f"  {c(DIM, 'Usage: judgement-gate <command>')}"]
+    lines = ["", f"  {c(BOLD, 'Sententia')}", f"  {c(DIM, 'Usage: sen <command>')}"]
     for group, rows in COMMANDS:
         lines += ["", f"  {c(BOLD, group)}"]
         lines += [f"    {c(TEAL, f'{cmd:<18}')}{c(DIM, what)}" for cmd, what in rows]

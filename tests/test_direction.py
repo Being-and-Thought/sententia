@@ -7,8 +7,8 @@ import time
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from judgement_gate import cli, drill, judge, ledger, report, store, team, trigger
-from judgement_gate.adapters import claude_code, proxy
+from sententia import cli, drill, judge, ledger, report, store, team, trigger
+from sententia.adapters import claude_code, proxy
 from tests.test_proxy import FakeModel, _ask, _start, seen
 
 GATED = "should I accept the job offer from the startup or stay where I am"
@@ -18,7 +18,7 @@ TAKE = "\ntake: stay, because the startup only has six months of runway"
 def fresh() -> Path:
     """Point the log at a new empty file, so each scenario starts from a clean record."""
     path = Path(tempfile.mkdtemp()) / "log.jsonl"
-    os.environ["JUDGEMENT_GATE_LOG"] = str(path)
+    os.environ["SENTENTIA_LOG"] = str(path)
     return path
 
 
@@ -46,7 +46,7 @@ def test_review_step():
     draft = "about to publish my piece on clinic wait times, can you tidy the intro"
     assert trigger.check(draft) == ("needs_attack", None)
     assert trigger.check("before I submit this PR can you fix the failing test")[0] == "skip"  # code isn't reviewed
-    assert claude_code.decide({"prompt": draft})["reason"].startswith("Judgement Gate: before this goes out")
+    assert claude_code.decide({"prompt": draft})["reason"].startswith("Sententia: before this goes out")
     assert "isn't an objection" in claude_code.decide({"prompt": draft + "\nattack: not sure"})["reason"]
     attack = "\nattack: the sample of forty patients is too small for the claim"
     context = claude_code.decide({"prompt": draft + attack})["hookSpecificOutput"]["additionalContext"]
@@ -126,9 +126,9 @@ def test_light_gate_steps_back_once_a_day():
 def test_independent_judge_and_stop_hook():
     fresh()
     port = _start(ThreadingHTTPServer(("127.0.0.1", 0), FakeModel))
-    os.environ.update(JUDGEMENT_GATE_JUDGE_URL="http://example.com/v1", JUDGEMENT_GATE_JUDGE_MODEL="j")
+    os.environ.update(SENTENTIA_JUDGE_URL="http://example.com/v1", SENTENTIA_JUDGE_MODEL="j")
     assert judge.config() is None, "a key must never go over plain http to a remote host"
-    os.environ["JUDGEMENT_GATE_JUDGE_URL"] = f"http://127.0.0.1:{port}/v1"
+    os.environ["SENTENTIA_JUDGE_URL"] = f"http://127.0.0.1:{port}/v1"
     try:
         assert judge.agrees("stay", "Pick the active fund.") is False
         claude_code.decide({"prompt": GATED + TAKE, "session_id": "s9"})
@@ -137,8 +137,8 @@ def test_independent_judge_and_stop_hook():
         assert r["agrees"] is False and r["judged_by"] == "judge" and r["ai_answer"] == "Take the job."
         assert ledger.stats()["independently_judged"] == 1
     finally:
-        os.environ.pop("JUDGEMENT_GATE_JUDGE_URL")
-        os.environ.pop("JUDGEMENT_GATE_JUDGE_MODEL")
+        os.environ.pop("SENTENTIA_JUDGE_URL")
+        os.environ.pop("SENTENTIA_JUDGE_MODEL")
     assert claude_code.decide({"hook_event_name": "Stop", "session_id": "s9"}) is None
 
 
@@ -202,7 +202,7 @@ def test_team_summary_and_report():
     html = report.render_team(months, team.MIN_GROUP)
     assert "Article 14" in html and "Planted mistakes caught" in html
     bad = Path(tempfile.mkdtemp()) / "bad.json"
-    bad.write_text(json.dumps({"judgement_gate_summary": 1, "months": {"2026-11": {"decisions": -1}}}))
+    bad.write_text(json.dumps({"sententia_summary": 1, "months": {"2026-11": {"decisions": -1}}}))
     try:
         team.load([bad])
         raise AssertionError("should have rejected a bad summary")
@@ -218,7 +218,7 @@ def test_tampered_log_and_summary_are_harmless():
     assert "<script>x" not in html and "<b>t</b>" not in html and "<i>" not in html
     bad = Path(tempfile.mkdtemp()) / "bad.json"
     months = {"<scrip": dict.fromkeys(team.COUNTS, 0)}
-    bad.write_text(json.dumps({"judgement_gate_summary": 1, "months": months}))
+    bad.write_text(json.dumps({"sententia_summary": 1, "months": months}))
     try:
         team.load([bad])
         raise AssertionError("should have rejected a bad month")

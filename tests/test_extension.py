@@ -1,6 +1,6 @@
 """The browser extension must behave like the Python core: python3 -m tests.test_extension [--write]
 
---write regenerates extension/rules.js from judgement_gate/trigger.py. The JS checks need Node and are skipped
+--write regenerates extension/rules.js from sententia/trigger.py. The JS checks need Node and are skipped
 without it.
 """
 import json
@@ -12,8 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-LOG = os.environ["JUDGEMENT_GATE_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
-from judgement_gate import ledger, store, trigger  # noqa: E402
+LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+from sententia import ledger, store, trigger  # noqa: E402
 from tests.test_trigger import GATE, PASS, TAKES  # noqa: E402
 
 EXT = Path(__file__).resolve().parent.parent / "extension"
@@ -22,7 +22,7 @@ NODE_TIMEOUT_S = 30
 
 
 def setup_module():
-    os.environ["JUDGEMENT_GATE_LOG"] = LOG
+    os.environ["SENTENTIA_LOG"] = LOG
 
 
 def _spec(pattern: re.Pattern) -> dict:
@@ -44,7 +44,7 @@ def rules_js() -> str:
                    "firm_switch_pct": ledger.FIRM_SWITCH_PCT, "firm_brier": ledger.FIRM_BRIER,
                    "light_brier": ledger.LIGHT_BRIER, "light_gap_s": ledger.LIGHT_GAP_S},
     }
-    return ("// Generated from judgement_gate/trigger.py by: python3 -m tests.test_extension --write\n"
+    return ("// Generated from sententia/trigger.py by: python3 -m tests.test_extension --write\n"
             f"globalThis.JG_RULES = {json.dumps(rules, indent=2)};\n")
 
 

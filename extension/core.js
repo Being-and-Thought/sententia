@@ -1,5 +1,5 @@
-// Judgement Gate core for the browser: trigger checks, the event log and stats.
-// Mirrors judgement_gate/trigger.py and ledger.py, and writes the same JSONL event format, so an exported log
+// Sententia core for the browser: trigger checks, the event log and stats.
+// Mirrors sententia/trigger.py and ledger.py, and writes the same JSONL event format, so an exported log
 // works with the Python CLI. Loaded by the content script, the popup and the Node tests.
 "use strict";
 

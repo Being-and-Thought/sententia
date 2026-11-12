@@ -2,9 +2,9 @@
 that answered never marks its own work. Ideally it comes from a different provider to the one being judged.
 
 Set these to use any OpenAI-compatible endpoint (OpenAI, Gemini, OpenRouter, a local model):
-  JUDGEMENT_GATE_JUDGE_URL    base URL, e.g. https://generativelanguage.googleapis.com/v1beta/openai
-  JUDGEMENT_GATE_JUDGE_KEY    API key for that endpoint (optional for a local model)
-  JUDGEMENT_GATE_JUDGE_MODEL  model name
+  SENTENTIA_JUDGE_URL    base URL, e.g. https://generativelanguage.googleapis.com/v1beta/openai
+  SENTENTIA_JUDGE_KEY    API key for that endpoint (optional for a local model)
+  SENTENTIA_JUDGE_MODEL  model name
 """
 import json
 import os
@@ -22,15 +22,15 @@ LOCAL_PREFIXES = ("http://127.0.0.1", "http://localhost", "http://[::1]")
 
 def config() -> tuple[str, str, str] | None:
     """(url, key, model) if an independent judge is set up, else None."""
-    url = os.environ.get("JUDGEMENT_GATE_JUDGE_URL", "").strip().rstrip("/")
-    model = os.environ.get("JUDGEMENT_GATE_JUDGE_MODEL", "").strip()
+    url = os.environ.get("SENTENTIA_JUDGE_URL", "").strip().rstrip("/")
+    model = os.environ.get("SENTENTIA_JUDGE_MODEL", "").strip()
     if not url or not model:
         return None
     if not url.startswith("https://") and not url.startswith(LOCAL_PREFIXES):
         # The key would travel in clear text, so refuse rather than send it.
-        print("judgement-gate: JUDGEMENT_GATE_JUDGE_URL must use https (or be a local address)", file=sys.stderr)
+        print("sen: SENTENTIA_JUDGE_URL must use https (or be a local address)", file=sys.stderr)
         return None
-    return url, os.environ.get("JUDGEMENT_GATE_JUDGE_KEY", "").strip(), model
+    return url, os.environ.get("SENTENTIA_JUDGE_KEY", "").strip(), model
 
 
 def verdict(word: str | None) -> bool | None:
@@ -54,5 +54,5 @@ def agrees(take: str, answer: str) -> bool | None:
             out = json.loads(resp.read(MAX_RESPONSE_BYTES))
         return verdict(out["choices"][0]["message"]["content"])
     except (urllib.error.URLError, OSError, json.JSONDecodeError, KeyError, IndexError, TypeError, AttributeError) as e:
-        print(f"judgement-gate: the judge call failed: {e}", file=sys.stderr)
+        print(f"sen: the judge call failed: {e}", file=sys.stderr)
         return None

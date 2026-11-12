@@ -1,4 +1,4 @@
-// Judgement Gate content script: stops a judgement-call message from sending until you have written your own view.
+// Sententia content script: stops a judgement-call message from sending until you have written your own view.
 // Your view is stored in this browser only and is never put into the chat, so the AI cannot just agree with it.
 "use strict";
 
@@ -48,10 +48,10 @@
   }
 
   JG.isEnabled().then((on) => { state.enabled = on; });
-  loadRecord().catch((e) => console.error("Judgement Gate: could not read your record", e));
+  loadRecord().catch((e) => console.error("Sententia: could not read your record", e));
   root.chrome.storage.onChanged.addListener((changes) => {
     if (JG.ENABLED_KEY in changes) state.enabled = changes[JG.ENABLED_KEY].newValue !== false;
-    if (JG.EVENTS_KEY in changes) loadRecord().catch((e) => console.error("Judgement Gate: could not read your record", e));
+    if (JG.EVENTS_KEY in changes) loadRecord().catch((e) => console.error("Sententia: could not read your record", e));
   });
 
   const textOf = (el) => (el.tagName === "TEXTAREA" ? el.value : el.innerText || el.textContent || "");
@@ -140,7 +140,7 @@
   }
 
   function mount(card, className) {
-    const host = el("div", { "data-judgement-gate": "" });
+    const host = el("div", { "data-sententia": "" });
     const shadow = host.attachShadow({ mode: "open" });
     shadow.append(el("link", { rel: "stylesheet", href: root.chrome.runtime.getURL("panel.css") }),
       el("div", { class: className }, card));
@@ -194,7 +194,7 @@
 
   function dialog(title, ...children) {
     return el("div", { class: "jg-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "jg-title" },
-      el("p", { class: "jg-eyebrow", text: "Judgement Gate" }), el("h2", { id: "jg-title", text: title }), ...children);
+      el("p", { class: "jg-eyebrow", text: "Sententia" }), el("h2", { id: "jg-title", text: title }), ...children);
   }
 
   function gateCard(onSave, onLearn, onSkip) {
@@ -253,7 +253,7 @@
   }
 
   function skipAndSend(mounted) {
-    JG.append(JG.skipEvent()).catch((e) => console.error("Judgement Gate: could not save", e));
+    JG.append(JG.skipEvent()).catch((e) => console.error("Sententia: could not save", e));
     closeModal(mounted);
     send();
   }
@@ -278,7 +278,7 @@
         return;
       }
       const event = JG.commitEvent(prompt, take, confidence);
-      JG.append(event).catch((e) => console.error("Judgement Gate: could not save your view", e));
+      JG.append(event).catch((e) => console.error("Sententia: could not save your view", e));
       closeModal(mounted);
       openTracker(event.id, take);
       send();
@@ -311,7 +311,7 @@
   // A small card in the corner that stays while you read the answer.
   function cornerCard(eyebrow, text, ...children) {
     const closeButton = el("button", { type: "button", class: "jg-close", "aria-label": "Close", text: "×" });
-    const card = el("div", { class: "jg-card jg-tracker", role: "region", "aria-label": "Judgement Gate" },
+    const card = el("div", { class: "jg-card jg-tracker", role: "region", "aria-label": "Sententia" },
       closeButton, el("p", { class: "jg-eyebrow", text: eyebrow }), el("p", { class: "jg-take", text }), ...children);
     const mounted = mount(card, "jg-corner");
     closeButton.addEventListener("click", () => mounted.host.remove());
@@ -326,7 +326,7 @@
   function openTracker(id, take) {
     const body = el("div", { class: "jg-steps" });
     cornerCard("Your view, written before the answer", take, body);
-    const save = (event) => JG.append(event).catch((e) => console.error("Judgement Gate: could not save", e));
+    const save = (event) => JG.append(event).catch((e) => console.error("Sententia: could not save", e));
     const step = (question, choices) => {
       body.replaceChildren(el("p", { class: "jg-label", text: question }),
         el("div", { class: "jg-actions" }, ...choices.map(([label, fn]) => button(label, false, fn))));
