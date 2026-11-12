@@ -214,11 +214,18 @@ COMMANDS = (
         ("summary <file>", "your counts for a team report"),
         ("team <files>", "combine summaries from 5 or more people"),
     )),
-    ("In a prompt", (
-        ("take: ...", "your view, before the AI answers"),
-        ("attack: ...", "the objection you expect, before work goes out"),
-        ("!learn", "learn the basics before judging"),
-        ("!skip", "send without the gate"),
+    ("What the words mean", (
+        ("take", "your own answer and why, written before the AI's"),
+        ("attack", "the strongest objection a critic could raise"),
+        ("(70%)", "how sure you are"),
+        ("outcome", "who turned out right"),
+    )),
+    ("When Claude Code holds a question", (
+        ("take: ...", "reply with your take, and Claude answers"),
+        ("skip", "send the question without the gate"),
+        ("learn", "have the AI teach you the basics first"),
+        ("help", "what these words mean"),
+        ("off", "turn the gate off everywhere"),
     )),
 )
 

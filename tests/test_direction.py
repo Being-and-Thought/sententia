@@ -78,6 +78,21 @@ def test_reply_with_just_a_take():
     assert GATED not in json.dumps(claude_code.decide({"prompt": TAKE.strip(), "session_id": "h1"})), "used once"
 
 
+def test_one_word_replies_after_a_block():
+    fresh()
+    claude_code.decide({"prompt": GATED, "session_id": "w1"})
+    help_ = claude_code.decide({"prompt": "help", "session_id": "w1"})
+    assert help_["decision"] == "block" and "attack" in help_["reason"] and "take" in help_["reason"]
+    skipped = claude_code.decide({"prompt": "skip", "session_id": "w1"})["hookSpecificOutput"]["additionalContext"]
+    assert GATED in skipped and ledger.stats()["skipped"] == 1
+    assert claude_code.decide({"prompt": "help", "session_id": "w1"}) is None, "no held question, so help is normal"
+    claude_code.decide({"prompt": GATED, "session_id": "w1"})
+    claude_code.decide({"prompt": "off", "session_id": "w1"})
+    assert not store.enabled()
+    store.set_enabled(True)
+    assert "reply with one word: skip" in claude_code.decide({"prompt": GATED})["reason"]
+
+
 def test_partway_and_skips():
     fresh()
     _decision(final="partway")

@@ -16,6 +16,8 @@ MAX_TRANSCRIPT_LINES = 400  # only the end of the transcript is read to find the
 HOLD_S = 30 * 60  # a blocked question is remembered this long, so a reply of just "take: ..." answers it
 MAX_HELD = 20  # sessions with a held question, oldest dropped first
 MAX_HELD_CHARS = 4000
+REPLY_WORDS = ("skip", "learn", "help", "off")  # one-word replies to a block; "!" is left optional, since a prompt
+# starting with "!" runs as a shell command in Claude Code
 
 
 def decide(event: dict) -> dict | None:
@@ -29,6 +31,11 @@ def decide(event: dict) -> dict | None:
     if not isinstance(prompt, str) or not store.enabled():
         return None
     session = session if isinstance(session, str) else None
+    word = prompt.strip().strip("!").lower()
+    if word in REPLY_WORDS:
+        held = _held(session)
+        if held:
+            return _reply_word(word, held, session)
     held = _held(session) if _bare_reply(prompt) else None
     full = f"{held}\n{prompt}" if held else prompt
     result = _route(full, session)
@@ -55,12 +62,27 @@ def _route(prompt: str, session: str | None) -> dict | None:
     if status == "has_attack":
         return _context(prompts.review(text))
     if status == "needs_take":
-        return None if _steps_back(session) else _block(prompts.GATE_MESSAGE + prompts.reminder(ledger.overdue()))
+        return None if _steps_back(session) else _block(
+            prompts.GATE_MESSAGE + prompts.WAYS_OUT + prompts.reminder(ledger.overdue()), ways_out=False)
     if status == "weak_take":
         return _block(prompts.WEAK_TAKE)
     if status == "has_take":
         return _committed(prompt, text, session)
     return None
+
+
+def _reply_word(word: str, held: str, session: str | None) -> dict:
+    """skip, learn, help or off, sent on their own after a block."""
+    if word == "help":
+        return _block(prompts.HELP, ways_out=False)
+    _hold(session, None)
+    if word == "skip":
+        ledger.skip("claude-code")
+        return _context(prompts.held_question(held) + prompts.SKIPPED)
+    if word == "off":
+        store.set_enabled(False)
+        return _context(prompts.held_question(held) + prompts.TURNED_OFF)
+    return _context(prompts.held_question(held) + prompts.LEARN_FIRST)
 
 
 def _bare_reply(prompt: str) -> bool:
@@ -119,8 +141,8 @@ def _committed(prompt: str, take: str, session: str | None) -> dict:
     return _context(context)
 
 
-def _block(reason: str) -> dict:
-    return {"decision": "block", "reason": reason}
+def _block(reason: str, ways_out: bool = True) -> dict:
+    return {"decision": "block", "reason": reason + (prompts.WAYS_OUT if ways_out else "")}
 
 
 def _context(text: str) -> dict:

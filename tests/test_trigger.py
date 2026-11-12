@@ -29,6 +29,7 @@ PASS = [
     "what does the `--force` flag do in git push",
     "translate this paragraph into French please",
     "how do I keep the header fixed or sticky in CSS",
+    "okay and should be an easy way to pull up definitions. i dont know what attack or take mean",
 ]
 TAKES = {
     "Which fund?\ntake: the global tracker, because the fees are lowest": "has_take",
