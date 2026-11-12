@@ -4,7 +4,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from .. import ledger, prompts, trigger
 
-server = MCPServer("judgement-gate", instructions=prompts.MCP_INSTRUCTIONS)
+server = MCPServer("sententia", instructions=prompts.MCP_INSTRUCTIONS)
 
 
 @server.tool()

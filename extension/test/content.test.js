@@ -38,7 +38,7 @@ function page(text, chatPath = "/c/1", events = undefined) {
   for (const file of ["rules.js", "core.js", "content.js"]) w.eval(fs.readFileSync(path.join(EXT, file), "utf8"));
   const sent = [];
   w.document.querySelector("[data-testid=send-button]").addEventListener("click", () => sent.push("click"));
-  const shadow = () => w.document.querySelector("[data-judgement-gate]")?.shadowRoot ?? null;
+  const shadow = () => w.document.querySelector("[data-sententia]")?.shadowRoot ?? null;
   const button = (label) => [...shadow().querySelectorAll("button")].find((b) => b.textContent === label);
   const send = () => w.document.querySelector("[data-testid=send-button]").click();
   return { w, dom, stored, sent, shadow, button, send };

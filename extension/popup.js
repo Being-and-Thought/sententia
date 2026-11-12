@@ -70,7 +70,7 @@
   }
 
   function showError(e) {
-    console.error("Judgement Gate:", e);
+    console.error("Sententia:", e);
     doc.getElementById("open").prepend(el("li", { class: "jg-error", text: "Could not save that. Please try again." }));
   }
 
@@ -83,7 +83,7 @@
   async function exportLog(event) {
     event.preventDefault();
     const blob = new root.Blob([JG.toJsonl(await JG.loadEvents())], { type: "application/x-ndjson" });
-    const link = el("a", { href: root.URL.createObjectURL(blob), download: "judgement-gate-log.jsonl" });
+    const link = el("a", { href: root.URL.createObjectURL(blob), download: "sententia-log.jsonl" });
     link.click();
     root.URL.revokeObjectURL(link.href);
   }

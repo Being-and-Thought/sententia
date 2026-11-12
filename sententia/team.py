@@ -11,7 +11,7 @@ from pathlib import Path
 
 from . import ledger, store
 
-SUMMARY_KEY = "judgement_gate_summary"
+SUMMARY_KEY = "sententia_summary"
 SUMMARY_VERSION = 1
 MIN_GROUP = 5
 MONTH = re.compile(r"\d{4}-\d{2}")
@@ -68,7 +68,7 @@ def load(paths: list[Path]) -> list[dict]:
         except (OSError, json.JSONDecodeError) as e:
             raise ValueError(f"could not read {p}: {e}") from e
         if not _valid(s):
-            raise ValueError(f"{p} is not a Judgement Gate summary (make one with: judgement-gate summary)")
+            raise ValueError(f"{p} is not a Sententia summary (make one with: sen summary)")
         out.append(s)
     return out
 

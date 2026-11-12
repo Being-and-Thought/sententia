@@ -1,7 +1,7 @@
 """Claude Code adapter: hooks that enforce the gate (hard enforcement).
 
 UserPromptSubmit gates judgement calls and work about to go out, SessionStart reminds you of decisions waiting for
-an outcome, and Stop sends the answer to an independent judge if one is set up (see judgement_gate/judge.py).
+an outcome, and Stop sends the answer to an independent judge if one is set up (see sententia/judge.py).
 Limit: Claude Code shows the agent the whole prompt, so the agent still sees your take. Use the proxy to hide it.
 """
 import json
@@ -154,7 +154,7 @@ def session_start() -> dict | None:
     overdue = ledger.overdue()
     if not overdue or not store.enabled():
         return None
-    return {"systemMessage": "Judgement Gate: " + prompts.reminder(overdue).strip()}
+    return {"systemMessage": "Sententia: " + prompts.reminder(overdue).strip()}
 
 
 def judge_answer(event: dict) -> None:
@@ -202,7 +202,7 @@ def main() -> None:
         event = json.load(sys.stdin)
     except json.JSONDecodeError as e:
         # A non-zero exit other than 2 is a non-blocking error: Claude Code shows it and the prompt proceeds.
-        sys.exit(f"judgement-gate-hook: bad hook input: {e}")
+        sys.exit(f"sententia-hook: bad hook input: {e}")
     out = decide(event) if isinstance(event, dict) else None
     if out:
         print(json.dumps(out))

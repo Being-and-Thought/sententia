@@ -1,4 +1,4 @@
-// Generated from judgement_gate/trigger.py by: python3 -m tests.test_extension --write
+// Generated from sententia/trigger.py by: python3 -m tests.test_extension --write
 globalThis.JG_RULES = {
   "decision_cues": {
     "source": "\\b(should|shall) (i|we)\\b|\\bwould you (recommend|advise)\\b|\\b(recommend|advise|decide|decision)\\b|\\bworth (it|buying|doing|the)\\b|\\bpros and cons\\b|\\bbetter (to|off|option)\\b|\\bchoose\\b|\\bpick between\\b|\\b(buy|sell|rent|quit|leave|hire|fire|accept|move|switch|invest|keep|stay|take)\\b[^?]*\\bor\\b|\\bor\\b[^?]*\\b(buy|sell|rent|quit|leave|hire|fire|accept|move|switch|invest|keep|stay)(ing)?\\b|\\bwhich (one|option|offer|fund|job|candidate|is better)\\b",

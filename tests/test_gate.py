@@ -2,19 +2,19 @@
 import os
 import tempfile
 
-LOG = os.environ["JUDGEMENT_GATE_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
 import io  # noqa: E402
 import json  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from judgement_gate import check, cli, commit, ledger, record_ai, report, resolve, stats, store, strip_markers  # noqa: E402
-from judgement_gate.adapters import claude_code  # noqa: E402
-from judgement_gate import welcome  # noqa: E402
+from sententia import check, cli, commit, ledger, record_ai, report, resolve, stats, store, strip_markers  # noqa: E402
+from sententia.adapters import claude_code  # noqa: E402
+from sententia import welcome  # noqa: E402
 
 
 def setup_module():  # pytest imports every test file first; give each its own log
-    os.environ["JUDGEMENT_GATE_LOG"] = LOG
+    os.environ["SENTENTIA_LOG"] = LOG
 
 
 def test_gate():
@@ -77,7 +77,7 @@ def test_hook_and_reminders():
 
 
 def test_confidence_final_and_calibration():
-    from judgement_gate.trigger import split_confidence
+    from sententia.trigger import split_confidence
     assert split_confidence("the tracker because fees are low (70%)") == ("the tracker because fees are low", 70)
     assert split_confidence("fees are 0.2% lower on the tracker") == ("fees are 0.2% lower on the tracker", None)
     assert split_confidence("go (150%)") == ("go (150%)", None)
@@ -135,6 +135,11 @@ def test_help_and_uninstall():
     path.write_text(json.dumps(s))
     assert cli.uninstall_hook(path) is True and cli.uninstall_hook(path) is False
     assert json.loads(path.read_text())["hooks"] == {"Stop": [{"hooks": [mine]}]}
+    old = {"hooks": [{"type": "command", "command": "judgement-gate-hook"}]}
+    path.write_text(json.dumps({"hooks": {"Stop": [old], "UserPromptSubmit": [old]}}))
+    assert cli.install_hook(path) is True, "hooks from before the rename are replaced"
+    commands = [h["command"] for gs in json.loads(path.read_text())["hooks"].values() for g in gs for h in g["hooks"]]
+    assert commands == [cli.HOOK_COMMAND] * 3
     try:
         cli.main(["nonsense"])
         raise AssertionError("should have exited")
@@ -143,13 +148,13 @@ def test_help_and_uninstall():
 
 
 def test_home_records_outcomes_with_one_key():
-    from judgement_gate import home
-    before = os.environ["JUDGEMENT_GATE_LOG"]
-    os.environ["JUDGEMENT_GATE_LOG"] = str(Path(tempfile.mkdtemp()) / "log.jsonl")
+    from sententia import home
+    before = os.environ["SENTENTIA_LOG"]
+    os.environ["SENTENTIA_LOG"] = str(Path(tempfile.mkdtemp()) / "log.jsonl")
     try:
         _home_flow(home)
     finally:
-        os.environ["JUDGEMENT_GATE_LOG"] = before
+        os.environ["SENTENTIA_LOG"] = before
 
 
 def _home_flow(home):
@@ -162,6 +167,18 @@ def _home_flow(home):
     assert store.records()[first]["winner"] == "me" and "winner" not in store.records()[second]
     assert "Recorded 1 outcome" in out.getvalue() and "Should I take the offer" in out.getvalue()
     assert len(home.waiting()) == 2
+
+
+def test_old_log_folder_moves_once():
+    base = Path(tempfile.mkdtemp())
+    before = (store.HOME_DIR, store.OLD_HOME_DIR, os.environ.pop("SENTENTIA_LOG"))
+    store.HOME_DIR, store.OLD_HOME_DIR = base / ".sententia", base / ".judgement-gate"
+    try:
+        store.OLD_HOME_DIR.mkdir()
+        (store.OLD_HOME_DIR / "log.jsonl").write_text("kept\n")
+        assert store.path().read_text() == "kept\n" and not store.OLD_HOME_DIR.exists()
+    finally:
+        store.HOME_DIR, store.OLD_HOME_DIR, os.environ["SENTENTIA_LOG"] = before
 
 
 def test_corrupt_line_skipped():
@@ -206,5 +223,6 @@ if __name__ == "__main__":
     test_install_hook()
     test_interactive_install()
     test_help_and_uninstall()
+    test_old_log_folder_moves_once()
     test_home_records_outcomes_with_one_key()
     print("ok")

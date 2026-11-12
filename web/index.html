@@ -1,6 +1,6 @@
 <p class="eyebrow">Open source · Apache 2.0</p>
 <h1>Write down your own view before the AI answers</h1>
-<p class="sub">Judgement Gate holds back a decision question until you have said what you think and why. It then keeps a record of whether the AI agreed, whether you kept your view, and which of you turned out to be right, so you can see over time whether you are judging the AI's advice or simply approving it.</p>
+<p class="sub">Sententia holds back a decision question until you have said what you think and why. It then keeps a record of whether the AI agreed, whether you kept your view, and which of you turned out to be right, so you can see over time whether you are judging the AI's advice or simply approving it.</p>
 
 <section class="hero">
   <p>Ask a judgement call and the gate asks for your take first, on a line of its own.</p>
@@ -31,10 +31,10 @@ take: stay, because the startup only has six months of runway (70%)</code></pre>
     <li>Install the commands from the source folder.
       <pre><code>pip install -e ~/Code-Projects/judgement-gate</code></pre></li>
     <li>Add the Claude Code hooks. Your previous settings are kept as a backup.
-      <pre><code>judgement-gate install</code></pre></li>
+      <pre><code>sen install</code></pre></li>
     <li>For the browser, open <code>chrome://extensions</code>, turn on Developer mode, choose "Load unpacked" and pick the <code>extension</code> folder.</li>
     <li>Try a practice drill, where you answer first and then spot the AI answers with a planted mistake.
-      <pre><code>judgement-gate drill drills/statistics.json</code></pre></li>
+      <pre><code>sen drill drills/statistics.json</code></pre></li>
   </ol>
   <p class="note">The <a href="guide.html">guide</a> covers the proxy, the MCP server, the independent judge and the team view.</p>
 </section>

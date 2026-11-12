@@ -299,7 +299,7 @@ wheels = [
 ]
 
 [[package]]
-name = "judgement-gate"
+name = "sententia-ai"
 version = "0.1.0"
 source = { editable = "." }
 

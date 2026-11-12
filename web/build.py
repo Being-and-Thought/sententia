@@ -1,4 +1,4 @@
-"""Build the Judgement Gate site into web/_site: python3 -m web.build
+"""Build the Sententia site into web/_site: python3 -m web.build
 
 The home page is web/index.html. The writing pages are made from the repo's own Markdown, so each piece is
 written once and the site never drifts from it.
@@ -8,7 +8,7 @@ import shutil
 from html import escape
 from pathlib import Path
 
-from judgement_gate.report import CSS, FONTS
+from sententia.report import CSS, FONTS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "_site"
@@ -131,9 +131,9 @@ def page(title: str, body: str, description: str) -> str:
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description)}">
 <link rel="stylesheet" href="{FONTS}"><style>{CSS}{SITE_CSS}</style></head>
-<body><nav><a class="home" href="index.html">Judgement Gate</a>{nav}<a href="{REPO}">Source</a></nav>
+<body><nav><a class="home" href="index.html">Sententia</a>{nav}<a href="{REPO}">Source</a></nav>
 <main>{body}</main>
-<footer>Judgement Gate is open source under the Apache License 2.0.</footer></body></html>
+<footer>Sententia is open source under the Apache License 2.0.</footer></body></html>
 """
 
 
@@ -142,11 +142,11 @@ def build() -> Path:
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     home = (ROOT / "web" / "index.html").read_text()
-    (OUT / "index.html").write_text(page("Judgement Gate", home, "Write down your own view before an AI answers."))
+    (OUT / "index.html").write_text(page("Sententia", home, "Write down your own view before an AI answers."))
     for src, (name, label) in PAGES.items():
         text = (ROOT / src).read_text()
         title = text.splitlines()[0].lstrip("# ").strip()
-        (OUT / name).write_text(page(f"{label} · Judgement Gate", f'<article class="prose">{markdown(text)}</article>',
+        (OUT / name).write_text(page(f"{label} · Sententia", f'<article class="prose">{markdown(text)}</article>',
                                      title))
     return OUT
 

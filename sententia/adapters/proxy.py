@@ -5,7 +5,7 @@ Speaks both OpenAI (/v1/chat/completions) and Anthropic (/v1/messages). On each 
 - strips your take before forwarding, so the model can't just agree with you,
 - asks a judge model whether the answer agreed with your take, logs it, and shows both under the answer,
 - before work goes out, asks what a critic would attack, then has the model read it as a critic would.
-The judge is the independent one in judgement_gate/judge.py if that is set up, otherwise JUDGEMENT_GATE_JUDGE_MODEL
+The judge is the independent one in sententia/judge.py if that is set up, otherwise SENTENTIA_JUDGE_MODEL
 (or the same model) on the same upstream.
 Everything else (/v1/models, embeddings, token counting...) passes straight through.
 """
@@ -85,7 +85,7 @@ def gate(body: dict) -> tuple:
     if status != "has_take":
         return "pass", body
     did = ledger.commit(last, take, source="proxy", confidence=confidence)
-    other = trigger.wants_other(last) or os.environ.get("JUDGEMENT_GATE_OTHER_SIDE") == "1"
+    other = trigger.wants_other(last) or os.environ.get("SENTENTIA_OTHER_SIDE") == "1"
     return "forward", body, did, take, other
 
 
@@ -199,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _error(self, status: int, message: str) -> None:
-        self._send(status, json.dumps({"error": {"message": f"Judgement Gate: {message}"}}).encode())
+        self._send(status, json.dumps({"error": {"message": f"Sententia: {message}"}}).encode())
 
     def _relay(self, resp) -> None:
         """Stream the upstream response back unchanged (works for SSE too); ends when upstream closes."""
@@ -310,12 +310,12 @@ def serve(upstream: str, port: int, judge_model: str | None = None) -> Threading
 
 
 def main() -> None:
-    upstream = os.environ.get("JUDGEMENT_GATE_UPSTREAM", "https://api.openai.com")
-    port_s = os.environ.get("JUDGEMENT_GATE_PORT", "8787")
+    upstream = os.environ.get("SENTENTIA_UPSTREAM", "https://api.openai.com")
+    port_s = os.environ.get("SENTENTIA_PORT", "8787")
     if not port_s.isdigit() or not 0 < int(port_s) < 65536:
-        raise SystemExit(f"JUDGEMENT_GATE_PORT must be a port number, got {port_s!r}")
-    judge = os.environ.get("JUDGEMENT_GATE_JUDGE_MODEL") or None
-    print(f"Judgement Gate proxy: http://127.0.0.1:{port_s} -> {upstream}" + (f" (judge: {judge})" if judge else ""))
+        raise SystemExit(f"SENTENTIA_PORT must be a port number, got {port_s!r}")
+    judge = os.environ.get("SENTENTIA_JUDGE_MODEL") or None
+    print(f"Sententia proxy: http://127.0.0.1:{port_s} -> {upstream}" + (f" (judge: {judge})" if judge else ""))
     serve(upstream, int(port_s), judge).serve_forever()
 
 

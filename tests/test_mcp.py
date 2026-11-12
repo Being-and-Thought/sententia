@@ -5,15 +5,15 @@ import tempfile
 
 import pytest
 
-LOG = os.environ["JUDGEMENT_GATE_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
 pytest.importorskip("mcp")
 from mcp.server.mcpserver.exceptions import ToolError  # noqa: E402
 
-from judgement_gate.adapters.mcp import server  # noqa: E402
+from sententia.adapters.mcp import server  # noqa: E402
 
 
 def setup_module():
-    os.environ["JUDGEMENT_GATE_LOG"] = LOG
+    os.environ["SENTENTIA_LOG"] = LOG
 
 
 async def _run():

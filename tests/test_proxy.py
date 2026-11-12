@@ -7,9 +7,9 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-LOG = os.environ["JUDGEMENT_GATE_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
-from judgement_gate import ledger  # noqa: E402
-from judgement_gate.adapters import proxy  # noqa: E402
+LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
+from sententia import ledger  # noqa: E402
+from sententia.adapters import proxy  # noqa: E402
 
 seen = []  # (path, body) of every request the fake model received
 GATED = "which fund should I choose for my ISA given my risk appetite"
@@ -36,7 +36,7 @@ class FakeModel(BaseHTTPRequestHandler):
 
 
 def setup_module():  # pytest imports every test file first; give each its own log
-    os.environ["JUDGEMENT_GATE_LOG"] = LOG
+    os.environ["SENTENTIA_LOG"] = LOG
 
 
 def _start(server):
@@ -136,7 +136,7 @@ def test_anthropic_format():
     reply = _ask_claude(port, GATED + TAKE)
     assert reply.startswith("Pick the active fund.") and "disagrees with you" in reply
     answer_body, judge_body = seen[0][1], seen[1][1]
-    assert answer_body["system"].startswith("Judgement Gate") and answer_body["system"].endswith("Be brief.")
+    assert answer_body["system"].startswith("Sententia") and answer_body["system"].endswith("Be brief.")
     assert "global tracker" not in json.dumps(answer_body)
     assert judge_body["model"] == "judge-m" and judge_body["max_tokens"] > 0  # separate judge model
 

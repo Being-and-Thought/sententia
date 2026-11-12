@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Judgement Gate",
-  "version": "0.4.0",
+  "name": "Sententia",
+  "version": "0.5.0",
   "description": "Asks for your own view before ChatGPT or Claude answers a judgement call, then tracks who turned out right.",
   "permissions": ["storage"],
-  "action": { "default_title": "Judgement Gate", "default_popup": "popup.html" },
+  "action": { "default_title": "Sententia", "default_popup": "popup.html" },
   "content_scripts": [
     {
       "matches": ["https://chatgpt.com/*", "https://claude.ai/*"],

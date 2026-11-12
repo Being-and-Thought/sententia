@@ -1,4 +1,4 @@
-"""The judgement-gate command. Run judgement-gate help to see every command."""
+"""The sen command. Run sen help to see every command."""
 import json
 import os
 import shutil
@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> None:
     except (KeyError, ValueError) as e:
         sys.exit(welcome.done(str(e.args[0] if e.args else e), color=_color(), mark="✗"))
     except (KeyboardInterrupt, EOFError):
-        print(f"{welcome.SHOW_CURSOR}\n\n  Stopped. To remove it at any time: judgement-gate uninstall\n")
+        print(f"{welcome.SHOW_CURSOR}\n\n  Stopped. To remove it at any time: sen uninstall\n")
         sys.exit(130)
 
 
@@ -32,10 +32,10 @@ def _run(cmd: str, args: list[str]) -> None:
         path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
         removed = uninstall_hook(path)
         if not removed:
-            return print(welcome.done("Nothing to remove", f"Judgement Gate isn't in {welcome.home(path)}.", _color(), "·"))
+            return print(welcome.done("Nothing to remove", f"Sententia isn't in {welcome.home(path)}.", _color(), "·"))
         return print(welcome.done("Removed from Claude Code",
                                   f"Your previous settings are kept at {welcome.home(path.with_suffix('.json.bak'))}.\n"
-                                  "To turn it back on: judgement-gate install", _color()))
+                                  "To turn it back on: sen install", _color()))
     if cmd == "stats":
         return print(json.dumps(ledger.stats(), indent=2)) if "--json" in args else print_stats(ledger.stats())
     if cmd == "list":
@@ -46,8 +46,8 @@ def _run(cmd: str, args: list[str]) -> None:
         return webbrowser.open(path.as_uri())
     if cmd in ("on", "off"):
         store.set_enabled(cmd == "on")
-        note = "It applies to every tool." if cmd == "on" else "To turn it back on: judgement-gate on"
-        return print(welcome.done(f"Judgement Gate is {cmd}", note, _color()))
+        note = "It applies to every tool." if cmd == "on" else "To turn it back on: sen on"
+        return print(welcome.done(f"Sententia is {cmd}", note, _color()))
     if cmd in ("install", "init"):
         project = Path.cwd() / ".claude" / "settings.json"
         if not args and _color() and sys.stdin.isatty() and os.name == "posix":
@@ -117,8 +117,8 @@ def print_stats(s: dict) -> None:
     d = s["drills"]
     if d["cases"]:
         rows.append(("Planted mistakes caught", pct(d["caught_pct"]), "in drills"))
-    title = welcome.BOLD + "Judgement Gate" + welcome.RESET if _color() else "Judgement Gate"
-    print(f"\n  {title}" + ("" if store.enabled() else "  (off, turn on with: judgement-gate on)") + "\n")
+    title = welcome.BOLD + "Sententia" + welcome.RESET if _color() else "Sententia"
+    print(f"\n  {title}" + ("" if store.enabled() else "  (off, turn on with: sen on)") + "\n")
     for label, value, note in rows:
         print(f"  {label:<24}{value!s:<6}{note}".rstrip())
     bands = [b for b in s["calibration"] if b["n"]]
@@ -128,14 +128,15 @@ def print_stats(s: dict) -> None:
             print(f"  {b['band']:<24}{pct(b['right_pct']):<6}{b['n']} decision{'s' * (b['n'] != 1)}{'' if b['enough'] else ', too few yet'}")
     if s["unresolved"]:
         print(f"\n  Waiting for an outcome: {' '.join(s['unresolved'][:10])}"
-              "\n  judgement-gate resolve <id> me|ai|both|neither")
+              "\n  sen resolve <id> me|ai|both|neither")
 
 
 FINAL_SAID = {"kept": "You kept your view.", "partway": "You moved partway towards the AI.",
               "switched": "You switched to the AI's view."}
 WINNER_SAID = {"me": "You were right.", "ai": "The AI was right.", "both": "You were both right.",
                "neither": "Neither of you was right."}
-HOOK_COMMAND = "judgement-gate-hook"
+HOOK_COMMAND = "sententia-hook"
+OLD_HOOK_COMMANDS = ("judgement-gate-hook",)  # replaced by install, removed by uninstall
 
 
 def _color() -> bool:
@@ -151,55 +152,65 @@ HOOK_EVENTS = ("UserPromptSubmit", "SessionStart", "Stop")
 
 
 def install_hook(path: Path) -> bool:
-    """Add the hook for each of HOOK_EVENTS to a Claude Code settings file, keeping everything else.
-    Returns False if nothing needed adding. Backs the old file up to settings.json.bak first."""
+    """Add the hook for each of HOOK_EVENTS to a Claude Code settings file, keeping everything else, and replace
+    hooks left from before the rename. Returns False if nothing changed. Backs the old file up first."""
     settings = json.loads(path.read_text()) if path.exists() else {}
     hooks = settings.setdefault("hooks", {}) if isinstance(settings, dict) else None
     if not isinstance(hooks, dict):
         raise SystemExit(f"{path}: unexpected shape for hooks, add the hook by hand (see README)")
+    replaced = _drop(hooks, path, OLD_HOOK_COMMANDS)
     missing = [e for e in HOOK_EVENTS if not _has_hook(hooks.get(e, []), path, e)]
     for event in missing:
         hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
-    if not missing:
+    if not missing and not replaced:
         return False
-    if path.exists():
-        shutil.copy2(path, path.with_suffix(".json.bak"))
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(settings, indent=2) + "\n")
+    _save(path, settings)
     return True
 
 
 def uninstall_hook(path: Path) -> bool:
-    """Remove this tool's hooks from a Claude Code settings file, keeping everything else.
-    Returns False if there was nothing to remove. Backs the old file up to settings.json.bak first."""
+    """Remove this tool's hooks, old names included, from a Claude Code settings file, keeping everything else.
+    Returns False if there was nothing to remove. Backs the old file up first."""
     if not path.exists():
         return False
     settings = json.loads(path.read_text())
     hooks = settings.get("hooks") if isinstance(settings, dict) else None
-    if not isinstance(hooks, dict):
+    if not isinstance(hooks, dict) or not _drop(hooks, path, (HOOK_COMMAND, *OLD_HOOK_COMMANDS)):
         return False
+    _save(path, settings)
+    return True
+
+
+def _drop(hooks: dict, path: Path, commands: tuple[str, ...]) -> bool:
+    """Remove hook entries running any of commands, leaving the user's own hooks in the same groups. True if any."""
     changed = False
     for event in HOOK_EVENTS:
         groups = hooks.get(event)
-        if not isinstance(groups, list) or not _has_hook(groups, path, event):
+        if groups is None:
             continue
+        if not isinstance(groups, list):
+            raise SystemExit(f"{path}: unexpected shape for hooks.{event}, edit it by hand (see README)")
         kept = []
-        for g in groups:  # drop only this tool's entries, so hooks the user added in the same group survive
+        for g in groups:
             if isinstance(g, dict) and isinstance(g.get("hooks"), list):
-                g["hooks"] = [h for h in g["hooks"] if not (isinstance(h, dict) and h.get("command") == HOOK_COMMAND)]
-                if not g["hooks"]:
+                left = [h for h in g["hooks"] if not (isinstance(h, dict) and h.get("command") in commands)]
+                changed |= len(left) != len(g["hooks"])
+                if not left:
                     continue
+                g["hooks"] = left
             kept.append(g)
         if kept:
             hooks[event] = kept
         else:
             del hooks[event]
-        changed = True
-    if not changed:
-        return False
-    shutil.copy2(path, path.with_suffix(".json.bak"))
+    return changed
+
+
+def _save(path: Path, settings: dict) -> None:
+    if path.exists():
+        shutil.copy2(path, path.with_suffix(".json.bak"))
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(settings, indent=2) + "\n")
-    return True
 
 
 def _has_hook(groups, path: Path, event: str) -> bool:
@@ -207,6 +218,7 @@ def _has_hook(groups, path: Path, event: str) -> bool:
         raise SystemExit(f"{path}: unexpected shape for hooks.{event}, add the hook by hand (see README)")
     entries = [h for g in groups if isinstance(g, dict) for h in g.get("hooks", [])]
     return HOOK_COMMAND in [h.get("command") for h in entries if isinstance(h, dict)]
+
 
 if __name__ == "__main__":
     main()

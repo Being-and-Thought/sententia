@@ -1,12 +1,12 @@
-# Where Judgement Gate is going
+# Where Sententia is going
 
-Judgement Gate started as a personal tool for people who use AI every day and want to keep thinking for themselves. That version is useful, but it reaches the people who need it least. The people who already care about forming their own view are the ones who install a hook or a proxy, and they are also the ones Buçinca and colleagues found benefit most from friction. The people in the Behavioural Insights Team and Bayreuth studies, who moved their savings into an unsuitable fund because an AI suggested it, will never install a developer tool. This document sets out the larger product the evidence points to, how the design changes to get there, and what has to be true before each step is worth building.
+Sententia started as a personal tool for people who use AI every day and want to keep thinking for themselves. That version is useful, but it reaches the people who need it least. The people who already care about forming their own view are the ones who install a hook or a proxy, and they are also the ones Buçinca and colleagues found benefit most from friction. The people in the Behavioural Insights Team and Bayreuth studies, who moved their savings into an unsuitable fund because an AI suggested it, will never install a developer tool. This document sets out the larger product the evidence points to, how the design changes to get there, and what has to be true before each step is worth building.
 
 ## The larger problem
 
 The research describes a structural problem rather than a personal one. People are judged on speed and output, so delegating to the AI is the rational choice. AI-assisted wrong answers are more polished, so reviewers miss them. Experts copy an agent's lean without noticing, and better models make this harder to see because their mistakes become rarer. An organisation that puts a person in front of an AI's recommendation and calls it human oversight usually has no way of knowing whether that person is judging the recommendation or approving it.
 
-Judgement Gate already records the things that would tell them. It knows how often a person agreed with the AI before seeing its answer, how often they switched when they disagreed, whether their stated confidence meant anything, and, once outcomes are known, who turned out right in which areas. Gathered across a team, those records become a measure of whether oversight is real. That measure is the larger product.
+Sententia already records the things that would tell them. It knows how often a person agreed with the AI before seeing its answer, how often they switched when they disagreed, whether their stated confidence meant anything, and, once outcomes are known, who turned out right in which areas. Gathered across a team, those records become a measure of whether oversight is real. That measure is the larger product.
 
 ## Why organisations will need it
 
@@ -50,8 +50,8 @@ Education is the third, where the evidence from Bastani and colleagues and from 
 
 Each of the changes above now exists in a first form that individuals and a trial can use, without any hosted service.
 
-- **Error drills.** `judgement-gate drill` runs a file of practice cases with planted mistakes. Each person answers first, judges the AI's answer, and sees the explanation afterwards. An example set on reporting statistics is in `drills/`.
-- **The team view.** `judgement-gate summary` exports monthly counts with no text or ids, and `judgement-gate team` combines them into a report in the same design as the personal one. It refuses groups of fewer than five people and explains how the figures relate to Article 14.
+- **Error drills.** `sen drill` runs a file of practice cases with planted mistakes. Each person answers first, judges the AI's answer, and sees the explanation afterwards. An example set on reporting statistics is in `drills/`.
+- **The team view.** `sen summary` exports monthly counts with no text or ids, and `sen team` combines them into a report in the same design as the personal one. It refuses groups of fewer than five people and explains how the figures relate to Article 14.
 - **Hidden takes.** These are already the default in the proxy and the extension. The README now says plainly that the Claude Code hook is the weaker setup.
 - **The adaptive gate.** The gate asks for confidence with every take when a person's record shows they often switch or are poorly calibrated. It steps back to once a day for a long, well-calibrated record. It works the same way in every adapter and in the extension.
 - **"Moved partway".** This is a third choice everywhere a final choice is recorded.

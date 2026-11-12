@@ -1,5 +1,5 @@
 """Labelled prompts for the trigger heuristic: python3 -m tests.test_trigger"""
-from judgement_gate.trigger import check
+from sententia.trigger import check
 
 GATE = [
     "Is it worth buying a house in Leeds right now with rates where they are?",

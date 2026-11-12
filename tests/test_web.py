@@ -16,7 +16,7 @@ def test_site_builds_with_every_page():
     out = build.build()
     for name, _ in build.PAGES.values():
         assert '.md"' not in (out / name).read_text(), f"{name} links to a Markdown file"
-    assert "judgement-gate install" in (out / "index.html").read_text()
+    assert "sen install" in (out / "index.html").read_text()
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""The home screen, shown by `judgement-gate` on its own: what is waiting, and one key to record each outcome."""
+"""The home screen, shown by `sen` on its own: what is waiting, and one key to record each outcome."""
 import sys
 import textwrap
 from datetime import datetime
@@ -24,17 +24,17 @@ def summary(n: int) -> str:
     if not n:
         total = len(store.records())
         return welcome.done("Nothing waiting", f"{total} decision{'s' * (total != 1)} so far. "
-                            "See your record with judgement-gate stats, or every command with judgement-gate help.",
+                            "See your record with sen stats, or every command with sen help.",
                             sys.stdout.isatty(), "·")
     return welcome.done(f"{n} decision{'s' * (n != 1)} waiting to hear who was right",
-                        "Run judgement-gate in a terminal to go through them, or judgement-gate help.",
+                        "Run sen in a terminal to go through them, or sen help.",
                         sys.stdout.isatty())
 
 
 def run(out=sys.stdout, read_key=welcome.read_key) -> None:
     """Go through waiting decisions one at a time, one key each."""
     rs = waiting()
-    out.write(f"\n  {BOLD}Judgement Gate{RESET}\n")
+    out.write(f"\n  {BOLD}Sententia{RESET}\n")
     if not rs:
         out.write(summary(0) + "\n\n")
         return
@@ -57,7 +57,7 @@ def run(out=sys.stdout, read_key=welcome.read_key) -> None:
             ledger.resolve(r["id"], outcome)
             recorded += 1
             out.write(f"  {TEAL}✓{RESET} {SAID[outcome]}\n")
-    note = "See how that changes your record with judgement-gate stats."
+    note = "See how that changes your record with sen stats."
     out.write(welcome.done(f"Recorded {recorded} outcome{'s' * (recorded != 1)}", note, True) + "\n\n")
 
 
