@@ -10,14 +10,11 @@ from pathlib import Path
 
 
 HOME_DIR = Path.home() / ".sententia"
-OLD_HOME_DIR = Path.home() / ".judgement-gate"  # where logs lived before the rename
 
 
 def path() -> Path:
     if "SENTENTIA_LOG" in os.environ:
         return Path(os.environ["SENTENTIA_LOG"])
-    if OLD_HOME_DIR.is_dir() and not HOME_DIR.exists():
-        OLD_HOME_DIR.rename(HOME_DIR)  # carry an existing record over to the new name, once
     return HOME_DIR / "log.jsonl"
 
 

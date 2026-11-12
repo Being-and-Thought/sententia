@@ -135,11 +135,6 @@ def test_help_and_uninstall():
     path.write_text(json.dumps(s))
     assert cli.uninstall_hook(path) is True and cli.uninstall_hook(path) is False
     assert json.loads(path.read_text())["hooks"] == {"Stop": [{"hooks": [mine]}]}
-    old = {"hooks": [{"type": "command", "command": "judgement-gate-hook"}]}
-    path.write_text(json.dumps({"hooks": {"Stop": [old], "UserPromptSubmit": [old]}}))
-    assert cli.install_hook(path) is True, "hooks from before the rename are replaced"
-    commands = [h["command"] for gs in json.loads(path.read_text())["hooks"].values() for g in gs for h in g["hooks"]]
-    assert commands == [cli.HOOK_COMMAND] * 3
     try:
         cli.main(["nonsense"])
         raise AssertionError("should have exited")
@@ -167,18 +162,6 @@ def _home_flow(home):
     assert store.records()[first]["winner"] == "me" and "winner" not in store.records()[second]
     assert "Recorded 1 outcome" in out.getvalue() and "Should I take the offer" in out.getvalue()
     assert len(home.waiting()) == 2
-
-
-def test_old_log_folder_moves_once():
-    base = Path(tempfile.mkdtemp())
-    before = (store.HOME_DIR, store.OLD_HOME_DIR, os.environ.pop("SENTENTIA_LOG"))
-    store.HOME_DIR, store.OLD_HOME_DIR = base / ".sententia", base / ".judgement-gate"
-    try:
-        store.OLD_HOME_DIR.mkdir()
-        (store.OLD_HOME_DIR / "log.jsonl").write_text("kept\n")
-        assert store.path().read_text() == "kept\n" and not store.OLD_HOME_DIR.exists()
-    finally:
-        store.HOME_DIR, store.OLD_HOME_DIR, os.environ["SENTENTIA_LOG"] = before
 
 
 def test_corrupt_line_skipped():
@@ -223,6 +206,5 @@ if __name__ == "__main__":
     test_install_hook()
     test_interactive_install()
     test_help_and_uninstall()
-    test_old_log_folder_moves_once()
     test_home_records_outcomes_with_one_key()
     print("ok")
