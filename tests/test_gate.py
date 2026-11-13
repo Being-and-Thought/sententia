@@ -55,7 +55,7 @@ def test_report():
     assert "<script>x" not in html and "&lt;script&gt;" in html and "<polyline" in html
 
 
-def test_hook_and_reminders():
+def test_hook_never_asks_for_outcomes():
     gated = "should I accept the job offer from the startup or stay where I am"
     assert claude_code.decide({"prompt": gated, "session_id": "s1"})["decision"] == "block"
     assert "isn't a take" in claude_code.decide({"prompt": gated + "\ntake: not sure", "session_id": "s1"})["reason"]
@@ -68,12 +68,8 @@ def test_hook_and_reminders():
     assert claude_code.decide({"prompt": 42}) is None
 
     store.append({"event": "commit", "id": "old1", "ts": time.time() - 30 * 86400, "task": "t", "take": "x"})
-    assert "old1" in ledger.overdue()
-    assert "old1" in claude_code.decide({"prompt": gated, "session_id": "s3"})["reason"]
-    assert "old1" in claude_code.decide({"hook_event_name": "SessionStart"})["systemMessage"]
-    resolve("old1", "ai")
-    assert "old1" not in ledger.overdue()
-    assert "old1" not in (claude_code.decide({"hook_event_name": "SessionStart"}) or {}).get("systemMessage", "")
+    assert "old1" not in claude_code.decide({"prompt": gated, "session_id": "s3"})["reason"], "no outcome reminders"
+    assert claude_code.decide({"hook_event_name": "SessionStart"}) is None
 
 
 def test_confidence_final_and_calibration():
@@ -156,11 +152,12 @@ def _home_flow(home):
     first = commit("should I take the offer or stay", "stay, because the runway is short")
     second = commit("should I sell the car or keep it", "keep it, because it is paid off")
     commit("which flat should we rent", "the cheaper one, because of the commute")
-    keys = iter([home.welcome.ENTER, "x", "m", "s", home.welcome.QUIT])  # a wrong key, then me, then later, then quit
+    keys = iter(["o", "x", "m", "s", home.welcome.QUIT])  # outcomes, a wrong key, me, later, then quit
     out = io.StringIO()
     home.run(out, read_key=lambda: next(keys))
     assert store.records()[first]["winner"] == "me" and "winner" not in store.records()[second]
     assert "Recorded 1 outcome" in out.getvalue() and "Should I take the offer" in out.getvalue()
+    assert out.getvalue().index("your own view first 3 times") < out.getvalue().index("Should I take the offer")
     assert len(home.waiting()) == 2
 
 
@@ -172,11 +169,12 @@ def test_corrupt_line_skipped():
 
 def test_install_hook():
     path = Path(tempfile.mkdtemp()) / "settings.json"
-    path.write_text(json.dumps({"model": "opus", "hooks": {"Stop": [{"hooks": []}]}}))
+    old = [{"hooks": [{"type": "command", "command": cli.HOOK_COMMAND}]}]  # from when it also ran on SessionStart
+    path.write_text(json.dumps({"model": "opus", "hooks": {"Stop": [{"hooks": []}], "SessionStart": old}}))
     assert cli.install_hook(path) is True and cli.install_hook(path) is False
     s = json.loads(path.read_text())
     assert s["model"] == "opus" and "Stop" in s["hooks"] and len(s["hooks"]["UserPromptSubmit"]) == 1
-    assert len(s["hooks"]["SessionStart"]) == 1 and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
+    assert "SessionStart" not in s["hooks"] and s["hooks"]["Stop"][-1]["hooks"][0]["command"] == cli.HOOK_COMMAND
     assert path.with_suffix(".json.bak").exists()
     assert "Turned on" in welcome.message(path, True)
 
@@ -198,7 +196,7 @@ def test_interactive_install():
 if __name__ == "__main__":
     test_gate()
     test_report()
-    test_hook_and_reminders()
+    test_hook_never_asks_for_outcomes()
     test_confidence_final_and_calibration()
     test_on_off_and_learn()
     test_cli_errors_are_readable()

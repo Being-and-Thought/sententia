@@ -343,7 +343,7 @@ function openTracker(id: string, take: string): void {
     body.replaceChildren(el("p", { class: "jg-label", text: question }),
       el("div", { class: "jg-actions" }, ...choices.map(([label, fn]) => button(label, false, fn))));
   };
-  const done = () => body.replaceChildren(el("p", { class: "jg-sub", text: "Saved. Once you know how it turned out, record who was right from the toolbar button." }));
+  const done = () => body.replaceChildren(el("p", { class: "jg-sub", text: "Saved." }));
   const final = (f: JG.Final) => () => { save(JG.finalEvent(id, f)); done(); };
   const askFinal = () => step("After reading it, did you keep your view?", [
     ["Kept my view", final("kept")], ["Moved partway", final("partway")], ["Switched to the AI's", final("switched")],

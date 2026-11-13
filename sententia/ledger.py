@@ -13,8 +13,6 @@ INDEPENDENT = ("judge", "person")
 TAKE_RIGHT = ("me", "both")  # outcomes where your committed take turned out right
 CONFIDENCE_BUCKETS = ((0, 59), (60, 79), (80, 100))
 MIN_BAND_CASES = 10  # fewer resolved decisions than this in a band is too few to read much into
-OVERDUE_DAYS = 7
-MAX_REMINDER_IDS = 5
 MAX_DRILL_TEXT = 1000
 
 # How hard the gate presses, from your own record (see gate_level).
@@ -96,14 +94,6 @@ def awaiting_judge(session: str, within_s: float) -> dict | None:
     return max(rs, key=lambda r: r["created"]) if rs else None
 
 
-def overdue(days: float = OVERDUE_DAYS) -> list[str]:
-    """Ids of decisions older than `days` with no outcome yet, oldest first, capped for display."""
-    cutoff = time.time() - days * 86400
-    old = sorted((r for r in store.records().values() if "winner" not in r and r["created"] < cutoff),
-                 key=lambda r: r["created"])
-    return [r["id"] for r in old][:MAX_REMINDER_IDS]
-
-
 def stats() -> dict:
     events = store.events()
     rs = list(store.records().values())
@@ -111,8 +101,10 @@ def stats() -> dict:
     disagreed = [r for r in compared if not r["agrees"] and "winner" in r]
     finals = [r for r in compared if not r["agrees"] and "final" in r]
     brier_score, brier_n = brier(rs)
+    skipped = sum(e.get("event") == "skip" for e in events)
     return {
         "decisions": len(rs),
+        "thought_first_pct": _pct(len(rs), len(rs) + skipped),
         "compared_with_ai": len(compared),
         "independently_judged": sum(r.get("judged_by") in INDEPENDENT for r in compared),
         "agreed_with_ai_pct": _pct(sum(r["agrees"] for r in compared), len(compared)),
@@ -121,7 +113,8 @@ def stats() -> dict:
         "finals_after_disagreeing": len(finals),
         "switched_after_disagreeing_pct": _pct(sum(r["final"] == "switched" for r in finals), len(finals)),
         "partway_after_disagreeing_pct": _pct(sum(r["final"] == "partway" for r in finals), len(finals)),
-        "skipped": sum(e.get("event") == "skip" for e in events),
+        "kept_after_disagreeing_pct": _pct(sum(r["final"] == "kept" for r in finals), len(finals)),
+        "skipped": skipped,
         "brier": brier_score,
         "brier_n": brier_n,
         "calibration": calibration(rs),

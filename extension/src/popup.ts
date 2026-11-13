@@ -14,15 +14,15 @@ function tile(label: string, value: string): HTMLElement {
 
 function renderStats(s: JG.Stats): void {
   byId("tiles", HTMLElement).replaceChildren(
-    tile("AI agreed with you", fmt(s.agreed_with_ai_pct)),
+    tile("You thought first", fmt(s.thought_first_pct)),
+    tile("You kept your view, when the AI disagreed", fmt(s.kept_after_disagreeing_pct)),
     tile("You switched, when it disagreed" + (s.partway_after_disagreeing_pct
       ? `, and moved partway ${fmt(s.partway_after_disagreeing_pct)}` : ""), fmt(s.switched_after_disagreeing_pct)),
-    tile("You were right, when it disagreed", fmt(s.you_right_when_disagreeing_pct)),
-    tile("Decisions", String(s.decisions)));
+    tile("Views written first", String(s.decisions)));
   const bands = s.calibration.filter((b) => b.n);
   const calibration = byId("calibration", HTMLElement);
   if (!bands.length) {
-    calibration.replaceChildren(el("p", { class: "muted", text: "Pick how sure you are when you write a view, and record outcomes here, to see whether your confidence matches your results." }));
+    calibration.replaceChildren();
     return;
   }
   calibration.replaceChildren(...bands.map((b) => {
@@ -42,10 +42,7 @@ function calibrationNote(s: JG.Stats, bands: JG.Band[]): string {
 function renderOpen(events: JG.LogEvent[]): void {
   const open = JG.records(events).filter((r) => r.winner === undefined).sort((a, b) => b.created - a.created);
   const list = byId("open", HTMLElement);
-  if (!open.length) {
-    list.replaceChildren(el("li", {}, el("p", { class: "muted", text: "Nothing waiting. Decisions appear here until you record how they turned out." })));
-    return;
-  }
+  byId("open-count", HTMLElement).textContent = `${open.length} waiting`;
   list.replaceChildren(...open.slice(0, MAX_OPEN_SHOWN).map((r) => {
     const when = new Date(r.created * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     const buttons = OUTCOMES.map(([winner, label]) => {

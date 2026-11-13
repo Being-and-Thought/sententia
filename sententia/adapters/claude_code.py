@@ -1,7 +1,7 @@
 """Claude Code adapter: hooks that enforce the gate (hard enforcement).
 
-UserPromptSubmit gates judgement calls and work about to go out, SessionStart reminds you of decisions waiting for
-an outcome, and Stop sends the answer to an independent judge if one is set up (see sententia/judge.py).
+UserPromptSubmit gates judgement calls and work about to go out, and Stop sends the answer to an independent judge
+if one is set up (see sententia/judge.py).
 Limit: Claude Code shows the agent the whole prompt, so the agent still sees your take. Use the proxy to hide it.
 """
 import json
@@ -23,8 +23,6 @@ REPLY_WORDS = ("skip", "learn", "help", "off")  # one-word replies to a block; "
 def decide(event: dict) -> dict | None:
     """Hook output for one hook event, or None to let it through untouched."""
     name = event.get("hook_event_name")
-    if name == "SessionStart":
-        return session_start()
     if name == "Stop":
         return judge_answer(event)
     prompt, session = event.get("prompt"), event.get("session_id")
@@ -63,7 +61,7 @@ def _route(prompt: str, session: str | None) -> dict | None:
         return _context(prompts.review(text))
     if status == "needs_take":
         return None if _steps_back(session) else _block(
-            prompts.GATE_MESSAGE + prompts.WAYS_OUT + prompts.reminder(ledger.overdue()), ways_out=False)
+            prompts.GATE_MESSAGE + prompts.WAYS_OUT, ways_out=False)
     if status == "weak_take":
         return _block(prompts.WEAK_TAKE)
     if status == "has_take":
@@ -134,11 +132,7 @@ def _committed(prompt: str, take: str, session: str | None) -> dict:
     if confidence is None and ledger.gate_level() == "firm":
         return _block(prompts.FIRM_TAKE)
     did = ledger.commit(prompt, text, source="claude-code", confidence=confidence, session=session)
-    context = prompts.committed(text, did)
-    overdue = ledger.overdue()
-    if overdue:
-        context += "\nAt the end of your answer, remind the user:" + prompts.reminder(overdue)
-    return _context(context)
+    return _context(prompts.committed(text, did))
 
 
 def _block(reason: str, ways_out: bool = True) -> dict:
@@ -147,14 +141,6 @@ def _block(reason: str, ways_out: bool = True) -> dict:
 
 def _context(text: str) -> dict:
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": text}}
-
-
-def session_start() -> dict | None:
-    """Show the user decisions still waiting for an outcome when a Claude Code session starts."""
-    overdue = ledger.overdue()
-    if not overdue or not store.enabled():
-        return None
-    return {"systemMessage": "Sententia: " + prompts.reminder(overdue).strip()}
 
 
 def judge_answer(event: dict) -> None:

@@ -53,6 +53,7 @@ export interface Band {
 
 export interface Stats {
   decisions: number;
+  thought_first_pct: number | null;
   compared_with_ai: number;
   independently_judged: number;
   agreed_with_ai_pct: number | null;
@@ -61,6 +62,7 @@ export interface Stats {
   finals_after_disagreeing: number;
   switched_after_disagreeing_pct: number | null;
   partway_after_disagreeing_pct: number | null;
+  kept_after_disagreeing_pct: number | null;
   skipped: number;
   brier: number | null;
   brier_n: number;
@@ -218,8 +220,10 @@ export function stats(events: readonly LogEvent[]): Stats {
   const disagreed = compared.filter((r) => !r.agrees && r.winner !== undefined);
   const finals = compared.filter((r) => !r.agrees && r.final !== undefined);
   const [brierScore, brierN] = brier(rs);
+  const skipped = count(events, (e) => isEvent(e) && e.event === "skip");
   return {
     decisions: rs.length,
+    thought_first_pct: pct(rs.length, rs.length + skipped),
     compared_with_ai: compared.length,
     independently_judged: count(compared, (r) => INDEPENDENT.includes(r.judged_by ?? "")),
     agreed_with_ai_pct: pct(count(compared, (r) => r.agrees === true), compared.length),
@@ -228,7 +232,8 @@ export function stats(events: readonly LogEvent[]): Stats {
     finals_after_disagreeing: finals.length,
     switched_after_disagreeing_pct: pct(count(finals, (r) => r.final === "switched"), finals.length),
     partway_after_disagreeing_pct: pct(count(finals, (r) => r.final === "partway"), finals.length),
-    skipped: count(events, (e) => isEvent(e) && e.event === "skip"),
+    kept_after_disagreeing_pct: pct(count(finals, (r) => r.final === "kept"), finals.length),
+    skipped,
     brier: brierScore,
     brier_n: brierN,
     calibration: calibration(rs),

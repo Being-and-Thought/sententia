@@ -25,7 +25,7 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd == "home":
         if _color() and sys.stdin.isatty() and os.name == "posix":
             return home.run()
-        return print(home.summary(len(home.waiting())))
+        return print(home.summary())
     if cmd in ("help", "-h", "--help"):
         return print(welcome.commands(_color()))
     if cmd == "uninstall":
@@ -106,29 +106,32 @@ def print_list(records: dict[str, dict]) -> None:
 def print_stats(s: dict) -> None:
     pct = lambda v: "–" if v is None else f"{v:g}%"  # noqa: E731
     rows = [
-        ("Decisions", s["decisions"], f"{len(s['unresolved'])} without an outcome" if s["unresolved"] else ""),
+        ("Views written first", s["decisions"], ""),
+        ("Thought first", pct(s["thought_first_pct"]), f"{s['skipped']} skipped"),
+        ("Kept your view", pct(s["kept_after_disagreeing_pct"]), "when the AI disagreed"),
+        ("Moved partway", pct(s["partway_after_disagreeing_pct"]), "when the AI disagreed"),
+        ("Switched to the AI", pct(s["switched_after_disagreeing_pct"]), "when the AI disagreed"),
         ("AI agreed with you", pct(s["agreed_with_ai_pct"]), ""),
-        ("You switched", pct(s["switched_after_disagreeing_pct"]), "when it disagreed"),
-        ("You moved partway", pct(s["partway_after_disagreeing_pct"]), "when it disagreed"),
-        ("You were right", pct(s["you_right_when_disagreeing_pct"]), "when it disagreed"),
-        ("Calibration", "–" if s["brier"] is None else f"{s['brier']:.2f}", "0 is perfect"),
-        ("Skipped", s["skipped"], ""),
     ]
     d = s["drills"]
     if d["cases"]:
         rows.append(("Planted mistakes caught", pct(d["caught_pct"]), "in drills"))
     title = welcome.BOLD + "Sententia" + welcome.RESET if _color() else "Sententia"
     print(f"\n  {title}" + ("" if store.enabled() else "  (off, turn on with: sen on)") + "\n")
+    _rows(rows)
+    if s["resolved_disagreements"] or s["brier_n"]:
+        print("\n  Outcomes you recorded")
+        _rows([("You were right", pct(s["you_right_when_disagreeing_pct"]), "when the AI disagreed"),
+               ("Calibration", "–" if s["brier"] is None else f"{s['brier']:.2f}", "0 is perfect")])
+        for b in (b for b in s["calibration"] if b["n"]):
+            few = "" if b["enough"] else ", too few yet"
+            _rows([(f"{b['band']} sure", pct(b["right_pct"]), f"right, of {b['n']}{few}")])
+    print()
+
+
+def _rows(rows: list[tuple]) -> None:
     for label, value, note in rows:
-        print(f"  {label:<24}{value!s:<6}{note}".rstrip())
-    bands = [b for b in s["calibration"] if b["n"]]
-    if bands:
-        print("\n  Right, by how sure you were")
-        for b in bands:
-            print(f"  {b['band']:<24}{pct(b['right_pct']):<6}{b['n']} decision{'s' * (b['n'] != 1)}{'' if b['enough'] else ', too few yet'}")
-    if s["unresolved"]:
-        print(f"\n  Waiting for an outcome: {' '.join(s['unresolved'][:10])}"
-              "\n  sen resolve <id> me|ai|both|neither")
+        print(f"  {label:<24}{value!s:<7}{note}".rstrip())
 
 
 FINAL_SAID = {"kept": "You kept your view.", "partway": "You moved partway towards the AI.",
@@ -147,7 +150,7 @@ def claude_settings_path() -> Path:
 
 
 # Gate prompts, remind about outcomes when a session starts, and send answers to the independent judge if set up.
-HOOK_EVENTS = ("UserPromptSubmit", "SessionStart", "Stop")
+HOOK_EVENTS = ("UserPromptSubmit", "Stop")
 
 
 def install_hook(path: Path) -> bool:
@@ -157,10 +160,11 @@ def install_hook(path: Path) -> bool:
     hooks = settings.setdefault("hooks", {}) if isinstance(settings, dict) else None
     if not isinstance(hooks, dict):
         raise SystemExit(f"{path}: unexpected shape for hooks, add the hook by hand (see README)")
+    stale = _drop(hooks, path, (HOOK_COMMAND,), [e for e in hooks if e not in HOOK_EVENTS])  # events no longer used
     missing = [e for e in HOOK_EVENTS if not _has_hook(hooks.get(e, []), path, e)]
     for event in missing:
         hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
-    if not missing:
+    if not missing and not stale:
         return False
     _save(path, settings)
     return True
@@ -173,16 +177,17 @@ def uninstall_hook(path: Path) -> bool:
         return False
     settings = json.loads(path.read_text())
     hooks = settings.get("hooks") if isinstance(settings, dict) else None
-    if not isinstance(hooks, dict) or not _drop(hooks, path, (HOOK_COMMAND,)):
+    if not isinstance(hooks, dict) or not _drop(hooks, path, (HOOK_COMMAND,), list(hooks)):
         return False
     _save(path, settings)
     return True
 
 
-def _drop(hooks: dict, path: Path, commands: tuple[str, ...]) -> bool:
-    """Remove hook entries running any of commands, leaving the user's own hooks in the same groups. True if any."""
+def _drop(hooks: dict, path: Path, commands: tuple[str, ...], events: list[str]) -> bool:
+    """Remove hook entries running any of commands from events, leaving the user's own hooks in the same groups.
+    True if any were removed."""
     changed = False
-    for event in HOOK_EVENTS:
+    for event in events:
         groups = hooks.get(event)
         if groups is None:
             continue

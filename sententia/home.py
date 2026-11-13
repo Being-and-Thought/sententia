@@ -1,4 +1,4 @@
-"""The home screen, shown by `sen` on its own: what is waiting, and one key to record each outcome."""
+"""The home screen, shown by `sen` on its own: your record, and outcomes to record if you want to."""
 import sys
 import textwrap
 from datetime import datetime
@@ -20,32 +20,38 @@ def waiting() -> list[dict]:
     return sorted(rs, key=lambda r: r["created"])[:MAX_SHOWN]
 
 
-def summary(n: int) -> str:
-    if not n:
-        total = len(store.records())
-        return welcome.done("Nothing waiting", f"{total} decision{'s' * (total != 1)} so far. "
-                            "See your record with sen stats, or every command with sen help.",
-                            sys.stdout.isatty(), "·")
-    return welcome.done(f"{n} decision{'s' * (n != 1)} waiting to hear who was right",
-                        "Run sen in a terminal to go through them, or sen help.",
-                        sys.stdout.isatty())
+def judgement(s: dict) -> list[str]:
+    """Your record as plain sentences: how often you thought first, and how you held up when the AI disagreed."""
+    n = s["decisions"]
+    if not n and not s["skipped"]:
+        return ["No views written yet. The gate asks for one when a question needs your judgement."]
+    lines = [f"You wrote your own view first {n} time{'s' * (n != 1)}, and skipped {s['skipped']}."]
+    if s["kept_after_disagreeing_pct"] is not None:
+        lines.append(f"When the AI disagreed, you kept your view {s['kept_after_disagreeing_pct']:g}% of the time "
+                     f"and switched {s['switched_after_disagreeing_pct']:g}%.")
+    return lines
+
+
+def summary() -> str:
+    lines = judgement(ledger.stats())
+    return welcome.done(lines[0], " ".join(lines[1:] + ["See every command with sen help."]), sys.stdout.isatty(), "·")
 
 
 def run(out=sys.stdout, read_key=welcome.read_key) -> None:
-    """Go through waiting decisions one at a time, one key each."""
+    """Your record first. Recording outcomes is there if you want it, one key each."""
+    out.write(f"\n  {BOLD}Sententia{RESET}\n\n")
+    for line in judgement(ledger.stats()):
+        for part in textwrap.wrap(line, welcome.width() - 2):
+            out.write(f"  {part}\n")
     rs = waiting()
-    out.write(f"\n  {BOLD}Sententia{RESET}\n")
-    if not rs:
-        out.write(summary(0) + "\n\n")
-        return
     n = len(rs)
-    out.write(f"\n  {n} decision{'s' * (n != 1)} waiting to hear who was right.\n")
-    out.write(f"  {DIM}Enter to go through them · h for every command · q to quit{RESET}\n")
+    outcomes = f"  {DIM}o to record outcomes ({n} waiting){RESET}\n" if rs else ""
+    out.write(f"\n{outcomes}  {DIM}h for every command · q to quit{RESET}\n")
     key = read_key()
     if key == "h":
         out.write(welcome.commands(True) + "\n")
         return
-    if key != welcome.ENTER:
+    if key != "o" or not rs:
         out.write("\n")
         return
     recorded = 0
@@ -57,8 +63,7 @@ def run(out=sys.stdout, read_key=welcome.read_key) -> None:
             ledger.resolve(r["id"], outcome)
             recorded += 1
             out.write(f"  {TEAL}✓{RESET} {SAID[outcome]}\n")
-    note = "See how that changes your record with sen stats."
-    out.write(welcome.done(f"Recorded {recorded} outcome{'s' * (recorded != 1)}", note, True) + "\n\n")
+    out.write(welcome.done(f"Recorded {recorded} outcome{'s' * (recorded != 1)}", "", True) + "\n\n")
 
 
 def _ask(r: dict, position: str, out, read_key) -> str | None:

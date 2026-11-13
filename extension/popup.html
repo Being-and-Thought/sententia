@@ -25,6 +25,9 @@
   .open .jg-actions { gap: 6px; margin-top: 8px; }
   .open .jg-secondary { padding: 5px 9px; font-size: 12px; }
   .muted { color: var(--ink-2); margin: 0; }
+  .outcomes { margin-top: 20px; }
+  .outcomes summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+  .outcomes summary .muted { font-weight: 400; }
   .note { font-size: 12px; margin-top: 6px; }
   .links { display: flex; justify-content: space-between; margin-top: 18px; font-size: 13px; }
   a { color: inherit; text-underline-offset: 3px; }
@@ -36,10 +39,11 @@
     <label class="switch"><input type="checkbox" id="enabled"> On</label>
   </div>
   <div class="tiles" id="tiles"></div>
-  <h2>How often your view was right</h2>
-  <div id="calibration"></div>
-  <h2>Waiting for an outcome</h2>
-  <ul class="open" id="open"></ul>
+  <details class="outcomes">
+    <summary>Outcomes, if you record them <span class="muted" id="open-count"></span></summary>
+    <ul class="open" id="open"></ul>
+    <div id="calibration"></div>
+  </details>
   <div class="links">
     <a href="#" id="export">Download log</a>
     <a href="https://github.com/Joe-Speed/sententia/blob/main/RESEARCH.md" target="_blank" rel="noopener">Why it asks first</a>
