@@ -39,7 +39,7 @@ sententia/
   report.py       static HTML reports, personal and team
   cli.py          the sen command
   adapters/       claude_code.py, mcp.py and proxy.py
-extension/        browser extension (no build step), with rules.js generated from trigger.py and ledger.py
+extension/        browser extension in TypeScript, with src/rules.ts generated from trigger.py and ledger.py
 drills/           example drill cases on reporting statistics
 ```
 
@@ -49,7 +49,7 @@ drills/           example drill cases on reporting statistics
 uv tool install "~/Code-Projects/sententia[mcp]"   # puts sen, sententia-hook, -mcp and -proxy on your PATH
 ```
 
-**Browser extension.** Open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `SENTENTIA_LOG=~/Downloads/sententia-log.jsonl sen report`.
+**Browser extension.** Build it once with `cd extension && npm ci && npm run build` (this needs Node). Then open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `SENTENTIA_LOG=~/Downloads/sententia-log.jsonl sen report`.
 
 **Claude Code hook.** `sen install` adds the hook, which gates prompts, lists decisions waiting for an outcome when a session starts and sends answers to the independent judge, to `~/.claude/settings.json`, and `sen install --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
 
@@ -108,14 +108,14 @@ The log is kept at `~/.sententia/log.jsonl`, or wherever `SENTENTIA_LOG` points.
 ## Tests
 
 ```sh
-pytest -q                              # Python core, adapters, and parity with the extension (needs the mcp extra and Node)
+pytest -q                              # Python core, adapters, and parity with the extension (needs the mcp extra and Node 22.18 or later)
 ruff check .
-cd extension && npm ci && npm test     # the extension against a simulated chat page
+cd extension && npm ci && npm test     # type-checks, builds, and runs the extension against a simulated chat page
 ```
 
 The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`.
 
-After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/rules.js`, since a test fails while the two disagree.
+After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/src/rules.ts`, since a test fails while the two disagree.
 
 ## Not done yet
 

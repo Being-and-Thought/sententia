@@ -1,7 +1,7 @@
 """The browser extension must behave like the Python core: python3 -m tests.test_extension [--write]
 
---write regenerates extension/rules.js from sententia/trigger.py. The JS checks need Node and are skipped
-without it.
+--write regenerates extension/src/rules.ts from sententia/trigger.py. The JS checks need Node 22.18 or later,
+which runs TypeScript directly, and are skipped without Node.
 """
 import json
 import os
@@ -17,7 +17,7 @@ from sententia import ledger, store, trigger  # noqa: E402
 from tests.test_trigger import GATE, PASS, TAKES  # noqa: E402
 
 EXT = Path(__file__).resolve().parent.parent / "extension"
-RULES_JS = EXT / "rules.js"
+RULES_TS = EXT / "src" / "rules.ts"
 NODE_TIMEOUT_S = 30
 
 
@@ -30,7 +30,7 @@ def _spec(pattern: re.Pattern) -> dict:
     return {"source": pattern.pattern, "flags": flags}
 
 
-def rules_js() -> str:
+def rules_ts() -> str:
     rules = {
         "decision_cues": _spec(trigger.DECISION_CUES),
         "code_words": _spec(trigger.CODE_WORDS),
@@ -45,19 +45,20 @@ def rules_js() -> str:
                    "light_brier": ledger.LIGHT_BRIER, "light_gap_s": ledger.LIGHT_GAP_S},
     }
     return ("// Generated from sententia/trigger.py by: python3 -m tests.test_extension --write\n"
-            f"globalThis.JG_RULES = {json.dumps(rules, indent=2)};\n")
+            f"export const RULES = {json.dumps(rules, indent=2)};\n")
 
 
 def _node(script: str, payload) -> dict:
     """Run a Node snippet with the extension core loaded and `input` bound to payload; returns its JSON output."""
-    prelude = f"require({json.dumps(str(RULES_JS))}); const JG = require({json.dumps(str(EXT / 'core.js'))});\n"
-    out = subprocess.run(["node", "-e", prelude + script], input=json.dumps(payload), capture_output=True,
-                         text=True, timeout=NODE_TIMEOUT_S, check=True)
+    prelude = f"const JG = await import({json.dumps((EXT / 'src' / 'core.ts').as_uri())});\n"
+    out = subprocess.run(["node", "--input-type=module", "-e", prelude + script], input=json.dumps(payload),
+                         capture_output=True, text=True, timeout=NODE_TIMEOUT_S, check=True)
     return json.loads(out.stdout)
 
 
 def test_rules_in_sync():
-    assert RULES_JS.read_text() == rules_js(), "extension/rules.js is stale: python3 -m tests.test_extension --write"
+    stale = "extension/src/rules.ts is stale: python3 -m tests.test_extension --write"
+    assert RULES_TS.read_text() == rules_ts(), stale
 
 
 def test_trigger_parity():
@@ -65,7 +66,7 @@ def test_trigger_parity():
         return print("skipped: node not installed")
     prompts = GATE + PASS
     takes = [trigger.TAKE.search(p).group(1).strip() for p in TAKES if trigger.TAKE.search(p)]
-    js = _node("const i = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+    js = _node("const i = JSON.parse((await import('fs')).readFileSync(0, 'utf8'));"
                "console.log(JSON.stringify({calls: i.p.map(JG.isJudgementCall), weak: i.t.map(JG.isWeakTake)}));",
                {"p": prompts, "t": takes})
     assert js["calls"] == [trigger.is_judgement_call(p) for p in prompts]
@@ -89,7 +90,7 @@ def test_stats_parity():
     ledger.record_drill("d1", True, True, "my answer", "it ignores the base rate")
     ledger.record_drill("d2", False, False, "my answer", "")
     events = [json.loads(line) for line in store.path().read_text().splitlines()]
-    js = _node("const e = JSON.parse(require('fs').readFileSync(0, 'utf8'));"
+    js = _node("const e = JSON.parse((await import('fs')).readFileSync(0, 'utf8'));"
                "const s = JG.stats(e); console.log(JSON.stringify({s, level: JG.gateLevel(s)}));", events)
     assert js["s"] == ledger.stats(), (js["s"], ledger.stats())
     assert js["level"] == ledger.gate_level()
@@ -97,8 +98,8 @@ def test_stats_parity():
 
 if __name__ == "__main__":
     if "--write" in sys.argv:
-        RULES_JS.write_text(rules_js())
-        print(f"wrote {RULES_JS}")
+        RULES_TS.write_text(rules_ts())
+        print(f"wrote {RULES_TS}")
     test_rules_in_sync()
     test_trigger_parity()
     test_stats_parity()

@@ -6,3 +6,4 @@ dist/
 node_modules/
 web/_site/
 .claude/
+extension/build/
