@@ -157,19 +157,33 @@ WHY = (
 )
 
 
-def _tiles(rs: list[dict], s: dict) -> str:
+def _tiles(s: dict) -> str:
+    finals = f"{s['finals_after_disagreeing']} disagreements with a final choice"
+    return "".join((
+        _tile("You thought first", s["thought_first_pct"], f"{s['decisions']} views written, {s['skipped']} skipped",
+              hero=True),
+        _tile("You kept your view, when the AI disagreed", s["kept_after_disagreeing_pct"], finals),
+        _tile("You moved partway, when the AI disagreed", s["partway_after_disagreeing_pct"], finals),
+        _tile("You switched to the AI, when it disagreed", s["switched_after_disagreeing_pct"], finals),
+        _tile("AI agreed with your take", s["agreed_with_ai_pct"], f"{s['compared_with_ai']} decisions with an AI answer"),
+        _tile("Views written first", s["decisions"], f"{s['skipped']} questions skipped"),
+    ))
+
+
+def _outcomes(rs: list[dict], s: dict) -> str:
+    """Who turned out right, for people who record outcomes. Optional, so it is left out until there are some."""
+    if not s["resolved_disagreements"] and not s["brier_n"]:
+        return ""
     disagreed = [r for r in rs if r.get("agrees") is False and "winner" in r]
     ai_right = round(100 * sum(r["winner"] == "ai" for r in disagreed) / len(disagreed), 1) if disagreed else None
     outcomes = f"{s['resolved_disagreements']} disagreements with an outcome"
-    return "".join((
-        _tile("AI agreed with your take", s["agreed_with_ai_pct"], f"{s['compared_with_ai']} decisions with an AI answer", hero=True),
-        _tile("You switched to the AI, when it disagreed", s["switched_after_disagreeing_pct"],
-              f"{s['finals_after_disagreeing']} disagreements with a final choice"),
-        _tile("You were right, when the AI disagreed", s["you_right_when_disagreeing_pct"], outcomes),
-        _tile("AI was right, when it disagreed", ai_right, outcomes),
-        _tile("Calibration score", _score(s["brier"]), _brier_note(s["brier_n"])),
-        _tile("Decisions", s["decisions"], f"{len(s['unresolved'])} without an outcome yet, {s['skipped']} skipped"),
-    ))
+    return ('<div class="section"><h2>Outcomes you recorded</h2>'
+            '<p class="sub">Grouped by how sure you said you were. A good decision can still turn out badly through '
+            'luck, so a handful of outcomes says little either way.</p><div class="tiles">'
+            + _tile("You were right, when the AI disagreed", s["you_right_when_disagreeing_pct"], outcomes)
+            + _tile("AI was right, when it disagreed", ai_right, outcomes)
+            + _tile("Calibration score", _score(s["brier"]), _brier_note(s["brier_n"]))
+            + f'</div>{_calibration(s["calibration"])}</div>')
 
 
 def _score(brier: float | None) -> str | None:
@@ -212,14 +226,12 @@ def render() -> str:
     rs = sorted(store.records().values(), key=lambda r: r["created"], reverse=True)
     s = ledger.stats()
     rows = "".join(_row(r) for r in rs[:MAX_ROWS])
-    body = f"""<div class="tiles">{_tiles(rs, s)}</div>
-<div class="section"><h2>How often your take was right</h2>
-<p class="sub">Grouped by how sure you said you were. If you are well calibrated, the takes you were 80% sure of are right about 80% of the time. A good decision can still turn out badly through luck, so a handful of outcomes says little either way.</p>
-{_calibration(s["calibration"])}</div>
-{_drills(s["drills"])}
+    body = f"""<div class="tiles">{_tiles(s)}</div>
 <div class="section"><h2>AI agreement rate by week</h2>
 <p class="sub">The share of each week's decisions where the AI's answer agreed with your take.</p>
 {_chart(weekly_agreement(rs))}</div>
+{_drills(s["drills"])}
+{_outcomes(rs, s)}
 <div class="section"><h2>Decisions</h2>
 <p class="sub">To record a choice or an outcome: <code>sen final &lt;id&gt; kept|partway|switched</code> and <code>sen resolve &lt;id&gt; me|ai|both|neither</code></p>
 <div class="table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI answer</th><th>After reading</th><th>Outcome</th></tr></thead>

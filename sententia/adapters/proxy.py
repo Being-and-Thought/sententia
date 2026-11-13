@@ -68,7 +68,7 @@ def gate(body: dict) -> tuple:
     if status == "skip" and trigger.SKIP in last:
         ledger.skip("proxy")
     if status == "needs_take" and not follow_up and not _light_and_recent():
-        return "reply", prompts.GATE_MESSAGE + prompts.PROXY_WAYS_OUT + prompts.reminder(ledger.overdue())
+        return "reply", prompts.GATE_MESSAGE + prompts.PROXY_WAYS_OUT
     if status in REPLIES:
         return "reply", REPLIES[status] + prompts.PROXY_WAYS_OUT
     take, confidence = trigger.split_confidence(take) if status == "has_take" else (take, None)
@@ -271,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
         # shortcut: sequential extra calls. Run them in threads if latency matters.
         other_side = self._other_side(fmt, body) if other else None
         ledger.record_ai(did, answer, agrees, judged_by)
-        tail = prompts.footer(take, did, agrees, other_side) + prompts.reminder(ledger.overdue())
+        tail = prompts.footer(take, did, agrees, other_side)
         if stream:
             return self._send(200, sse(fmt, model, answer + tail), "text/event-stream")
         append_text(out, fmt, tail)

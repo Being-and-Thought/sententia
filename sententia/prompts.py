@@ -149,15 +149,6 @@ def review(attack: str) -> str:
     )
 
 
-def reminder(ids: list[str]) -> str:
-    """A short note asking for outcomes, or '' if nothing is overdue. Starts with a blank line, to append."""
-    if not ids:
-        return ""
-    n = len(ids)
-    return (f"\n\n{n} older decision{'s' * (n != 1)} still need{'s' * (n == 1)} an outcome: {' '.join(ids)}\n"
-            "  sen resolve <id> me|ai|both|neither")
-
-
 def footer(take: str, did: str, agrees: bool | None, other_side: str | None = None) -> str:
     """Shown under the AI's answer: your committed take next to the AI's, plus the other-side run if any."""
     verdict = {True: "agrees with you", False: "disagrees with you", None: "may or may not agree"}[agrees]
