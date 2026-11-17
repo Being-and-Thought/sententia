@@ -60,6 +60,9 @@ HELP = (
     "  off      turn the gate off (sen on brings it back)"
 )
 
+# Shown wherever your record would be, before there is one.
+EMPTY = ("No views written yet", "The gate asks for one when a question needs your judgement.")
+
 SKIPPED = "The user chose to answer this without giving their own view first. Answer it normally."
 NOT_JUDGEMENT = "This isn't a judgement call that needs the user's view first. Answer it normally."
 TURNED_OFF = ("The user has just turned Sententia off. Answer the question normally, and start with one short "

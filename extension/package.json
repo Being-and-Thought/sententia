@@ -5,7 +5,7 @@
   "description": "Build and test setup for the Sententia browser extension.",
   "scripts": {
     "check": "tsc",
-    "build": "tsc && esbuild src/content.ts src/popup.ts --bundle --format=iife --target=chrome120 --outdir=build",
+    "build": "tsc && esbuild src/content.ts src/popup.ts src/background.ts --bundle --format=iife --target=chrome120 --outdir=build",
     "test": "npm run build && node --test test/*.test.js",
     "package": "npm run build && node scripts/package.mts"
   },

@@ -76,3 +76,9 @@ test("Delete all data needs a second click, and Cancel keeps everything", async 
   assert.equal(p.stored.events, undefined);
   assert.match(p.w.document.getElementById("status").textContent, /deleted/);
 });
+
+test("with no record yet, the popup says so instead of showing empty figures", async () => {
+  const p = await popup([]);
+  assert.equal(p.w.document.querySelectorAll(".tile").length, 0);
+  assert.match(p.w.document.getElementById("tiles").textContent, /No views written yet/);
+});

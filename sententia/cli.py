@@ -6,7 +6,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from . import drill, home, ledger, report, store, team, welcome
+from . import drill, home, ledger, prompts, report, store, team, welcome
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -138,6 +138,8 @@ def print_list(records: dict[str, dict]) -> None:
 
 
 def print_stats(s: dict) -> None:
+    if not (s["decisions"] or s["skipped"] or s["misfires"] or s["drills"]["cases"]):
+        return print(welcome.done(*prompts.EMPTY, _color(), "·") + "\n")
     pct = lambda v: "–" if v is None else f"{v:g}%"  # noqa: E731
     rows = [
         ("Views written first", s["decisions"], ""),

@@ -19,6 +19,10 @@ export const RULES = {
     "flags": "i"
   },
   "review_marker": "!review",
+  "empty": {
+    "title": "No views written yet",
+    "note": "The gate asks for one when a question needs your judgement."
+  },
   "min_band_cases": 10,
   "levels": {
     "min_finals": 5,

@@ -278,3 +278,19 @@ test("turning a site off in settings lets its messages through", async () => {
   assert.deepEqual(p.sent, ["click"]);
   assert.equal(p.shadow(), null);
 });
+
+test("Tab stays inside the panel, and closing it returns focus to the message box", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.send();
+  const shadow = p.shadow();
+  const controls = [...shadow.querySelectorAll(".jg-card button, .jg-card textarea")];
+  controls.at(-1).focus();
+  const tab = new p.w.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+  controls.at(-1).dispatchEvent(tab);
+  assert.ok(tab.defaultPrevented, "Tab from the last control is caught");
+  assert.equal(shadow.activeElement, controls[0], "and wraps to the first");
+  assert.equal(shadow.querySelector("[role=dialog]").getAttribute("aria-describedby"), "jg-sub");
+  shadow.activeElement.dispatchEvent(new p.w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(p.w.document.activeElement, p.w.document.querySelector("#prompt-textarea"));
+});

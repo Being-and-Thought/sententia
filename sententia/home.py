@@ -3,7 +3,7 @@ import sys
 import textwrap
 from datetime import datetime
 
-from . import ledger, store, trigger, welcome
+from . import ledger, prompts, store, trigger, welcome
 from .welcome import BOLD, DIM, RESET, TEAL
 
 MAX_SHOWN = 20  # decisions gone through in one sitting, oldest first
@@ -24,7 +24,7 @@ def judgement(s: dict) -> list[str]:
     """Your record as plain sentences: how often you thought first, and how you held up when the AI disagreed."""
     n = s["decisions"]
     if not n and not s["skipped"]:
-        return ["No views written yet. The gate asks for one when a question needs your judgement."]
+        return [f"{prompts.EMPTY[0]}. {prompts.EMPTY[1]}"]
     lines = [f"You wrote your own view first {n} time{'s' * (n != 1)}, and skipped {s['skipped']}."]
     if s["kept_after_disagreeing_pct"] is not None:
         lines.append(f"When the AI disagreed, you kept your view {s['kept_after_disagreeing_pct']:g}% of the time "

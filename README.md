@@ -125,6 +125,8 @@ cd extension && npm run package       # zips for the Chrome Web Store (also Edge
 
 The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`.
 
+To remake the screenshots in `docs/screenshots` from a made-up record, build the extension and run `python3 docs/screenshots/make.py` (it needs `pyte`, `pillow` and Chrome).
+
 After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/src/rules.ts`, since a test fails while the two disagree.
 
 ## Not done yet

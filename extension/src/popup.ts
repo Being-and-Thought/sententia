@@ -15,6 +15,11 @@ function tile(label: string, value: string): HTMLElement {
 }
 
 function renderStats(s: JG.Stats): void {
+  if (!(s.decisions || s.skipped || s.misfires)) {
+    byId("tiles", HTMLElement).replaceChildren(el("div", { class: "empty" },
+      el("p", { class: "empty-title", text: JG.EMPTY.title }), el("p", { class: "muted", text: JG.EMPTY.note })));
+    return;
+  }
   byId("tiles", HTMLElement).replaceChildren(
     tile("You thought first", fmt(s.thought_first_pct)),
     tile("You kept your view, when the AI disagreed", fmt(s.kept_after_disagreeing_pct)),

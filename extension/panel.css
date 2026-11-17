@@ -48,7 +48,8 @@ textarea:focus-visible, button:focus-visible { outline: 3px solid #2d62ff; outli
 .jg-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .jg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .jg-steps .jg-actions { margin-top: 4px; }
-button { font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+button, .jg-primary, .jg-secondary { font: inherit; font-weight: 700; cursor: pointer; }
+button { color: var(--ink); }
 .jg-choices button, .jg-secondary {
   padding: 8px 14px; background: var(--bg); border: 2px solid var(--line); border-radius: 8px; line-height: 1.2;
 }

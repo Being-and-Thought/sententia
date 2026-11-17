@@ -15,6 +15,7 @@ export const SITES_KEY = "sites"; // per-site on/off, by hostname. A site missin
 export const SITE_HOSTS = ["chatgpt.com", "claude.ai"] as const; // must match manifest.json's matches
 export type SiteHost = (typeof SITE_HOSTS)[number];
 export const REVIEW_MARKER = RULES.review_marker;
+export const EMPTY = RULES.empty; // shown before there is a record, the same text as the terminal
 
 // One line of the log. Logs can be edited by hand or imported, so every field is checked by isEvent before use.
 export interface LogEvent {

@@ -7,7 +7,7 @@ import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from sententia import cli, ledger, store, trigger, welcome
+from sententia import cli, ledger, prompts, report, store, trigger, welcome
 from sententia.adapters import claude_code, proxy
 
 GATED = "should I accept the job offer from the startup or stay where I am"
@@ -92,6 +92,16 @@ def test_version_and_windows_keys():
     assert out.getvalue().startswith("sententia-ai ")
     assert welcome.KEYS["\xe0H"] == welcome.UP and welcome.KEYS["\x00P"] == welcome.DOWN
     assert "import <file>" in welcome.commands(False) and "wrong" in welcome.commands(False)
+
+
+def test_empty_record_says_so_everywhere():
+    fresh()
+    out = io.StringIO()
+    with redirect_stdout(out):
+        cli.main(["stats"])
+    assert prompts.EMPTY[0] in out.getvalue() and "–" not in out.getvalue()
+    html = report.render()
+    assert prompts.EMPTY[0] in html and "tile" not in html.split("<main>")[1]
 
 
 if __name__ == "__main__":

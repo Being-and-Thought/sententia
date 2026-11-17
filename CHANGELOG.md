@@ -7,6 +7,8 @@
 - "Not a judgement call" in the panel, `wrong` in Claude Code and `!wrong` in the proxy, counted separately from skips.
 - Turn the extension on or off for each site.
 - `sen version`, arrow keys in the interactive screens on Windows, and a size limit on the terminal log.
+- A welcome page when the extension is installed, and a clear message wherever your record would be before there is one.
+- In the panel, Tab stays inside it and closing it returns you to the message box.
 
 ## 0.5.0
 

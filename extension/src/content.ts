@@ -192,7 +192,8 @@ function anchorToComposer(mounted: Mounted): void {
 }
 
 function dialog(title: string, ...children: HTMLElement[]): HTMLElement {
-  return el("div", { class: "jg-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "jg-title" },
+  return el("div", { class: "jg-card", role: "dialog", "aria-modal": "true", "aria-labelledby": "jg-title",
+    "aria-describedby": "jg-sub" },
     el("p", { class: "jg-eyebrow", text: "Sententia" }), el("h2", { id: "jg-title", text: title }), ...children);
 }
 
@@ -210,7 +211,7 @@ function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, exi
   const sure = state.level === "firm" ? "How sure are you?" : "How sure are you? (optional)";
   const save = () => onSave(take.value.trim(), picker.value(), error);
   const card = dialog("What would you do, and why?",
-    el("p", { class: "jg-sub", text: "Write down your own view before the AI answers. It stays in this browser and the AI never sees it." }),
+    el("p", { id: "jg-sub", class: "jg-sub", text: "Write down your own view before the AI answers. It stays in this browser and the AI never sees it." }),
     el("label", { for: "jg-take", class: "jg-label", text: "Your view" }), take,
     el("p", { class: "jg-label", text: sure }), picker.group,
     el("p", { class: "jg-sub jg-hint", text: "Not sure enough to judge? Learn the basics first has the AI explain and test you before giving a view." }),
@@ -233,7 +234,7 @@ function reviewCard(onSave: (attack: string, error: HTMLElement) => void, exits:
   const error = el("p", { class: "jg-error", role: "alert" });
   const save = () => onSave(attack.value.trim(), error);
   const card = dialog("What would a critical reader attack?",
-    el("p", { class: "jg-sub", text: "Before this goes out, write the strongest objection a critic could raise. It stays in this browser, and the AI then reads your work as a critic would." }),
+    el("p", { id: "jg-sub", class: "jg-sub", text: "Before this goes out, write the strongest objection a critic could raise. It stays in this browser, and the AI then reads your work as a critic would." }),
     el("label", { for: "jg-take", class: "jg-label", text: "The objection you expect" }), attack,
     error, el("div", { class: "jg-actions" },
       button("Save and ask for a critical read", true, save), ...exitButtons(exits)),
@@ -248,16 +249,31 @@ function openModal(card: HTMLElement, focus: HTMLElement): Mounted {
   const mounted = mount(card, "jg-backdrop");
   anchorToComposer(mounted);
   mounted.shadow.addEventListener("keydown", (e) => {
-    if (e instanceof KeyboardEvent && e.key === "Escape") closeModal(mounted);
+    if (!(e instanceof KeyboardEvent)) return;
+    if (e.key === "Escape") closeModal(mounted);
+    if (e.key === "Tab") keepFocusInside(e, card, mounted.shadow);
     e.stopPropagation(); // keep the site's own shortcuts out of the panel
   });
   focus.focus();
   return mounted;
 }
 
+// Tab and Shift+Tab cycle through the card's controls rather than escaping to the page behind it.
+function keepFocusInside(e: KeyboardEvent, card: HTMLElement, shadow: ShadowRoot): void {
+  const controls = [...card.querySelectorAll<HTMLElement>("button, textarea, input, a[href]")];
+  const first = controls[0];
+  const last = controls[controls.length - 1];
+  if (!first || !last) return;
+  const leaving = e.shiftKey ? shadow.activeElement === first : shadow.activeElement === last;
+  if (!leaving) return;
+  e.preventDefault();
+  (e.shiftKey ? last : first).focus();
+}
+
 function closeModal(mounted: Mounted): void {
   state.gateOpen = false;
   mounted.host.remove();
+  composerEl()?.focus(); // back to where you were typing
 }
 
 // Sends the message without a view, noting only whether it was skipped or wasn't a judgement call.

@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
-from sententia import ledger, store, trigger  # noqa: E402
+from sententia import ledger, prompts, store, trigger  # noqa: E402
 from tests.test_trigger import GATE, PASS, TAKES  # noqa: E402
 
 EXT = Path(__file__).resolve().parent.parent / "extension"
@@ -39,6 +39,7 @@ def rules_ts() -> str:
         "min_take_words": trigger.MIN_TAKE_WORDS,
         "review_cues": _spec(trigger.REVIEW_CUES),
         "review_marker": trigger.REVIEW,
+        "empty": {"title": prompts.EMPTY[0], "note": prompts.EMPTY[1]},
         "min_band_cases": ledger.MIN_BAND_CASES,
         "levels": {"min_finals": ledger.MIN_LEVEL_FINALS, "min_scored": ledger.MIN_LEVEL_SCORED,
                    "firm_switch_pct": ledger.FIRM_SWITCH_PCT, "firm_brier": ledger.FIRM_BRIER,
