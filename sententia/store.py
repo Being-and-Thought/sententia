@@ -10,6 +10,10 @@ from pathlib import Path
 
 
 HOME_DIR = Path.home() / ".sententia"
+MAX_LOG_BYTES = 5_000_000  # past this the oldest events are dropped, like the extension's 5,000-event cap
+MAX_IMPORT_BYTES = 20_000_000
+# Files Sententia writes next to the log, removed by clear(). The on/off flag is a setting, so it stays.
+OWN_FILES = ("held.json", "report.html", "team-report.html")
 
 
 def path() -> Path:
@@ -24,9 +28,61 @@ def append(event: dict) -> None:
     # shortcut: no file lock. One short line per O_APPEND write is safe enough for one user; lock for a team server.
     with p.open("a") as f:
         f.write(json.dumps({"ts": time.time(), **event}) + "\n")
+    if p.stat().st_size > MAX_LOG_BYTES:
+        _trim(p)
 
 
-DECISION_EVENTS = ("commit", "ai", "final", "resolve")  # skips and drills are logged too, but aren't decisions
+def _trim(p: Path) -> None:
+    """Keep the newest lines that fit in half the size limit, so trimming happens rarely."""
+    kept, size = [], 0
+    for line in reversed(p.read_text().splitlines(keepends=True)):
+        size += len(line.encode())
+        if size > MAX_LOG_BYTES // 2:
+            break
+        kept.append(line)
+    _replace(p, "".join(reversed(kept)))
+
+
+def _replace(p: Path, text: str) -> None:
+    """Write the whole log at once, so a crash part-way leaves the old file intact."""
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, p)
+
+
+def merge(path_in: Path) -> int:
+    """Add the valid events from another log, such as the extension's download, skipping ones already here.
+    Returns how many were added."""
+    if path_in.stat().st_size > MAX_IMPORT_BYTES:
+        raise ValueError(f"{path_in} is larger than {MAX_IMPORT_BYTES // 1_000_000} MB, so it isn't a Sententia log")
+    existing = events()
+    seen = {_key(e) for e in existing}
+    new = []
+    for e in filter(None, map(_parse, path_in.read_text().splitlines())):
+        if _key(e) not in seen:
+            seen.add(_key(e))
+            new.append(e)
+    if new:
+        p = path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        merged = sorted(existing + new, key=lambda e: e["ts"])
+        _replace(p, "".join(json.dumps(e) + "\n" for e in merged))
+    return len(new)
+
+
+def _key(e: dict) -> tuple:
+    return e.get("event"), e["id"], e["ts"]
+
+
+def clear() -> None:
+    """Delete the whole record and the files made from it."""
+    p = path()
+    for f in (p, *(p.with_name(name) for name in OWN_FILES)):
+        f.unlink(missing_ok=True)
+
+
+DECISION_EVENTS = ("commit", "ai", "final", "resolve")  # skips, misfires and drills are logged too
+VOID = "void"  # removes a decision from the record, for one saved by mistake
 # The log can come from the browser extension's download, so fields are checked before anything uses them.
 FIELDS = {
     "take": lambda v: isinstance(v, str),
@@ -56,8 +112,10 @@ def events() -> list[dict]:
 def records() -> dict[str, dict]:
     """One record per decision, folding its commit, ai, final and resolve events together."""
     out: dict[str, dict] = {}
-    for e in events():
-        if e.get("event") not in DECISION_EVENTS:
+    log = events()
+    void = {e["id"] for e in log if e.get("event") == VOID}
+    for e in log:
+        if e.get("event") not in DECISION_EVENTS or e["id"] in void:
             continue
         r = out.setdefault(e["id"], {"created": e["ts"]})
         r.update({k: v for k, v in e.items() if k != "event"})

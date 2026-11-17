@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `sen import` and the extension's "Import a log" bring the browser and terminal records together.
+- `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.
+- "Not a judgement call" in the panel, `wrong` in Claude Code and `!wrong` in the proxy, counted separately from skips.
+- Turn the extension on or off for each site.
+- `sen version`, arrow keys in the interactive screens on Windows, and a size limit on the terminal log.
+
 ## 0.5.0
 
 - Renamed to Sententia, with `sen` as the command.

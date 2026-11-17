@@ -14,7 +14,7 @@ The gate adjusts to your record. If you often switch to the AI when it disagrees
 
 Many judgements don't look like decisions, such as asking for help with the phrasing of a report that quotes statistics. When a prompt says the work is about to be sent, published, submitted or posted, or includes `!review`, the gate asks what a critical reader would attack. You write that down with `attack:`, and the AI is then asked to read the work as a critic would rather than help you finish it.
 
-If you don't know enough to judge yet, `!learn` asks the AI to explain the basics, point to sources and test you before it gives any view. `!skip` goes straight through, and `sen off` turns the gate off everywhere until you turn it back on.
+If you don't know enough to judge yet, `!learn` asks the AI to explain the basics, point to sources and test you before it gives any view. `!skip` goes straight through, `!wrong` says it wasn't a judgement call, and `sen off` turns the gate off everywhere until you turn it back on.
 
 Personal, business and money decisions are gated, for example "should I…", "is it worth…", "X or keep Y" and "which offer…". Coding and tooling prompts are left alone unless you add a take yourself, and follow-ups in a conversation that already has a take are not gated again. The rules live in `sententia/trigger.py` and are checked against the labelled prompts in `tests/test_trigger.py`, so a prompt that gets gated wrongly should be added there.
 
@@ -54,7 +54,7 @@ drills/           example drill cases on reporting statistics
 uv tool install "~/Code-Projects/sententia[mcp]"   # puts sen, sententia-hook, -mcp and -proxy on your PATH
 ```
 
-**Browser extension.** Build it once with `cd extension && npm ci && npm run build` (this needs Node). Then open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To use the Python report with decisions made in the browser, download the log from the extension's toolbar button and run `SENTENTIA_LOG=~/Downloads/sententia-log.jsonl sen report`.
+**Browser extension.** Build it once with `cd extension && npm ci && npm run build` (this needs Node). Then open `chrome://extensions`, turn on Developer mode, choose "Load unpacked" and pick the `extension` folder. To bring decisions made in the browser into the terminal, download the log from the extension's settings and run `sen import ~/Downloads/sententia-log.jsonl`. The extension can import a log the same way.
 
 **Claude Code hook.** `sen install` adds the hook, which gates prompts, lists decisions waiting for an outcome when a session starts and sends answers to the independent judge, to `~/.claude/settings.json`, and `sen install --project` adds it to `.claude/settings.json` in the current folder only. Either way the previous file is kept as `settings.json.bak`.
 
@@ -90,16 +90,20 @@ attack: forty patients is too small a sample to say waits have improved
 ## Your record
 
 ```sh
-sen                                # what's waiting, with one key per outcome
+sen                                # your record, with outcomes to record if you want
 sen stats                          # your record in the terminal
 sen report                         # the same as an HTML page
 sen list                           # every decision
 sen final <id> kept|partway|switched  # after reading the answer
 sen resolve <id> me|ai|both|neither  # once you know the outcome
+sen import ~/Downloads/sententia-log.jsonl  # add the browser's record to this one
+sen delete <id>                    # remove one decision
+sen clear                          # delete your whole record
 sen drill drills/statistics.json   # practise spotting planted mistakes
 sen off                            # or on
 sen uninstall                      # remove the Claude Code hooks
 sen help                           # every command
+sen version
 ```
 
 In a drill you answer each question yourself first, then read an AI answer and say whether something is wrong with it. Some answers contain a planted mistake, and the share you catch is the most direct measure of whether you are checking the AI or approving it. A drills file is a JSON list of cases with `id`, `question`, `ai_answer`, `flawed` and `explanation`, and an organisation can write its own from real cases in its field.

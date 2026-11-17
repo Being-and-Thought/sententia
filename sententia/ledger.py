@@ -73,6 +73,17 @@ def skip(source: str) -> None:
     store.append({"event": "skip", "id": _new_id(), "source": source})
 
 
+def misfire(source: str) -> None:
+    """Record that the gate held a prompt that wasn't a judgement call. Nothing about the prompt is kept."""
+    store.append({"event": "misfire", "id": _new_id(), "source": source})
+
+
+def delete(did: str) -> None:
+    """Remove one decision from the record. The log is append-only, so this adds an event that hides it."""
+    _need(did)
+    store.append({"event": store.VOID, "id": did})
+
+
 def record_drill(case: str, flawed: bool, said_flawed: bool, take: str, objection: str) -> None:
     """One error-drill case: whether the AI answer had a planted mistake, and whether you said it did."""
     store.append({"event": "drill", "id": _new_id(), "case": case[:100], "flawed": flawed,
@@ -115,6 +126,7 @@ def stats() -> dict:
         "partway_after_disagreeing_pct": _pct(sum(r["final"] == "partway" for r in finals), len(finals)),
         "kept_after_disagreeing_pct": _pct(sum(r["final"] == "kept" for r in finals), len(finals)),
         "skipped": skipped,
+        "misfires": sum(e.get("event") == "misfire" for e in events),
         "brier": brier_score,
         "brier_n": brier_n,
         "calibration": calibration(rs),

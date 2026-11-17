@@ -18,5 +18,6 @@ Sententia keeps everything on your own computer. It has no server, no accounts a
 
 ## Removing your data
 
-- Browser: uninstalling the extension deletes its storage.
-- Terminal: delete the `~/.sententia` folder, and run `sen uninstall` to remove the hook.
+- Browser: "Delete all data" in the extension's settings, or uninstall the extension, which deletes its storage.
+- Terminal: `sen clear` deletes your record and the reports made from it, and `sen uninstall` removes the hook.
+- One decision: `sen delete <id>`, or "Remove" next to it in the extension.

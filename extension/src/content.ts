@@ -8,7 +8,7 @@ interface Mounted { host: HTMLElement; shadow: ShadowRoot }
 
 // shortcut: selectors for each site's composer and send button. Sites change their markup, so check these
 // first when the gate stops appearing, and add a site here to support it.
-const SITES: Record<string, Site> = {
+const SITES: Record<JG.SiteHost, Site> = {
   "chatgpt.com": {
     composer: "#prompt-textarea",
     send: 'button[data-testid="send-button"], #composer-submit-button',
@@ -37,8 +37,9 @@ const REVIEW_REQUEST = "\n\nBefore this goes out, read it as a critical reader w
 const WEAK_VIEW = "That isn't a view yet. Say what you'd do and why, even as a guess.";
 const FIRM_VIEW = "Your record shows you often switch to the AI, so for now please pick how sure you are.";
 
-const site = SITES[location.hostname.replace(/^www\./, "")] ?? FALLBACK;
-const state = { enabled: true, bypass: false, gateOpen: false, answeredAt: 0, level: "normal" as JG.Level,
+const host = location.hostname.replace(/^www\./, "");
+const site = (JG.SITE_HOSTS as readonly string[]).includes(host) ? SITES[host as JG.SiteHost] : FALLBACK;
+const state = { enabled: true, siteOn: true, bypass: false, gateOpen: false, answeredAt: 0, level: "normal" as JG.Level,
   lastViewMs: 0 };
 
 const logError = (what: string) => (e: unknown) => console.error(`Sententia: could not ${what}`, e);
@@ -51,10 +52,13 @@ async function loadRecord(): Promise<void> {
 }
 
 JG.isEnabled().then((on) => { state.enabled = on; }, logError("read the on/off switch"));
+const loadSite = () => JG.siteSettings().then((s) => { state.siteOn = s[host] !== false; }, logError("read your settings"));
+loadSite();
 loadRecord().catch(logError("read your record"));
 chrome.storage.onChanged.addListener((changes) => {
   if (JG.ENABLED_KEY in changes) state.enabled = changes[JG.ENABLED_KEY]?.newValue !== false;
   if (JG.EVENTS_KEY in changes) loadRecord().catch(logError("read your record"));
+  if (JG.SITES_KEY in changes) loadSite();
 });
 
 const composerEl = () => document.querySelector<HTMLElement>(site.composer);
@@ -70,7 +74,7 @@ function intercept(event: Event, text: string): void {
     event.stopImmediatePropagation();
     return;
   }
-  if (!state.enabled || (isFollowUp() && !text.includes(JG.REVIEW_MARKER))) return;
+  if (!state.enabled || !state.siteOn || (isFollowUp() && !text.includes(JG.REVIEW_MARKER))) return;
   const review = JG.isReviewRequest(text);
   if (!review && (!JG.isJudgementCall(text) || stepsBack())) return;
   event.preventDefault();
@@ -194,7 +198,12 @@ function dialog(title: string, ...children: HTMLElement[]): HTMLElement {
 
 type OnSaveView = (take: string, confidence: number | null, error: HTMLElement) => void;
 
-function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, onSkip: () => void) {
+interface Exits { onSkip: () => void; onWrong: () => void }
+
+const exitButtons = (exits: Exits) =>
+  [button("Skip", false, exits.onSkip), button("Not a judgement call", false, exits.onWrong)];
+
+function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, exits: Exits) {
   const take = el("textarea", { id: "jg-take", rows: "3", placeholder: "I would ... because ..." });
   const picker = confidencePicker();
   const error = el("p", { class: "jg-error", role: "alert" });
@@ -207,7 +216,7 @@ function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, onS
     el("p", { class: "jg-sub jg-hint", text: "Not sure enough to judge? Learn the basics first has the AI explain and test you before giving a view." }),
     error, el("div", { class: "jg-actions" },
       button("Save my view and send", true, save),
-      button("Learn the basics first", false, () => onLearn(error)), button("Skip", false, onSkip)),
+      button("Learn the basics first", false, () => onLearn(error)), ...exitButtons(exits)),
     keyHint("Enter to save · Shift+Enter for a new line · Tab then 1–6 for how sure · Esc to go back"));
   submitOnEnter(take, save);
   card.addEventListener("keydown", (e) => {
@@ -219,7 +228,7 @@ function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, onS
   return { card, take };
 }
 
-function reviewCard(onSave: (attack: string, error: HTMLElement) => void, onSkip: () => void) {
+function reviewCard(onSave: (attack: string, error: HTMLElement) => void, exits: Exits) {
   const attack = el("textarea", { id: "jg-take", rows: "3", placeholder: "A critic would say ... because ..." });
   const error = el("p", { class: "jg-error", role: "alert" });
   const save = () => onSave(attack.value.trim(), error);
@@ -227,8 +236,7 @@ function reviewCard(onSave: (attack: string, error: HTMLElement) => void, onSkip
     el("p", { class: "jg-sub", text: "Before this goes out, write the strongest objection a critic could raise. It stays in this browser, and the AI then reads your work as a critic would." }),
     el("label", { for: "jg-take", class: "jg-label", text: "The objection you expect" }), attack,
     error, el("div", { class: "jg-actions" },
-      button("Save and ask for a critical read", true, save),
-      button("Skip", false, onSkip)),
+      button("Save and ask for a critical read", true, save), ...exitButtons(exits)),
     keyHint("Enter to save · Shift+Enter for a new line · Esc to go back"));
   submitOnEnter(attack, save);
   return { card, take: attack };
@@ -252,11 +260,17 @@ function closeModal(mounted: Mounted): void {
   mounted.host.remove();
 }
 
-function skipAndSend(mounted: Mounted): void {
-  JG.append(JG.skipEvent()).catch(logError("save"));
+// Sends the message without a view, noting only whether it was skipped or wasn't a judgement call.
+function sendWithout(event: JG.LogEvent, mounted: Mounted): void {
+  JG.append(event).catch(logError("save"));
   closeModal(mounted);
   send();
 }
+
+const exitsFor = (h: ReturnType<typeof holder>): Exits => ({
+  onSkip: () => sendWithout(JG.skipEvent(), h.mounted()),
+  onWrong: () => sendWithout(JG.misfireEvent(), h.mounted()),
+});
 
 // Adds a request to the message and sends it after the editor has caught up. Returns false if the site refused it.
 function addAndSend(text: string, mounted: Mounted): boolean {
@@ -299,7 +313,7 @@ function openGate(prompt: string): void {
     if (addAndSend(LEARN_REQUEST, h.mounted())) return;
     error.textContent = "Couldn't add this to your message here. Ask the AI yourself to explain the basics and test you first.";
   };
-  const { card, take } = gateCard(onSave, onLearn, () => skipAndSend(h.mounted()));
+  const { card, take } = gateCard(onSave, onLearn, exitsFor(h));
   h.set(openModal(card, take));
 }
 
@@ -316,7 +330,7 @@ function openReview(): void {
     }
     openNote("The objection you expected", attack, "Compare it with the AI's list before this goes out.");
   };
-  const { card, take } = reviewCard(onSave, () => skipAndSend(h.mounted()));
+  const { card, take } = reviewCard(onSave, exitsFor(h));
   h.set(openModal(card, take));
 }
 

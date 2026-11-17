@@ -257,3 +257,24 @@ test("in the panel, Enter saves and sends, Shift+Enter doesn't, and number keys 
   assert.deepEqual(p.sent, ["click"]);
   assert.equal(p.stored.events[0].confidence, 80);
 });
+
+test("Not a judgement call sends the message and logs a misfire, which isn't counted as a skip", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.send();
+  p.button("Not a judgement call").click();
+  assert.deepEqual(p.sent, ["click"]);
+  await tick();
+  assert.deepEqual(p.stored.events.map((e) => [e.event, e.source]), [["misfire", "browser"]]);
+  assert.ok(!JSON.stringify(p.stored.events).includes("startup"), "nothing about the message is kept");
+});
+
+test("turning a site off in settings lets its messages through", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  await p.w.chrome.storage.local.set({ sites: { "chatgpt.com": false } });
+  await tick();
+  p.send();
+  assert.deepEqual(p.sent, ["click"]);
+  assert.equal(p.shadow(), null);
+});

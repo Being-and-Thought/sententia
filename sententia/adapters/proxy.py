@@ -67,6 +67,8 @@ def gate(body: dict) -> tuple:
     follow_up = any(trigger.has_marker(_text(m.get("content"))) for m in users[:-1])
     if status == "skip" and trigger.SKIP in last:
         ledger.skip("proxy")
+    if status == "wrong":
+        ledger.misfire("proxy")
     if status == "needs_take" and not follow_up and not _light_and_recent():
         return "reply", prompts.GATE_MESSAGE + prompts.PROXY_WAYS_OUT
     if status in REPLIES:

@@ -11,6 +11,9 @@ export const WINNERS: readonly Winner[] = ["me", "ai", "both", "neither"];
 export const FINALS: readonly Final[] = ["kept", "partway", "switched"];
 export const EVENTS_KEY = "events";
 export const ENABLED_KEY = "enabled";
+export const SITES_KEY = "sites"; // per-site on/off, by hostname. A site missing from it is on.
+export const SITE_HOSTS = ["chatgpt.com", "claude.ai"] as const; // must match manifest.json's matches
+export type SiteHost = (typeof SITE_HOSTS)[number];
 export const REVIEW_MARKER = RULES.review_marker;
 
 // One line of the log. Logs can be edited by hand or imported, so every field is checked by isEvent before use.
@@ -64,6 +67,7 @@ export interface Stats {
   partway_after_disagreeing_pct: number | null;
   kept_after_disagreeing_pct: number | null;
   skipped: number;
+  misfires: number;
   brier: number | null;
   brier_n: number;
   calibration: Band[];
@@ -79,12 +83,14 @@ const REVIEW_CUES = regex(RULES.review_cues);
 const L = RULES.levels;
 
 const INDEPENDENT = ["judge", "person"]; // who decided whether the AI agreed, when it wasn't the AI itself
-const DECISION_EVENTS = ["commit", "ai", "final", "resolve"]; // skips and drills are logged too, but aren't decisions
+const DECISION_EVENTS = ["commit", "ai", "final", "resolve"]; // skips, misfires and drills are logged too
+const VOID = "void"; // removes a decision from the record, for one saved by mistake
 const TAKE_RIGHT: readonly Winner[] = ["me", "both"];
 const CONFIDENCE_BUCKETS: readonly [number, number][] = [[0, 59], [60, 79], [80, 100]];
 const MAX_EVENTS = 5000; // oldest events are dropped beyond this, keeping chrome.storage well under its quota
 const MAX_TASK = 500;
 const MAX_TAKE = 1000;
+const MAX_IMPORT_LINES = 50_000;
 const RECORD_KEYS = ["task", "take", "source", "confidence", "agrees", "judged_by", "final", "winner"] as const;
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -126,6 +132,15 @@ export function skipEvent(): LogEvent {
   return { event: "skip", id: newId(), ts: now(), source: "browser" };
 }
 
+// The gate held a message that wasn't a judgement call. Like a skip, nothing about the message is kept.
+export function misfireEvent(): LogEvent {
+  return { event: "misfire", id: newId(), ts: now(), source: "browser" };
+}
+
+export function voidEvent(id: string): LogEvent {
+  return { event: VOID, id, ts: now() };
+}
+
 export function finalEvent(id: string, final: Final): LogEvent {
   return { event: "final", id, ts: now(), final };
 }
@@ -155,8 +170,9 @@ export function isEvent(e: unknown): e is LogEvent {
 // One record per decision, like store.records() in Python. Records whose commit was dropped by the cap are skipped.
 export function records(events: readonly LogEvent[]): DecisionRecord[] {
   const out = new Map<string, DecisionRecord>();
+  const voided = new Set(events.filter((e) => isEvent(e) && e.event === VOID).map((e) => e.id));
   for (const e of events) {
-    if (!isEvent(e) || !DECISION_EVENTS.includes(e.event)) continue;
+    if (!isEvent(e) || !DECISION_EVENTS.includes(e.event) || voided.has(e.id)) continue;
     const r = out.get(e.id) ?? { id: e.id, created: e.ts };
     out.set(e.id, Object.assign(r, pick(e)));
   }
@@ -234,6 +250,7 @@ export function stats(events: readonly LogEvent[]): Stats {
     partway_after_disagreeing_pct: pct(count(finals, (r) => r.final === "partway"), finals.length),
     kept_after_disagreeing_pct: pct(count(finals, (r) => r.final === "kept"), finals.length),
     skipped,
+    misfires: count(events, (e) => isEvent(e) && e.event === "misfire"),
     brier: brierScore,
     brier_n: brierN,
     calibration: calibration(rs),
@@ -244,6 +261,60 @@ export function stats(events: readonly LogEvent[]): Stats {
 
 export function toJsonl(events: readonly LogEvent[]): string {
   return events.filter(isEvent).map((e) => JSON.stringify(e)).join("\n") + "\n";
+}
+
+// The valid events in a JSONL log, such as one downloaded from here or written by the Python CLI.
+export function parseJsonl(text: string): LogEvent[] {
+  const out: LogEvent[] = [];
+  for (const line of text.split("\n").slice(0, MAX_IMPORT_LINES)) {
+    if (!line.trim()) continue;
+    try {
+      const e: unknown = JSON.parse(line);
+      if (isEvent(e)) out.push(e);
+    } catch {
+      // a half-written or foreign line, skipped like the Python reader does
+    }
+  }
+  return out;
+}
+
+const key = (e: LogEvent) => `${e.event}|${e.id}|${e.ts}`;
+
+// The incoming events that aren't already in existing, each once.
+export function newEvents(existing: readonly LogEvent[], incoming: readonly LogEvent[]): LogEvent[] {
+  const seen = new Set(existing.map(key));
+  const added: LogEvent[] = [];
+  for (const e of incoming) {
+    if (seen.has(key(e))) continue;
+    seen.add(key(e));
+    added.push(e);
+  }
+  return added;
+}
+
+// Adds a log's events to this browser's record in time order, keeping the newest within the cap.
+// Returns how many were new.
+export async function importEvents(text: string): Promise<number> {
+  const existing = await loadEvents();
+  const added = newEvents(existing, parseJsonl(text));
+  const merged = [...existing, ...added].sort((a, b) => a.ts - b.ts).slice(-MAX_EVENTS);
+  await chrome.storage.local.set({ [EVENTS_KEY]: merged });
+  return added.length;
+}
+
+export async function clearEvents(): Promise<void> {
+  await chrome.storage.local.remove(EVENTS_KEY);
+}
+
+export async function siteSettings(): Promise<Record<string, boolean>> {
+  const got = await chrome.storage.local.get(SITES_KEY);
+  const sites: unknown = got[SITES_KEY];
+  if (sites === null || typeof sites !== "object") return {};
+  return Object.fromEntries(Object.entries(sites).filter(([, on]) => typeof on === "boolean"));
+}
+
+export async function setSiteEnabled(host: string, on: boolean): Promise<void> {
+  await chrome.storage.local.set({ [SITES_KEY]: { ...(await siteSettings()), [host]: on } });
 }
 
 export async function loadEvents(): Promise<LogEvent[]> {
