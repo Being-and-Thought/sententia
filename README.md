@@ -18,6 +18,11 @@ If you don't know enough to judge yet, `!learn` asks the AI to explain the basic
 
 Personal, business and money decisions are gated, for example "should I…", "is it worth…", "X or keep Y" and "which offer…". Coding and tooling prompts are left alone unless you add a take yourself, and follow-ups in a conversation that already has a take are not gated again. The rules live in `sententia/trigger.py` and are checked against the labelled prompts in `tests/test_trigger.py`, so a prompt that gets gated wrongly should be added there.
 
+<p>
+  <img src="https://raw.githubusercontent.com/Joe-Speed/sententia/main/docs/screenshots/panel.png" alt="The browser panel asking for your view before the message is sent" width="49%">
+  <img src="https://raw.githubusercontent.com/Joe-Speed/sententia/main/docs/screenshots/terminal-home.png" alt="The sen home screen showing how often you wrote your view first" width="49%">
+</p>
+
 ## Where it runs
 
 | Part | What it does |
@@ -111,6 +116,7 @@ The log is kept at `~/.sententia/log.jsonl`, or wherever `SENTENTIA_LOG` points.
 pytest -q                              # Python core, adapters, and parity with the extension (needs the mcp extra and Node 22.18 or later)
 ruff check .
 cd extension && npm ci && npm test     # type-checks, builds, and runs the extension against a simulated chat page
+cd extension && npm run package       # zips for the Chrome Web Store (also Edge) and Firefox, in extension/dist
 ```
 
 The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`.
@@ -119,7 +125,11 @@ After changing `trigger.py`, run `python3 -m tests.test_extension --write` to re
 
 ## Not done yet
 
-The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. The team view works from shared files rather than a hosted service, and the browser extension doesn't run drills or produce summaries yet, so browser users export their log and use the CLI. There is no PyPI release yet, and no evidence yet that the gate improves decisions. The trial that would test it is described in [DIRECTION.md](DIRECTION.md).
+The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. The team view works from shared files rather than a hosted service, and the browser extension doesn't run drills or produce summaries yet, so browser users export their log and use the CLI. There is no PyPI or extension store release yet, and no evidence yet that the gate improves decisions. The trial that would test it is described in [DIRECTION.md](DIRECTION.md).
+
+## Privacy and security
+
+What is stored and where is set out in [PRIVACY.md](PRIVACY.md). To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## Licence
 

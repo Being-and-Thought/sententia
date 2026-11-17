@@ -1,4 +1,6 @@
 """The site builds from the repo's Markdown: python3 -m tests.test_web (or pytest)."""
+import re
+
 from web import build
 
 
@@ -15,7 +17,8 @@ def test_markdown_subset():
 def test_site_builds_with_every_page():
     out = build.build()
     for name, _ in build.PAGES.values():
-        assert '.md"' not in (out / name).read_text(), f"{name} links to a Markdown file"
+        local_md = re.search(r'href="(?!https://)[^"]*\.md"', (out / name).read_text())
+        assert not local_md, f"{name} links to a Markdown file in the repo: {local_md.group()}"
     assert "sen install" in (out / "index.html").read_text()
 
 

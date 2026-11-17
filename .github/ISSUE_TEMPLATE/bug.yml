@@ -1,0 +1,25 @@
+name: Something isn't working
+description: A bug in the extension, the terminal commands or the Claude Code hook
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options: [Browser extension, Terminal (sen), Claude Code hook, API proxy, MCP server]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+  - type: input
+    id: version
+    attributes:
+      label: Version, browser or OS
+      placeholder: "sen version, or Chrome 131 on macOS"

@@ -17,8 +17,10 @@ PAGES = {  # Markdown source -> page, and the short label used in the nav
     "README.md": ("guide.html", "Guide"),
     "RESEARCH.md": ("research.html", "Research"),
     "DIRECTION.md": ("direction.html", "Direction"),
+    "PRIVACY.md": ("privacy.html", "Privacy"),
 }
-LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/blob/main/LICENSE"}
+LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/blob/main/LICENSE",
+                                                          "SECURITY.md": f"{REPO}/blob/main/SECURITY.md"}
 
 SITE_CSS = """
 body { padding-top:24px; }
