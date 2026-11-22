@@ -144,7 +144,7 @@ def browser_pages(work: Path, events: list[dict]) -> None:
     ext = ROOT / "extension"
     if not (ext / "build" / "content.js").exists():
         sys.exit("Build the extension first: cd extension && npm run build")
-    for name in ("build", "icons"):
+    for name in ("build",):
         shutil.copytree(ext / name, work / name, dirs_exist_ok=True)
     for name in ("panel.css", "welcome.html"):
         shutil.copy(ext / name, work / name)
