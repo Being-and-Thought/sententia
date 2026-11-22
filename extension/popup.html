@@ -41,6 +41,7 @@
   .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .danger { background: var(--error); border-color: var(--error); color: var(--accent-ink); }
+  .drill { margin: 18px 0 0; font-weight: 600; }
   .links { display: flex; justify-content: space-between; margin-top: 18px; font-size: 13px; }
   a { color: inherit; text-underline-offset: 3px; }
 </style>
@@ -63,6 +64,7 @@
     <div class="jg-actions">
       <button type="button" class="jg-secondary" id="export">Download log</button>
       <label class="jg-secondary file">Import a log<input type="file" id="import" accept=".jsonl,.json,.txt"></label>
+      <button type="button" class="jg-secondary" id="summary">Download team summary</button>
       <button type="button" class="jg-secondary" id="clear">Delete all data</button>
     </div>
     <div id="confirm" hidden>
@@ -72,8 +74,9 @@
         <button type="button" class="jg-secondary" id="confirm-no">Cancel</button>
       </div>
     </div>
-    <p class="muted note">Everything stays in this browser. The terminal can read a downloaded log with sen import.</p>
+    <p class="muted note">Everything stays in this browser. The terminal can read a downloaded log with sen import. A team summary holds monthly counts only, with none of your views, for a team report.</p>
   </details>
+  <p class="drill"><a href="drill.html" target="_blank">Practise spotting the AI's mistakes</a></p>
   <div class="links">
     <a href="https://github.com/Joe-Speed/sententia/blob/main/RESEARCH.md" target="_blank" rel="noopener">Why it asks first</a>
     <a href="https://github.com/Joe-Speed/sententia/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>

@@ -110,7 +110,7 @@ In a drill you answer each question yourself first, then read an AI answer and s
 
 ## Team view
 
-Each person runs `sen summary me.json` and shares the file. It holds monthly counts only, such as how many decisions, agreements, switches, skips and drill cases there were, with no takes, questions, answers or ids. Whoever compiles the report runs `sen team *.json`, which refuses to combine fewer than five people so no one's figures can be picked out. The team report shows the catch rate on planted mistakes, false alarms, how often people switch to the AI or move partway, how often the gate is skipped, how many verdicts were checked independently, and calibration, month by month, with a note on how the figures relate to Article 14 of the EU AI Act. Nothing is sent anywhere, so collecting the files is up to the team.
+Each person runs `sen summary me.json` and shares the file. It holds monthly counts only, such as how many decisions, agreements, switches, skips and drill cases there were, with no takes, questions, answers or ids. Whoever compiles the report runs `sen team *.json`, which refuses to combine fewer than five people so no one's figures can be picked out. The team report shows the catch rate on planted mistakes, false alarms, how often people switch to the AI or move partway, how often the gate is skipped, how many verdicts were checked independently, and calibration, month by month, with a note on how the figures relate to Article 14 of the EU AI Act. Nothing is sent anywhere, so collecting the files is up to the team. In the browser extension, "Download team summary" under Settings and your data makes the same file, and "Practise spotting the AI's mistakes" runs the statistics drill or your own drills file.
 
 The log is kept at `~/.sententia/log.jsonl`, or wherever `SENTENTIA_LOG` points. Decisions more than a week old without an outcome are listed under the next gate message or answer until you record one.
 
@@ -123,7 +123,7 @@ cd extension && npm ci && npm test     # type-checks, builds, and runs the exten
 cd extension && npm run package       # zips for the Chrome Web Store (also Edge) and Firefox, in extension/dist
 ```
 
-The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`.
+The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`, and published to GitHub Pages on every push to main.
 
 To remake the screenshots in `docs/screenshots` from a made-up record, build the extension and run `python3 docs/screenshots/make.py` (it needs `pyte`, `pillow` and Chrome).
 
@@ -131,7 +131,11 @@ After changing `trigger.py`, run `python3 -m tests.test_extension --write` to re
 
 ## Not done yet
 
-The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. The team view works from shared files rather than a hosted service, and the browser extension doesn't run drills or produce summaries yet, so browser users export their log and use the CLI. There is no PyPI or extension store release yet, and no evidence yet that the gate improves decisions. The trial that would test it is described in [DIRECTION.md](DIRECTION.md).
+The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. The team view works from shared files rather than a hosted service. There is no PyPI or extension store release yet, and no evidence yet that the gate improves decisions. The trial that would test it is described in [DIRECTION.md](DIRECTION.md).
+
+## Contributing
+
+Sententia is open source, and issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set it up, what the tests check and how changes are reviewed. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Privacy and security
 

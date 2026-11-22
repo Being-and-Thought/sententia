@@ -59,7 +59,7 @@ Each of the changes above now exists in a first form that individuals and a tria
 - **The independent judge.** It works with any OpenAI-compatible endpoint, such as Gemini or OpenAI, and is used by the proxy and by a new Claude Code hook that runs when Claude finishes answering. Every verdict records who made it, and the report marks the ones the answering model made itself.
 - **Honest outcomes.** The personal and team reports show a Brier score and say when a band or score rests on too few decisions.
 
-What remains is everything that depends on the trial: a hosted gateway for organisations, accounts, consent flows beyond the counts-only summary, and drills and summaries inside the browser extension.
+What remains is everything that depends on the trial: a hosted gateway for organisations, accounts and consent flows beyond the counts-only summary. Drills and team summaries now work in the browser extension as well as the terminal.
 
 ## What has to be true first
 

@@ -20,7 +20,9 @@ PAGES = {  # Markdown source -> page, and the short label used in the nav
     "PRIVACY.md": ("privacy.html", "Privacy"),
 }
 LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/blob/main/LICENSE",
-                                                          "SECURITY.md": f"{REPO}/blob/main/SECURITY.md"}
+                                                          "SECURITY.md": f"{REPO}/blob/main/SECURITY.md",
+                                                          "CONTRIBUTING.md": f"{REPO}/blob/main/CONTRIBUTING.md",
+                                                          "CODE_OF_CONDUCT.md": f"{REPO}/blob/main/CODE_OF_CONDUCT.md"}
 
 SITE_CSS = """
 body { padding-top:24px; }
@@ -33,6 +35,7 @@ a { color:var(--teal); }
 @media (max-width:520px) { .prose, .hero { padding:28px 18px; border-radius:28px; } }
 .prose h1 { margin-top:0; } .prose h2 { margin:40px 0 12px; }
 .prose p, .prose li { max-width:68ch; }
+.prose img { max-width:100%; height:auto; border-radius:16px; }
 pre { background:var(--bg); border:2px solid var(--line); border-radius:16px; padding:16px; overflow-x:auto; }
 pre code, .prose code { white-space:pre; font-size:13px; }
 .prose p code, .prose li code, .prose td code { white-space:normal; background:var(--bg);
@@ -102,14 +105,18 @@ def markdown(text: str) -> str:
             else:
                 block.append(line)
             continue
-        new = ("code" if line.startswith("```") else "h" if line.startswith("#") else "table" if line.startswith("|")
+        new = ("code" if line.startswith("```") else "h" if line.startswith("#")
+               else "html" if line.lstrip().startswith("<") else "table" if line.startswith("|")
                else "ul" if line.startswith("- ") else None if not line.strip() else "p")
-        if new != kind or new in ("h", "code"):
+        if new != kind or new in ("h", "code", "html"):
             flush()
             kind = new
         if new == "h":
             level = len(line) - len(line.lstrip("#"))
             html.append(f"<h{level}>{inline(line[level:].strip())}</h{level}>")
+            kind = None
+        elif new == "html":  # raw HTML in the repo's own Markdown, such as the screenshots, passes through
+            html.append(line.strip())
             kind = None
         elif new in ("p", "table"):
             block.append(line)

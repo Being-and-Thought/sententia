@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Error drills in the browser extension, from the popup's "Practise spotting the AI's mistakes", with the statistics drill built in or your own drills file.
+- "Download team summary" in the extension makes the same counts-only file as `sen summary`, so browser users can join a team report.
+- The website is published to GitHub Pages, and the screenshots now show on the guide page.
+- CONTRIBUTING.md and a code of conduct.
+
 - `sen import` and the extension's "Import a log" bring the browser and terminal records together.
 - `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.
 - "Not a judgement call" in the panel, `wrong` in Claude Code and `!wrong` in the proxy, counted separately from skips.

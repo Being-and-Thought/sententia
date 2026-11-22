@@ -33,6 +33,8 @@ export interface LogEvent {
   winner?: Winner;
   flawed?: boolean;
   said_flawed?: boolean;
+  case?: string;
+  objection?: string;
 }
 
 export interface DecisionRecord {
@@ -92,6 +94,15 @@ const MAX_EVENTS = 5000; // oldest events are dropped beyond this, keeping chrom
 const MAX_TASK = 500;
 const MAX_TAKE = 1000;
 const MAX_IMPORT_LINES = 50_000;
+const MAX_DRILL_TEXT = 1000;
+const MAX_DRILL_CASES = 50; // the same limits as sententia/drill.py
+const MAX_DRILL_FIELD = 4000;
+const DRILL_FIELDS = ["id", "question", "ai_answer", "explanation"] as const;
+export const SUMMARY_KEY = "sententia_summary";
+const SUMMARY_VERSION = 1;
+const SUMMARY_COUNTS = ["decisions", "compared", "agreed", "independently_judged", "finals_after_disagreeing",
+  "switched", "partway", "skips", "scored", "brier_sum", "drill_flawed", "drill_caught", "drill_sound",
+  "drill_false_alarm"] as const; // the same keys, in the same order, as COUNTS in sententia/team.py
 const RECORD_KEYS = ["task", "take", "source", "confidence", "agrees", "judged_by", "final", "winner"] as const;
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -136,6 +147,34 @@ export function skipEvent(): LogEvent {
 // The gate held a message that wasn't a judgement call. Like a skip, nothing about the message is kept.
 export function misfireEvent(): LogEvent {
   return { event: "misfire", id: newId(), ts: now(), source: "browser" };
+}
+
+// One error-drill case, like ledger.record_drill() in Python.
+export function drillEvent(caseId: string, flawed: boolean, saidFlawed: boolean, take: string,
+  objection: string): LogEvent {
+  return { event: "drill", id: newId(), ts: now(), case: caseId.slice(0, 100), flawed, said_flawed: saidFlawed,
+    take: take.slice(0, MAX_DRILL_TEXT), objection: objection.slice(0, MAX_DRILL_TEXT) };
+}
+
+export interface DrillCase { id: string; question: string; ai_answer: string; flawed: boolean; explanation: string }
+
+// The cases in a drills file, checked like drill.load() in Python. Throws an Error naming the first problem.
+export function parseDrills(text: string): DrillCase[] {
+  let cases: unknown;
+  try {
+    cases = JSON.parse(text);
+  } catch {
+    throw new Error("That file isn't valid JSON.");
+  }
+  if (!Array.isArray(cases) || !cases.length) throw new Error("A drills file holds a list of cases.");
+  if (cases.length > MAX_DRILL_CASES) throw new Error(`A drill can have at most ${MAX_DRILL_CASES} cases.`);
+  cases.forEach((c: unknown, n) => {
+    const o = (c ?? {}) as Record<string, unknown>;
+    const ok = typeof c === "object" && typeof o.flawed === "boolean" && DRILL_FIELDS.every((f) =>
+      typeof o[f] === "string" && (o[f] as string).trim() !== "" && (o[f] as string).length <= MAX_DRILL_FIELD);
+    if (!ok) throw new Error(`Case ${n + 1} needs text for ${DRILL_FIELDS.join(", ")} and true or false for flawed.`);
+  });
+  return cases as DrillCase[];
 }
 
 export function voidEvent(id: string): LogEvent {
@@ -258,6 +297,50 @@ export function stats(events: readonly LogEvent[]): Stats {
     drills: drillStats(events),
     unresolved: rs.filter((r) => r.winner === undefined).map((r) => r.id),
   };
+}
+
+const month = (ts: number) => {
+  const d = new Date(ts * 1000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
+// Monthly counts with nothing that identifies a decision, like team.summary() in Python, for sen team to combine.
+type MonthCounts = Record<(typeof SUMMARY_COUNTS)[number], number>;
+
+export function summary(events: readonly LogEvent[]): { [SUMMARY_KEY]: number; months: Record<string, MonthCounts> } {
+  const months: Record<string, MonthCounts> = {};
+  const at = (ts: number) => (months[month(ts)] ??=
+    Object.fromEntries(SUMMARY_COUNTS.map((k) => [k, 0])) as MonthCounts);
+  for (const r of records(events)) {
+    const m = at(r.created);
+    m.decisions++;
+    if (typeof r.agrees === "boolean") {
+      m.compared++;
+      m.agreed += Number(r.agrees);
+      m.independently_judged += Number(INDEPENDENT.includes(r.judged_by ?? ""));
+      if (!r.agrees && r.final !== undefined) {
+        m.finals_after_disagreeing++;
+        m.switched += Number(r.final === "switched");
+        m.partway += Number(r.final === "partway");
+      }
+    }
+    if (r.winner !== undefined && r.confidence !== undefined) {
+      m.scored++;
+      m.brier_sum += (r.confidence / 100 - (tookRight(r) ? 1 : 0)) ** 2;
+    }
+  }
+  for (const e of events) {
+    if (!isEvent(e)) continue;
+    if (e.event === "skip") at(e.ts).skips++;
+    if (e.event === "drill" && typeof e.flawed === "boolean") {
+      const m = at(e.ts);
+      m[e.flawed ? "drill_flawed" : "drill_sound"]++;
+      m[e.flawed ? "drill_caught" : "drill_false_alarm"] += Number(e.said_flawed === true);
+    }
+  }
+  for (const m of Object.values(months)) m.brier_sum = Math.round(m.brier_sum * 1e4) / 1e4;
+  const sorted = Object.fromEntries(Object.entries(months).sort(([a], [b]) => a.localeCompare(b)));
+  return { [SUMMARY_KEY]: SUMMARY_VERSION, months: sorted };
 }
 
 export function toJsonl(events: readonly LogEvent[]): string {

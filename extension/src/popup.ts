@@ -15,7 +15,7 @@ function tile(label: string, value: string): HTMLElement {
 }
 
 function renderStats(s: JG.Stats): void {
-  if (!(s.decisions || s.skipped || s.misfires)) {
+  if (!(s.decisions || s.skipped || s.misfires || s.drills.cases)) {
     byId("tiles", HTMLElement).replaceChildren(el("div", { class: "empty" },
       el("p", { class: "empty-title", text: JG.EMPTY.title }), el("p", { class: "muted", text: JG.EMPTY.note })));
     return;
@@ -25,7 +25,8 @@ function renderStats(s: JG.Stats): void {
     tile("You kept your view, when the AI disagreed", fmt(s.kept_after_disagreeing_pct)),
     tile("You switched, when it disagreed" + (s.partway_after_disagreeing_pct
       ? `, and moved partway ${fmt(s.partway_after_disagreeing_pct)}` : ""), fmt(s.switched_after_disagreeing_pct)),
-    tile("Views written first", String(s.decisions)));
+    tile("Views written first", String(s.decisions)),
+    ...(s.drills.flawed ? [tile("Planted mistakes caught, in drills", fmt(s.drills.caught_pct))] : []));
   const bands = s.calibration.filter((b) => b.n);
   const calibration = byId("calibration", HTMLElement);
   if (!bands.length) {
@@ -100,6 +101,15 @@ async function exportLog(): Promise<void> {
   URL.revokeObjectURL(link.href);
 }
 
+// Monthly counts only, for a team report: sen team combines five or more of these.
+async function exportSummary(): Promise<void> {
+  const text = JSON.stringify(JG.summary(await JG.loadEvents()), null, 2) + "\n";
+  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })),
+    download: "sententia-summary.json" });
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 async function importLog(input: HTMLInputElement): Promise<void> {
   const file = input.files?.[0];
   input.value = ""; // so choosing the same file again still fires
@@ -137,6 +147,7 @@ async function init(): Promise<void> {
   toggle.checked = await JG.isEnabled();
   toggle.addEventListener("change", () => { JG.setEnabled(toggle.checked).catch(showError); });
   byId("export", HTMLElement).addEventListener("click", () => { exportLog().catch(showError); });
+  byId("summary", HTMLElement).addEventListener("click", () => { exportSummary().catch(showError); });
   const file = byId("import", HTMLInputElement);
   file.addEventListener("change", () => {
     importLog(file).catch((e: unknown) => {

@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 
 LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
-from sententia import ledger, prompts, store, trigger  # noqa: E402
+from sententia import ledger, prompts, store, team, trigger  # noqa: E402
 from tests.test_trigger import GATE, PASS, TAKES  # noqa: E402
 
 EXT = Path(__file__).resolve().parent.parent / "extension"
@@ -92,9 +92,23 @@ def test_stats_parity():
     ledger.record_drill("d2", False, False, "my answer", "")
     events = [json.loads(line) for line in store.path().read_text().splitlines()]
     js = _node("const e = JSON.parse((await import('fs')).readFileSync(0, 'utf8'));"
-               "const s = JG.stats(e); console.log(JSON.stringify({s, level: JG.gateLevel(s)}));", events)
+               "const s = JG.stats(e); console.log(JSON.stringify({s, level: JG.gateLevel(s), "
+               "summary: JG.summary(e)}));", events)
     assert js["s"] == ledger.stats(), (js["s"], ledger.stats())
     assert js["level"] == ledger.gate_level()
+    assert js["summary"] == team.summary(), "the browser's team summary must match sen summary"
+
+
+def test_drill_file_checks():
+    if not shutil.which("node"):
+        return print("skipped: node not installed")
+    good = (Path(__file__).resolve().parent.parent / "drills" / "statistics.json").read_text()
+    bad = json.dumps([{"id": "x", "question": "q", "ai_answer": "a", "explanation": "e"}])  # no flawed
+    js = _node("const i = JSON.parse((await import('fs')).readFileSync(0, 'utf8'));"
+               "const tryParse = (t) => { try { return JG.parseDrills(t).length; } catch (e) { return e.message; } };"
+               "console.log(JSON.stringify(i.map(tryParse)));", [good, bad, "[]", "nope"])
+    assert js[0] == len(json.loads(good))
+    assert all(isinstance(m, str) for m in js[1:]), js
 
 
 if __name__ == "__main__":
@@ -104,4 +118,5 @@ if __name__ == "__main__":
     test_rules_in_sync()
     test_trigger_parity()
     test_stats_parity()
+    test_drill_file_checks()
     print("ok")
