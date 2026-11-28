@@ -225,7 +225,6 @@ COMMANDS = (
         ("report", "the same record as a page in your browser"),
         ("list", "every decision and its id"),
         ("final <id> kept", "after the answer: kept, partway or switched"),
-        ("resolve <id> me", "once you know: me, ai, both or neither"),
         ("import <file>", "add the log downloaded from the browser"),
         ("delete <id>", "remove one decision"),
         ("clear", "delete your whole record"),
@@ -236,10 +235,9 @@ COMMANDS = (
         ("team <files>", "combine summaries from 5 or more people"),
     )),
     ("What the words mean", (
-        ("take", "your own answer and why, written before the AI's"),
+        ("take", "your answer and why, before the AI's"),
         ("attack", "the strongest objection a critic could raise"),
         ("(70%)", "how sure you are"),
-        ("outcome", "who turned out right"),
     )),
     ("When Claude Code holds a question", (
         ("take: ...", "reply with your take, and Claude answers"),

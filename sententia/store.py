@@ -81,10 +81,10 @@ def clear() -> None:
         f.unlink(missing_ok=True)
 
 
-WINNERS = ("me", "ai", "both", "neither")
 # After reading the answer: kept your own view, moved partway towards the AI's, or switched to it.
 FINALS = ("kept", "partway", "switched")
-DECISION_EVENTS = ("commit", "ai", "final", "resolve")  # skips, misfires and drills are logged too
+DECISION_EVENTS = ("commit", "ai", "final")  # skips, misfires and drills are logged too; older logs
+# may hold "resolve" events (who turned out right), which are no longer recorded and are ignored
 VOID = "void"  # removes a decision from the record, for one saved by mistake
 # The log can come from the browser extension's download, so fields are checked before anything uses them.
 FIELDS = {
@@ -92,7 +92,6 @@ FIELDS = {
     "confidence": lambda v: type(v) is int and 0 <= v <= 100,
     "agrees": lambda v: v is None or type(v) is bool,
     "final": lambda v: v in FINALS,
-    "winner": lambda v: v in WINNERS,
 }
 
 
@@ -113,7 +112,7 @@ def events() -> list[dict]:
 
 
 def records() -> dict[str, dict]:
-    """One record per decision, folding its commit, ai, final and resolve events together."""
+    """One record per decision, folding its commit, ai and final events together."""
     out: dict[str, dict] = {}
     log = events()
     void = {e["id"] for e in log if e.get("event") == VOID}

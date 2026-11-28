@@ -4,13 +4,13 @@ Where a figure comes from press coverage or a summary rather than the paper itse
 
 ## The argument
 
-People reach for AI under several pressures at once. AI output reads as fluent, confident and objective, so people defer to it even when they know the subject well. The AI's suggestion also becomes the default option, and defaults tend to stick, as the gap in organ donation rates between countries with opt-in and opt-out registration shows (Johnson and Goldstein, 2003). Hard thinking gets handed off whenever a cheap alternative exists, and the skills that thinking used to exercise weaken over time, which Bainbridge (1983) described for industrial automation long before AI: the operator is left to monitor the system and handle its rare, hardest failures, with skills that have faded because the automation does the everyday work. On top of this, when people are judged on output and speed, the rational choice is to delegate to the fastest producer, and because AI-assisted wrong answers are more polished, the errors are harder for anyone reviewing the work to see.
+People defer to AI for several reasons at once. Its answers read as fluent, confident and objective, so people defer even on subjects they know well. Its suggestion becomes the default, and defaults stick: organ donation rates differ widely between countries with opt-in and opt-out registration (Johnson and Goldstein, 2003). Hard thinking gets handed off whenever something cheaper is available, and skills that are not used fade. Bainbridge (1983) saw this in industrial automation: the operator is left to watch the system and handle its rare, hardest failures, with skills the automation has let decay. And where people are judged on speed and output, delegating to the fastest producer is the rational choice, while the AI's wrong answers are polished enough that a reviewer struggles to see them.
 
-The result is that people choose worse options because an AI recommended them, gradually lose the skills they would need to catch the AI's mistakes, and are often unaware of either. Sententia is a cognitive forcing function applied at the moment of delegation. It asks for your own view before the AI answers, and then keeps a record of who turned out to be right.
+So people choose worse options because an AI recommended them, slowly lose the skill they would need to catch its mistakes, and often notice neither. Sententia intervenes at the moment of delegation. It asks for your view before the AI answers, and keeps a record of whether you stood by it.
 
-The studies from 2026 suggest this is not a problem newer models have grown out of. Newer models are somewhat less sycophantic than earlier ones, yet the problem was never only the model. Much of it lies in how people treat advice, and that does not change when the model improves. If anything it becomes harder to manage, because a better model is right more often, people learn to trust it more, and the mistakes it still makes become rarer and so easier to miss.
+Better models do not make this go away. The 2026 studies find newer models somewhat less sycophantic, but much of the problem lies in how people treat advice. A better model is right more often, so people trust it more, and the mistakes it still makes are rarer and easier to miss.
 
-So the aim is not to make people trust AI less. It is to keep their own judgement in use, so they can still tell when the AI is right and when it is not, and to keep a record that shows them over time where their judgement and the AI's each deserve more weight.
+The aim is not to make people trust AI less. It is to keep their own judgement in use, so they can still tell when the AI is wrong, and to show them over time how often they hold to their view and how often they hand it over.
 
 ## People follow AI advice, including bad advice
 
@@ -31,7 +31,7 @@ So the aim is not to make people trust AI less. It is to keep their own judgemen
 | Dell'Acqua et al. (2023, *Organization Science* 2026). "Navigating the Jagged Technological Frontier." HBS Working Paper 24-013 | With 758 BCG consultants, AI helped on tasks inside its competence, with 12.2% more tasks completed and 25.1% faster work. On a task outside it, 84.5% were correct without AI against 60% to 71% with it, and the wrong answers were more coherent and confident, which hides them from supervisors. |
 | Otis, Clarke, Delecourt, Holtz and Koning (2024). "The Uneven Impact of Generative AI on Entrepreneurial Performance." [Summary](https://www.hks.harvard.edu/centers/cid/publications/uneven-impact-generative-ai-entrepreneurial-performance) | Among 640 Kenyan entrepreneurs given a GPT-4 mentor, the average effect was zero. High performers gained around 15% to 20% and low performers did around 8% to 10% worse, because only the high performers could filter out bad advice. |
 | Dratsch et al. (2023). "Automation Bias in Mammography." *Radiology.* [RSNA](https://www.rsna.org/media/press/i/2432) | When the AI suggested the wrong category, radiologists' accuracy fell from about 80% to 20% for inexperienced readers and to 45.5% for very experienced ones. Experience cushioned the effect without removing it. |
-| Becker, Rush, Barnes and Rein, METR (2025). [arXiv 2507.09089](https://arxiv.org/abs/2507.09089) | Sixteen experienced open-source developers were 19% slower on 246 real tasks with AI, after predicting they would be 24% faster, and still believed afterwards that they had been 20% faster. |
+| Becker, Rush, Barnes and Rein, METR (2025). [arXiv 2507.09089](https://arxiv.org/abs/2507.09089) | Sixteen experienced open-source developers were 19% slower on 246 tasks from their own projects with AI, after predicting they would be 24% faster, and still believed afterwards that they had been 20% faster. |
 
 ## Offloading weakens the skills needed to catch errors
 
@@ -58,31 +58,31 @@ So the aim is not to make people trust AI less. It is to keep their own judgemen
 
 ## What works
 
-Buçinca, Malaya and Gajos (2021), "To Trust or to Think" ([arXiv 2102.09692](https://arxiv.org/abs/2102.09692)), found with 199 participants that making people decide before seeing the AI's answer, or slowing them down, reduced overreliance more than explanations did, and that explanations alone could increase it. The catch is that people liked the most effective designs least, and the benefit was largest for people who enjoy thinking things through. BIT's 2025 main report ([PDF](https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf)) reaches a similar view, noting that thinking independently before using an LLM preserved reasoning effort and originality, and framing the goal as appropriate reliance rather than less reliance.
+Buçinca, Malaya and Gajos (2021), "To Trust or to Think" ([arXiv 2102.09692](https://arxiv.org/abs/2102.09692)), found with 199 participants that making people decide before seeing the AI's answer, or slowing them down, reduced overreliance more than explanations did, and that explanations alone could increase it. People liked the most effective designs least, and the benefit was largest for those who enjoy thinking things through. BIT's 2025 main report ([PDF](https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf)) agrees: thinking independently before using an LLM preserved reasoning effort and originality. It frames the goal as appropriate reliance, not less reliance.
 
-Friction that comes after the AI has answered does not work, as BIT's checking screen, Bayreuth's conflict-of-interest disclosure and the analysts who never noticed the planted lean all show, because by then the person is anchored on the answer. What helps is getting the person's own judgement down before the AI answers.
+Friction after the AI has answered does not work. BIT's checking screen, Bayreuth's conflict-of-interest disclosure and the analysts who never noticed the planted lean all show it: by then the person is anchored on the answer. What helps is getting their judgement down before they see it.
 
 ## How the design follows from the evidence
 
-**Asking for your view first.** The gate holds a judgement call until you have written what you would do and why, which is the forcing function Buçinca and colleagues tested and the timing BIT recommends.
+The gate holds a judgement call until you have written what you would do and why. This is the forcing function Buçinca and colleagues tested, at the timing BIT recommends.
 
-**Rejecting vague takes.** A take that is too short, or that hands the decision back with "not sure" or "you decide", is sent back once with a nudge to commit to a best guess. Asking people to produce something is more useful than asking whether they understand, since almost everyone says yes.
+A take that is too short, or that hands the decision back with "not sure" or "you decide", is returned once with a request for your best guess. Asking people to produce something tells you more than asking whether they understand, since almost everyone says they do.
 
-**Hiding your take from the model.** The proxy and the browser extension keep your take away from the AI, so it cannot simply agree with you. Conlon and Schwardmann found that this mirroring weakens the benefit of advice, and the AI Security Institute found that it grows the more certain the user sounds, which is exactly what a committed take with a confidence figure would signal. In the Claude Code hook the take is part of the prompt, so the model can see it and is only told to form its own view first, which is the kind of instruction the Institute found works poorly.
+The proxy and the browser extension keep your take from the AI, so it cannot simply agree with you. Conlon and Schwardmann found that this mirroring weakens the benefit of advice, and the AI Security Institute found it grows with the user's stated certainty, which is exactly what a committed take with a confidence figure signals. In the Claude Code hook the take is part of the prompt. The model can see it and is only told to form its own view first, the kind of instruction the Institute found works poorly.
 
-**Gating only judgement calls, with a one-step skip.** Buçinca found people dislike effective friction, and BIT's reflective arm lost a third of its participants, so the gate fires only on prompts that look like decisions, leaves coding work alone, and can be skipped or switched off at any point.
+The gate fires only on prompts that look like decisions, leaves coding work alone, and can be skipped or switched off at any point. Buçinca found people dislike effective friction, and BIT's reflective arm lost a third of its participants.
 
-**The other-side run.** With `!other`, the proxy asks a separate run to assume the obvious answer is wrong. It never sees the first answer, so the gap between the two shows how much the answer depends on framing.
+With `!other`, the proxy asks a separate run to assume the obvious answer is wrong. It never sees the first answer, so the gap between the two shows how much the answer depends on framing.
 
-**Learning first.** With `!learn`, the AI explains the basics, points to sources and tests you before giving any view. This follows Bastani and colleagues and Shen and Tamkin, where guided engagement protected learning and plain delegation did not.
+With `!learn`, the AI explains the basics, points to sources and tests you before giving a view. This follows Bastani and colleagues and Shen and Tamkin, where guided engagement protected learning and plain delegation did not.
 
-**Recording whether you switched.** After reading the answer you can record whether you kept your view or switched to the AI's. The share of disagreements where you switched is a direct measure of the anchoring the studies describe.
+After reading the answer you record whether you kept your view, moved partway or switched. The share of disagreements where you switched measures the anchoring the studies describe.
 
-**Tracking outcomes and confidence.** Recording who turned out right, and how sure you said you were, shows whether your confidence is calibrated and whether your judgement or the AI's deserves more weight in a given area. Lee and colleagues found that confidence in oneself went with more critical thinking, and calibrated confidence is what makes that useful.
+Sententia does not score whether your view turned out right. A sound judgement can go badly through luck, and scoring outcomes would teach people to defer whenever the AI looks more likely to be right, which is the habit the tool exists to break. Lee and colleagues found that confidence in oneself went with more critical thinking, so the record shows how often you used your own judgement, not how often it paid off.
 
 ## Caveats and open questions
 
-The Wharton follow rate and confidence figures come from press coverage and should be checked against the paper. The Cheng paper and a CHI 2026 study of guided reflection could not be read in full, so they are cited from summaries or left out. There is not yet any evidence that Sententia itself improves decisions, so the next step is a small trial comparing decisions made with and without it, measuring calibration and how often people catch the AI's errors rather than how much they like the tool.
+The Wharton follow rate and confidence figures come from press coverage and should be checked against the paper. The Cheng paper and a CHI 2026 study of guided reflection could not be read in full, so they are cited from summaries or left out. There is no evidence yet that Sententia itself improves decisions. The next step is a small trial comparing decisions made with and without it, measuring how often people catch the AI's errors and hold to their own view, not how much they like the tool.
 
 ## References
 

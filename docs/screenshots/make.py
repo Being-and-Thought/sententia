@@ -31,18 +31,18 @@ CROP_MARGIN = 56
 DAY = 86400
 QUESTION = "Should I accept the startup's offer, or stay where I am?"
 VIEW = "Stay, because the startup only has six months of runway and I'd be giving up the pension match."
-SAMPLE = [  # question, view, how sure, AI agreed, final choice, outcome, days ago
-    ("should I accept the startup's offer or stay where I am", "stay, because the startup only has six months of runway", 70, False, "kept", "me", 41),
-    ("which of these two flats should we rent", "the cheaper one, because the commute difference is only ten minutes", 80, True, "kept", "both", 38),
-    ("should we launch the pricing change in March or wait for Q2", "wait, because support can't absorb it before the hire starts", 60, False, "switched", "ai", 33),
-    ("is this survey sample big enough to report the regional split", "no, because two regions have fewer than 40 responses", 85, True, "kept", "me", 29),
-    ("should I refinance now or wait for the rate decision", "wait, because the fee eats most of the saving", 55, False, "partway", "neither", 26),
-    ("which candidate should we hire for the analyst role", "Priya, because her case study caught the seasonality", 75, True, "kept", "me", 21),
-    ("should I sell the car or keep it another year", "keep it, because it's paid off and reliable", 90, True, "kept", "both", 17),
-    ("should we move the team offsite to the spring", "yes, because half the team is away in January", 65, False, "kept", "me", 12),
-    ("is the drop in sign-ups a real trend or noise", "noise, because it is within last year's weekly range", 50, False, "switched", None, 6),
-    ("should I take the part-time course this term", "not this term, because the deadline overlaps with the audit", 70, True, None, None, 3),
-    ("which supplier should we renew with", "the current one, because switching costs outweigh the 4% saving", 60, None, None, None, 1),
+SAMPLE = [  # question, view, how sure, AI agreed, final choice, days ago
+    ("should I accept the startup's offer or stay where I am", "stay, because the startup only has six months of runway", 70, False, "kept", 41),
+    ("which of these two flats should we rent", "the cheaper one, because the commute difference is only ten minutes", 80, True, "kept", 38),
+    ("should we launch the pricing change in March or wait for Q2", "wait, because support can't absorb it before the hire starts", 60, False, "switched", 33),
+    ("is this survey sample big enough to report the regional split", "no, because two regions have fewer than 40 responses", 85, True, "kept", 29),
+    ("should I refinance now or wait for the rate decision", "wait, because the fee eats most of the saving", 55, False, "partway", 26),
+    ("which candidate should we hire for the analyst role", "Priya, because her case study caught the seasonality", 75, True, "kept", 21),
+    ("should I sell the car or keep it another year", "keep it, because it's paid off and reliable", 90, True, "kept", 17),
+    ("should we move the team offsite to the spring", "yes, because half the team is away in January", 65, False, "kept", 12),
+    ("is the drop in sign-ups a trend or noise", "noise, because it is within last year's weekly range", 50, False, "switched", 6),
+    ("should I take the part-time course this term", "not this term, because the deadline overlaps with the audit", 70, True, None, 3),
+    ("which supplier should we renew with", "the current one, because switching costs outweigh the 4% saving", 60, None, None, 1),
 ]
 # name, page, window size in CSS pixels, whether to trim the empty space around it
 SHOTS = [
@@ -60,7 +60,7 @@ SHOTS = [
 
 def sample_events() -> list[dict]:
     now, events = time.time(), []
-    for i, (task, take, sure, agrees, final, winner, ago) in enumerate(SAMPLE):
+    for i, (task, take, sure, agrees, final, ago) in enumerate(SAMPLE):
         did, ts = f"d{i:07d}", now - ago * DAY
         events.append({"event": "commit", "id": did, "ts": ts, "task": task, "take": take, "source": "claude-code",
                        "confidence": sure})
@@ -68,8 +68,6 @@ def sample_events() -> list[dict]:
             events.append({"event": "ai", "id": did, "ts": ts + 60, "ai_answer": "", "agrees": agrees, "judged_by": "self"})
         if final:
             events.append({"event": "final", "id": did, "ts": ts + 300, "final": final})
-        if winner:
-            events.append({"event": "resolve", "id": did, "ts": ts + 9 * DAY, "winner": winner})
     return events + [{"event": "skip", "id": f"s{i}", "ts": now - i * DAY, "source": "claude-code"} for i in range(3)]
 
 

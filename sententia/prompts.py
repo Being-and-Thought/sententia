@@ -26,7 +26,7 @@ WEAK_TAKE = (
 
 FIRM_TAKE = (
     "Sententia: how sure are you?\n\n"
-    "Your record shows you often switch to the AI, or that your confidence doesn't yet match your results, "
+    "Your record shows you often switch to the AI when it disagrees, or often skip this step, "
     "so for now add how sure you are:\n"
     f"{TAKE_LINE}"
 )
@@ -162,6 +162,5 @@ def footer(take: str, did: str, agrees: bool | None, other_side: str | None = No
              if other_side else "")
     return (
         f"\n\n---\nSententia: the AI {verdict}.\nYour view before the answer: \"{take}\"\n{other}\n"
-        f"Changed your mind?   sen final {did} kept|partway|switched\n"
-        f"Once you know:       sen resolve {did} me|ai|both|neither"
+        f"Changed your mind?   sen final {did} kept|partway|switched"
     )

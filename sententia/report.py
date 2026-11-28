@@ -49,20 +49,6 @@ def _chart(points: list[tuple[str, float, int]]) -> str:
     )
 
 
-def _calibration(bands: list[dict]) -> str:
-    if not any(b["n"] for b in bands):
-        return ('<p class="sub">Add how sure you are to a take, for example <code>(70%)</code>, and record the '
-                'outcome later. This section then shows whether your confidence matches how often you are right.</p>')
-    rows = []
-    for b in bands:
-        width = b["right_pct"] or 0
-        note = f'{b["right_pct"]:g}% right of {b["n"]}' if b["n"] else "no decisions yet"
-        note += "" if b["enough"] or not b["n"] else ", too few to read much into"
-        rows.append(f'<div class="band"><span class="band-label">{b["band"]} sure</span>'
-                    f'<span class="bar"><span style="width:{width}%"></span></span><span class="band-note">{note}</span></div>')
-    return "".join(rows)
-
-
 def _tile(label: str, value, note: str = "", hero: bool = False) -> str:
     v = "–" if value is None else (f"{value:g}%" if isinstance(value, float) else str(value))
     return (f'<div class="tile{" hero" * hero}"><div class="label">{label}</div>'
@@ -72,8 +58,6 @@ def _tile(label: str, value, note: str = "", hero: bool = False) -> str:
 AI_LABEL = {True: ("Agreed with you", "teal"), False: ("Disagreed with you", "coral"), None: ("–", "")}
 FINAL_LABEL = {"kept": ("Kept your view", "teal"), "partway": ("Moved partway", "lilac"),
                "switched": ("Switched to the AI", "coral")}
-WIN_LABEL = {"me": ("You were right", "mint"), "ai": ("AI was right", "lilac"),
-             "both": ("Both right", ""), "neither": ("Neither right", "")}
 
 
 def _label(text: str, tone: str) -> str:
@@ -85,13 +69,12 @@ def _row(r: dict) -> str:
     if r.get("agrees") is not None and r.get("judged_by", "self") == "self":
         ai += ' <span class="sure">marked by the AI itself</span>'
 
-    final = _label(*FINAL_LABEL[r["final"]]) if r.get("final") in FINAL_LABEL else "–"
-    outcome = (_label(*WIN_LABEL[r["winner"]]) if r.get("winner") in WIN_LABEL
-               else f"No outcome yet (<code>{escape(r['id'])}</code>)")
+    final = (_label(*FINAL_LABEL[r["final"]]) if r.get("final") in FINAL_LABEL
+             else f"Not noted (<code>{escape(r['id'])}</code>)" if r.get("agrees") is not None else "–")
     sure = f' <span class="sure">{r["confidence"]}% sure</span>' if isinstance(r.get("confidence"), int) else ""
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
     return (f'<tr><td class="date">{when}</td><td>{escape(str(r.get("take", "")))}{sure}</td>'
-            f"<td>{ai}</td><td>{final}</td><td>{outcome}</td></tr>")
+            f"<td>{ai}</td><td>{final}</td></tr>")
 
 
 FONTS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400"
@@ -128,11 +111,6 @@ svg { width:100%; height:auto; display:block; }
 .line { fill:none; stroke:var(--series); stroke-width:2.5; stroke-linejoin:round; }
 .dot { fill:var(--series); stroke:var(--card); stroke-width:2; } .hit { fill:transparent; }
 .pt:hover .dot { r:7; }
-.band { display:grid; grid-template-columns:7.5em 1fr 13em; gap:12px; align-items:center; padding:8px 0; font-size:15px; }
-.bar { height:14px; border-radius:8px; background:var(--bar); overflow:hidden; }
-.bar span { display:block; height:100%; background:var(--bar-fill); border-radius:8px; }
-.band-note { color:var(--ink-2); font-size:14px; }
-@media (max-width:520px) { .band { grid-template-columns:1fr; gap:4px; } }
 .table-wrap { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; font-size:15px; }
 th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule); vertical-align:top; }
@@ -153,7 +131,7 @@ a { color:inherit; text-underline-offset:3px; }
 WHY = (
     "Warnings and \"are you sure?\" screens shown after an AI answers barely change what people choose, because by "
     "then they are anchored on the answer. Asking for your own view first is the approach with the best evidence "
-    "behind it, and tracking who turned out right shows whether your judgement or the AI's deserves more weight. "
+    "behind it, and the record shows whether you are still using your own judgement or handing it to the AI. "
     f'The studies behind this are summarised in <a href="{RESEARCH_URL}">RESEARCH.md</a>.'
 )
 
@@ -169,33 +147,6 @@ def _tiles(s: dict) -> str:
         _tile("AI agreed with your take", s["agreed_with_ai_pct"], f"{s['compared_with_ai']} decisions with an AI answer"),
         _tile("Views written first", s["decisions"], f"{s['skipped']} questions skipped"),
     ))
-
-
-def _outcomes(rs: list[dict], s: dict) -> str:
-    """Who turned out right, for people who record outcomes. Optional, so it is left out until there are some."""
-    if not s["resolved_disagreements"] and not s["brier_n"]:
-        return ""
-    disagreed = [r for r in rs if r.get("agrees") is False and "winner" in r]
-    ai_right = round(100 * sum(r["winner"] == "ai" for r in disagreed) / len(disagreed), 1) if disagreed else None
-    outcomes = f"{s['resolved_disagreements']} disagreements with an outcome"
-    return ('<div class="section"><h2>Outcomes you recorded</h2>'
-            '<p class="sub">Grouped by how sure you said you were. A good decision can still turn out badly through '
-            'luck, so a handful of outcomes says little either way.</p><div class="tiles">'
-            + _tile("You were right, when the AI disagreed", s["you_right_when_disagreeing_pct"], outcomes)
-            + _tile("AI was right, when it disagreed", ai_right, outcomes)
-            + _tile("Calibration score", _score(s["brier"]), _brier_note(s["brier_n"]))
-            + f'</div>{_calibration(s["calibration"])}</div>')
-
-
-def _score(brier: float | None) -> str | None:
-    return None if brier is None else f"{brier:.2f}"
-
-
-def _brier_note(n: int) -> str:
-    if not n:
-        return "Needs outcomes recorded for takes with how sure you were"
-    few = ", too few to read much into" if n < ledger.MIN_BAND_CASES else ""
-    return f"0 is perfect and 0.25 is what always saying 50% scores. From {n} decisions{few}"
 
 
 def _drills(d: dict) -> str:
@@ -235,13 +186,12 @@ def render() -> str:
 <p class="sub">The share of each week's decisions where the AI's answer agreed with your take.</p>
 {_chart(weekly_agreement(rs))}</div>
 {_drills(s["drills"])}
-{_outcomes(rs, s)}
 <div class="section"><h2>Decisions</h2>
-<p class="sub">To record a choice or an outcome: <code>sen final &lt;id&gt; kept|partway|switched</code> and <code>sen resolve &lt;id&gt; me|ai|both|neither</code></p>
-<div class="table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI answer</th><th>After reading</th><th>Outcome</th></tr></thead>
-<tbody>{rows or '<tr><td colspan="5" class="note">No decisions yet.</td></tr>'}</tbody></table></div></div>"""
-    intro = ("Decisions where you wrote down your own view before the AI answered, what the AI said, whether you "
-             "changed your mind, and who turned out to be right.")
+<p class="sub">To note what you did after reading an answer: <code>sen final &lt;id&gt; kept|partway|switched</code></p>
+<div class="table-wrap"><table><thead><tr><th>Date</th><th>Your take</th><th>AI answer</th><th>After reading</th></tr></thead>
+<tbody>{rows or '<tr><td colspan="4" class="note">No decisions yet.</td></tr>'}</tbody></table></div></div>"""
+    intro = ("Decisions where you wrote down your own view before the AI answered, what the AI said, and whether you "
+             "kept your view, moved partway or switched to the AI's.")
     return _page("Sententia report", intro, body, f"Log: {escape(str(store.path()))}")
 
 
@@ -269,7 +219,7 @@ def render_team(months: dict[str, dict], people: int) -> str:
         _tile("Switched to the AI, when it disagreed", f["switched_pct"], f'{f["partway_pct"] or 0:g}% moved partway'),
         _tile("AI agreed with the person's view", f["agreed_pct"], f'{f["independent_pct"] or 0:g}% checked independently'),
         _tile("Gate skipped", f["skip_pct"], "Share of judgement calls"),
-        _tile("Calibration score", _score(f["brier"]), _brier_note(f["scored"])),
+        _tile("Views written first", f["decisions"], "Judgement calls where the person answered before the AI"),
     ))
     rows = "".join(_team_row(k, team.figures(m)) for k, m in reversed(months.items()))
     body = f"""<div class="tiles">{tiles}</div>

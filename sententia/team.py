@@ -18,7 +18,8 @@ MONTH = re.compile(r"\d{4}-\d{2}")
 MAX_SUMMARIES = 10000
 MAX_MONTHS = 120
 COUNTS = ("decisions", "compared", "agreed", "independently_judged", "finals_after_disagreeing", "switched",
-          "partway", "skips", "scored", "brier_sum", "drill_flawed", "drill_caught", "drill_sound", "drill_false_alarm")
+          "partway", "skips", "drill_flawed", "drill_caught", "drill_sound", "drill_false_alarm")
+# Summaries made before outcomes were dropped also hold "scored" and "brier_sum"; those are ignored.
 
 
 def _month(ts: float) -> str:
@@ -37,8 +38,6 @@ def summary() -> dict:
             m = months[_month(e["ts"])]
             m["drill_flawed" if e["flawed"] else "drill_sound"] += 1
             m["drill_caught" if e["flawed"] else "drill_false_alarm"] += e.get("said_flawed") is True
-    for m in months.values():
-        m["brier_sum"] = round(m["brier_sum"], 4)
     return {SUMMARY_KEY: SUMMARY_VERSION, "months": dict(sorted(months.items()))}
 
 
@@ -52,9 +51,6 @@ def _count_decision(m: dict, r: dict) -> None:
             m["finals_after_disagreeing"] += 1
             m["switched"] += r["final"] == "switched"
             m["partway"] += r["final"] == "partway"
-    if "winner" in r and isinstance(r.get("confidence"), int):
-        m["scored"] += 1
-        m["brier_sum"] += (r["confidence"] / 100 - (r["winner"] in ledger.TAKE_RIGHT)) ** 2
 
 
 def load(paths: list[Path]) -> list[dict]:
@@ -111,8 +107,6 @@ def figures(m: dict) -> dict:
         "skip_pct": pct(m["skips"], m["skips"] + m["decisions"]),
         "caught_pct": pct(m["drill_caught"], m["drill_flawed"]),
         "false_alarm_pct": pct(m["drill_false_alarm"], m["drill_sound"]),
-        "brier": round(m["brier_sum"] / m["scored"], 3) if m["scored"] else None,
-        "scored": m["scored"],
         "drill_flawed": m["drill_flawed"],
     }
 

@@ -8,7 +8,7 @@ import json  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from sententia import check, cli, commit, ledger, record_ai, report, resolve, stats, store, strip_markers  # noqa: E402
+from sententia import check, cli, commit, ledger, record_ai, report, stats, store, strip_markers  # noqa: E402
 from sententia.adapters import claude_code  # noqa: E402
 from sententia import welcome  # noqa: E402
 
@@ -27,15 +27,14 @@ def test_gate():
 
     a = commit("fund choice", "tracker")
     record_ai(a, "AI picked the active fund", agrees=False)
-    resolve(a, "me")
     b = commit("pricing", "raise prices")
     record_ai(b, "AI agreed", agrees=True)
 
     s = stats()
     assert s["decisions"] == 2 and s["agreed_with_ai_pct"] == 50.0
-    assert s["you_right_when_disagreeing_pct"] == 100.0 and s["unresolved"] == [b]
+    assert "brier" not in s and "calibration" not in s, "outcomes are not scored"
 
-    for bad in (lambda: resolve(a, "maybe"), lambda: resolve("nope", "me"), lambda: commit("x", " ")):
+    for bad in (lambda: ledger.record_final("nope", "kept"), lambda: commit("x", " ")):
         try:
             bad()
             raise AssertionError("should have raised")
@@ -72,7 +71,7 @@ def test_hook_never_asks_for_outcomes():
     assert claude_code.decide({"hook_event_name": "SessionStart"}) is None
 
 
-def test_confidence_final_and_calibration():
+def test_confidence_and_final():
     from sententia.trigger import split_confidence
     assert split_confidence("the tracker because fees are low (70%)") == ("the tracker because fees are low", 70)
     assert split_confidence("fees are 0.2% lower on the tracker") == ("fees are 0.2% lower on the tracker", None)
@@ -82,14 +81,10 @@ def test_confidence_final_and_calibration():
     a = commit("t", "x", confidence=90)
     record_ai(a, "no", agrees=False)
     ledger.record_final(a, "switched")
-    resolve(a, "ai")
-    b = commit("t", "y", confidence=85)
-    resolve(b, "me")
+    store.append({"event": "resolve", "id": a, "winner": "ai"})  # an older log's outcome is ignored
     s = stats()
     assert s["switched_after_disagreeing_pct"] == 100.0 and s["finals_after_disagreeing"] == 1
-    top = s["calibration"][-1]
-    assert top == {"band": "80-100%", "n": 2, "right_pct": 50.0, "enough": False}, top
-    assert s["brier"] == round((0.9 ** 2 + 0.15 ** 2) / 2, 3) and s["brier_n"] == 2
+    assert "winner" not in store.records()[a]
     for bad in (lambda: ledger.record_final(a, "maybe"), lambda: commit("t", "z", confidence=101)):
         try:
             bad()
@@ -112,7 +107,7 @@ def test_on_off_and_learn():
 
 
 def test_cli_errors_are_readable():
-    for argv in (["resolve", "nope", "me"], ["final", "nope", "kept"]):
+    for argv in (["delete", "nope"], ["final", "nope", "kept"]):
         try:
             cli.main(argv)
             raise AssertionError("should have exited")
@@ -151,13 +146,16 @@ def test_home_records_outcomes_with_one_key():
 def _home_flow(home):
     first = commit("should I take the offer or stay", "stay, because the runway is short")
     second = commit("should I sell the car or keep it", "keep it, because it is paid off")
-    commit("which flat should we rent", "the cheaper one, because of the commute")
-    keys = iter(["o", "x", "m", "s", home.welcome.QUIT])  # outcomes, a wrong key, me, later, then quit
+    third = commit("which flat should we rent", "the cheaper one, because of the commute")
+    for did in (first, second, third):
+        record_ai(did, "", agrees=False)
+    commit("should I learn Spanish or Italian", "Spanish, because I travel there")  # no answer yet, so not listed
+    keys = iter(["a", "x", "k", "l", home.welcome.QUIT])  # note answers, a wrong key, kept, later, then quit
     out = io.StringIO()
     home.run(out, read_key=lambda: next(keys))
-    assert store.records()[first]["winner"] == "me" and "winner" not in store.records()[second]
-    assert "Recorded 1 outcome" in out.getvalue() and "Should I take the offer" in out.getvalue()
-    assert out.getvalue().index("your own view first 3 times") < out.getvalue().index("Should I take the offer")
+    assert store.records()[first]["final"] == "kept" and "final" not in store.records()[second]
+    assert "Noted 1 answer" in out.getvalue() and "Should I take the offer" in out.getvalue()
+    assert out.getvalue().index("your own view first 4 times") < out.getvalue().index("Should I take the offer")
     assert len(home.waiting()) == 2
 
 
@@ -197,7 +195,7 @@ if __name__ == "__main__":
     test_gate()
     test_report()
     test_hook_never_asks_for_outcomes()
-    test_confidence_final_and_calibration()
+    test_confidence_and_final()
     test_on_off_and_learn()
     test_cli_errors_are_readable()
     test_corrupt_line_skipped()

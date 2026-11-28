@@ -3,11 +3,9 @@
 // works with the Python CLI. Bundled into the content script and the popup, and loaded by the Python parity tests.
 import { RULES } from "./rules.ts";
 
-export type Winner = "me" | "ai" | "both" | "neither";
 export type Final = "kept" | "partway" | "switched";
 export type Level = "firm" | "normal" | "light";
 
-export const WINNERS: readonly Winner[] = ["me", "ai", "both", "neither"];
 export const FINALS: readonly Final[] = ["kept", "partway", "switched"];
 export const EVENTS_KEY = "events";
 export const ENABLED_KEY = "enabled";
@@ -30,7 +28,6 @@ export interface LogEvent {
   agrees?: boolean | null;
   judged_by?: string;
   final?: Final;
-  winner?: Winner;
   flawed?: boolean;
   said_flawed?: boolean;
   case?: string;
@@ -47,14 +44,6 @@ export interface DecisionRecord {
   agrees?: boolean | null;
   judged_by?: string;
   final?: Final;
-  winner?: Winner;
-}
-
-export interface Band {
-  band: string;
-  n: number;
-  right_pct: number | null;
-  enough: boolean;
 }
 
 export interface Stats {
@@ -63,19 +52,13 @@ export interface Stats {
   compared_with_ai: number;
   independently_judged: number;
   agreed_with_ai_pct: number | null;
-  resolved_disagreements: number;
-  you_right_when_disagreeing_pct: number | null;
   finals_after_disagreeing: number;
   switched_after_disagreeing_pct: number | null;
   partway_after_disagreeing_pct: number | null;
   kept_after_disagreeing_pct: number | null;
   skipped: number;
   misfires: number;
-  brier: number | null;
-  brier_n: number;
-  calibration: Band[];
   drills: { cases: number; flawed: number; caught_pct: number | null; false_alarm_pct: number | null };
-  unresolved: string[];
 }
 
 const regex = (spec: { source: string; flags: string }) => new RegExp(spec.source, spec.flags);
@@ -86,10 +69,10 @@ const REVIEW_CUES = regex(RULES.review_cues);
 const L = RULES.levels;
 
 const INDEPENDENT = ["judge", "person"]; // who decided whether the AI agreed, when it wasn't the AI itself
-const DECISION_EVENTS = ["commit", "ai", "final", "resolve"]; // skips, misfires and drills are logged too
+// Skips, misfires and drills are logged too. Older logs may hold "resolve" events (who turned out right), which are
+// no longer recorded and are ignored, as in store.py.
+const DECISION_EVENTS = ["commit", "ai", "final"];
 const VOID = "void"; // removes a decision from the record, for one saved by mistake
-const TAKE_RIGHT: readonly Winner[] = ["me", "both"];
-const CONFIDENCE_BUCKETS: readonly [number, number][] = [[0, 59], [60, 79], [80, 100]];
 const MAX_EVENTS = 5000; // oldest events are dropped beyond this, keeping chrome.storage well under its quota
 const MAX_TASK = 500;
 const MAX_TAKE = 1000;
@@ -101,9 +84,8 @@ const DRILL_FIELDS = ["id", "question", "ai_answer", "explanation"] as const;
 export const SUMMARY_KEY = "sententia_summary";
 const SUMMARY_VERSION = 1;
 const SUMMARY_COUNTS = ["decisions", "compared", "agreed", "independently_judged", "finals_after_disagreeing",
-  "switched", "partway", "skips", "scored", "brier_sum", "drill_flawed", "drill_caught", "drill_sound",
-  "drill_false_alarm"] as const; // the same keys, in the same order, as COUNTS in sententia/team.py
-const RECORD_KEYS = ["task", "take", "source", "confidence", "agrees", "judged_by", "final", "winner"] as const;
+  "switched", "partway", "skips", "drill_flawed", "drill_caught", "drill_sound", "drill_false_alarm"] as const; // the same keys, in the same order, as COUNTS in sententia/team.py
+const RECORD_KEYS = ["task", "take", "source", "confidence", "agrees", "judged_by", "final"] as const;
 
 const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -185,10 +167,6 @@ export function finalEvent(id: string, final: Final): LogEvent {
   return { event: "final", id, ts: now(), final };
 }
 
-export function resolveEvent(id: string, winner: Winner): LogEvent {
-  return { event: "resolve", id, ts: now(), winner };
-}
-
 const isConfidence = (v: unknown) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 100;
 
 // The same checks as store.FIELDS in Python: an event with a field of the wrong shape is ignored entirely.
@@ -197,7 +175,6 @@ const FIELD_CHECKS: Record<string, (v: unknown) => boolean> = {
   confidence: isConfidence,
   agrees: (v) => v === null || typeof v === "boolean",
   final: (v) => FINALS.includes(v as Final),
-  winner: (v) => WINNERS.includes(v as Winner),
 };
 
 export function isEvent(e: unknown): e is LogEvent {
@@ -228,25 +205,6 @@ function pick(e: LogEvent): Partial<DecisionRecord> {
 // shortcut: rounds half up where Python's round() rounds half to even, so x.x5 values can differ by 0.1.
 const pct = (n: number, d: number) => (d ? Math.round((1000 * n) / d) / 10 : null);
 const count = <T>(xs: readonly T[], fn: (x: T) => boolean) => xs.filter(fn).length;
-const tookRight = (r: DecisionRecord) => r.winner !== undefined && TAKE_RIGHT.includes(r.winner);
-
-function calibration(rs: readonly DecisionRecord[]): Band[] {
-  return CONFIDENCE_BUCKETS.map(([lo, hi]) => {
-    const band = rs.filter((r) => r.winner !== undefined && r.confidence !== undefined
-      && r.confidence >= lo && r.confidence <= hi);
-    return { band: `${lo}-${hi}%`, n: band.length, right_pct: pct(count(band, tookRight), band.length),
-      enough: band.length >= RULES.min_band_cases };
-  });
-}
-
-// 0 is perfect, and 0.25 is what always saying 50% would score. Returns [score, number of decisions].
-function brier(rs: readonly DecisionRecord[]): [number | null, number] {
-  const scored = rs.filter((r) => r.winner !== undefined && r.confidence !== undefined);
-  if (!scored.length) return [null, 0];
-  const total = scored.reduce((sum, r) => sum + ((r.confidence ?? 0) / 100 - (tookRight(r) ? 1 : 0)) ** 2, 0);
-  return [Math.round((1000 * total) / scored.length) / 1000, scored.length];
-}
-
 function drillStats(events: readonly LogEvent[]): Stats["drills"] {
   const drills = events.filter((e) => isEvent(e) && e.event === "drill");
   const flawed = drills.filter((d) => d.flawed === true);
@@ -258,11 +216,13 @@ function drillStats(events: readonly LogEvent[]): Stats["drills"] {
 
 // 'firm', 'normal' or 'light', from the user's own record, like ledger.gate_level() in Python.
 export function gateLevel(s: Stats): Level {
-  const switchesOften = s.finals_after_disagreeing >= L.min_finals
-    && (s.switched_after_disagreeing_pct ?? 0) >= L.firm_switch_pct;
-  const scored = s.brier !== null && s.brier_n >= L.min_scored;
-  if (switchesOften || (scored && (s.brier ?? 0) > L.firm_brier)) return "firm";
-  if (scored && (s.brier ?? 1) <= L.light_brier) return "light";
+  const switched = s.switched_after_disagreeing_pct ?? 0;
+  const gated = s.decisions + s.skipped;
+  const switchesOften = s.finals_after_disagreeing >= L.min_finals && switched >= L.firm_switch_pct;
+  const skipsOften = gated >= L.min_gated && (100 * s.skipped) / gated >= L.firm_skip_pct;
+  if (switchesOften || skipsOften) return "firm";
+  if (s.decisions >= L.light_decisions && s.finals_after_disagreeing >= L.min_finals
+    && switched <= L.light_switch_pct && (s.thought_first_pct ?? 0) >= L.light_thought_first_pct) return "light";
   return "normal";
 }
 
@@ -273,9 +233,7 @@ export const lightGapMs = () => L.light_gap_s * 1000;
 export function stats(events: readonly LogEvent[]): Stats {
   const rs = records(events);
   const compared = rs.filter((r) => typeof r.agrees === "boolean");
-  const disagreed = compared.filter((r) => !r.agrees && r.winner !== undefined);
   const finals = compared.filter((r) => !r.agrees && r.final !== undefined);
-  const [brierScore, brierN] = brier(rs);
   const skipped = count(events, (e) => isEvent(e) && e.event === "skip");
   return {
     decisions: rs.length,
@@ -283,19 +241,13 @@ export function stats(events: readonly LogEvent[]): Stats {
     compared_with_ai: compared.length,
     independently_judged: count(compared, (r) => INDEPENDENT.includes(r.judged_by ?? "")),
     agreed_with_ai_pct: pct(count(compared, (r) => r.agrees === true), compared.length),
-    resolved_disagreements: disagreed.length,
-    you_right_when_disagreeing_pct: pct(count(disagreed, (r) => r.winner === "me"), disagreed.length),
     finals_after_disagreeing: finals.length,
     switched_after_disagreeing_pct: pct(count(finals, (r) => r.final === "switched"), finals.length),
     partway_after_disagreeing_pct: pct(count(finals, (r) => r.final === "partway"), finals.length),
     kept_after_disagreeing_pct: pct(count(finals, (r) => r.final === "kept"), finals.length),
     skipped,
     misfires: count(events, (e) => isEvent(e) && e.event === "misfire"),
-    brier: brierScore,
-    brier_n: brierN,
-    calibration: calibration(rs),
     drills: drillStats(events),
-    unresolved: rs.filter((r) => r.winner === undefined).map((r) => r.id),
   };
 }
 
@@ -324,10 +276,6 @@ export function summary(events: readonly LogEvent[]): { [SUMMARY_KEY]: number; m
         m.partway += Number(r.final === "partway");
       }
     }
-    if (r.winner !== undefined && r.confidence !== undefined) {
-      m.scored++;
-      m.brier_sum += (r.confidence / 100 - (tookRight(r) ? 1 : 0)) ** 2;
-    }
   }
   for (const e of events) {
     if (!isEvent(e)) continue;
@@ -338,7 +286,6 @@ export function summary(events: readonly LogEvent[]): { [SUMMARY_KEY]: number; m
       m[e.flawed ? "drill_caught" : "drill_false_alarm"] += Number(e.said_flawed === true);
     }
   }
-  for (const m of Object.values(months)) m.brier_sum = Math.round(m.brier_sum * 1e4) / 1e4;
   const sorted = Object.fromEntries(Object.entries(months).sort(([a], [b]) => a.localeCompare(b)));
   return { [SUMMARY_KEY]: SUMMARY_VERSION, months: sorted };
 }

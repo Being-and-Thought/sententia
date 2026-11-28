@@ -23,13 +23,14 @@ export const RULES = {
     "title": "No views written yet",
     "note": "The gate asks for one when a question needs your judgement."
   },
-  "min_band_cases": 10,
   "levels": {
     "min_finals": 5,
-    "min_scored": 20,
+    "min_gated": 10,
     "firm_switch_pct": 60,
-    "firm_brier": 0.25,
-    "light_brier": 0.15,
+    "firm_skip_pct": 50,
+    "light_decisions": 20,
+    "light_switch_pct": 25,
+    "light_thought_first_pct": 90,
     "light_gap_s": 86400
   }
 };

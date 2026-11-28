@@ -32,21 +32,28 @@ async function popup(events) {
   return { w, stored, button, text: () => w.document.body.textContent };
 }
 
-test("the popup leads with your record and lists decisions waiting for an outcome", async () => {
-  const p = await popup([commit("a1", 10, "stay, because of the runway"), { event: "skip", id: "s1", ts: 11 }]);
+test("the popup leads with your record and asks what you did after an answer", async () => {
+  const answered = { event: "ai", id: "a1", ts: 10.5, ai_answer: "", agrees: false, judged_by: "person" };
+  const p = await popup([commit("a1", 10, "stay, because of the runway"), answered, { event: "skip", id: "s1", ts: 11 }]);
   const tiles = [...p.w.document.querySelectorAll(".tile .l")].map((t) => t.textContent);
   assert.equal(tiles[0], "You thought first");
-  assert.match(p.text(), /1 waiting/);
+  assert.match(p.text(), /1 to note/);
+  p.button("Kept my view").click();
+  await tick();
+  await tick();
+  assert.equal(p.stored.events.at(-1).final, "kept");
+  assert.match(p.text(), /You kept your view\./);
   assert.match(p.text(), /Version 9\.9\.9/);
   assert.deepEqual([...p.w.document.querySelectorAll("#sites input")].map((i) => i.checked), [true, true]);
 });
 
 test("Remove hides a decision, and importing a log adds only what is new", async () => {
   const p = await popup([commit("a1", 10, "stay, because of the runway")]);
+  assert.match(p.text(), /stay, because of the runway/);
   p.button("Remove").click();
   await tick();
   await tick();
-  assert.match(p.text(), /0 waiting/);
+  assert.doesNotMatch(p.text(), /stay, because of the runway/);
   assert.equal(p.stored.events.at(-1).event, "void");
 
   const body = [commit("b1", 5, "keep it, because it is paid off"), commit("a1", 10, "dup")]

@@ -16,18 +16,15 @@
   .tile:first-child { background: var(--accent); color: var(--accent-ink); border-color: var(--shadow); box-shadow: 3px 3px 0 0 var(--shadow); }
   .tile .v { font: 400 28px/1.1 var(--serif); margin: 4px 0 2px; }
   .tile .l { font-size: 12px; opacity: .8; }
-  .band { display: grid; grid-template-columns: 6.5em 1fr 5.5em; gap: 8px; align-items: center; font-size: 13px; padding: 3px 0; }
-  .bar { height: 10px; border-radius: 6px; background: var(--bar); overflow: hidden; }
-  .bar span { display: block; height: 100%; background: var(--bar-fill); }
   .open { list-style: none; margin: 0; padding: 0; }
   .open li { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 10px 12px; margin-bottom: 8px; }
   .open .when { font-size: 12px; color: var(--ink-2); }
   .open .jg-actions { gap: 6px; margin-top: 8px; }
   .open .jg-secondary { padding: 5px 9px; font-size: 12px; }
   .muted { color: var(--ink-2); margin: 0; }
-  .outcomes { margin-top: 20px; }
-  .outcomes summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
-  .outcomes summary .muted { font-weight: 400; }
+  .fold { margin-top: 20px; }
+  .fold summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+  .fold summary .muted { font-weight: 400; }
   .note { font-size: 12px; margin-top: 6px; }
   #status:empty { display: none; }
   .tiles:has(.empty) { display: block; }
@@ -53,12 +50,11 @@
   </div>
   <p class="jg-error" id="status" role="status" aria-live="polite"></p>
   <div class="tiles" id="tiles"></div>
-  <details class="outcomes">
-    <summary>Outcomes, if you record them <span class="muted" id="open-count"></span></summary>
+  <details class="fold">
+    <summary>Your decisions <span class="muted" id="open-count"></span></summary>
     <ul class="open" id="open"></ul>
-    <div id="calibration"></div>
   </details>
-  <details class="outcomes">
+  <details class="fold">
     <summary>Settings and your data</summary>
     <fieldset class="sites" id="sites"><legend>Ask on</legend></fieldset>
     <div class="jg-actions">

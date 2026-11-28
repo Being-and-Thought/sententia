@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Outcomes are gone. Sententia no longer asks or records who turned out right, and the reports have no calibration or Brier score; the record is about whether you used your own judgement. `sen resolve` and the MCP tool `resolve_decision` are removed, `calibration_stats` is now `record_stats`, and older logs with outcomes still load.
+- The gate now asks for how sure you are when you often switch to the AI or often skip it, and steps back to once a day after a long record of writing your view first and mostly standing by it.
+- `sen` and the extension's popup ask what you did after an answer (kept, partway or switched) instead of who was right.
+- The website has a new design, and the docs have been rewritten to be shorter and plainer.
 - Error drills in the browser extension, from the popup's "Practise spotting the AI's mistakes", with the statistics drill built in or your own drills file.
 - "Download team summary" in the extension makes the same counts-only file as `sen summary`, so browser users can join a team report.
 - The website is published to GitHub Pages, and the screenshots now show on the guide page.

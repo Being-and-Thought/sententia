@@ -37,15 +37,9 @@ def record_final_decision(decision_id: str, final: str) -> str:
 
 
 @server.tool()
-def resolve_decision(decision_id: str, winner: str) -> str:
-    """Once the outcome is known, record who was right: me | ai | both | neither ('me' = the user)."""
-    _checked(ledger.resolve, decision_id, winner)
-    return "resolved"
-
-
-@server.tool()
-def calibration_stats() -> dict:
-    """The user's record: how often they agree with the AI, and who is right when they disagree."""
+def record_stats() -> dict:
+    """The user's record: how often they wrote their own view first, how often the AI agreed, and whether they kept
+    their view, moved partway or switched when it disagreed."""
     return ledger.stats()
 
 

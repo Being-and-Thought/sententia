@@ -128,7 +128,7 @@ def _hold(session: str | None, prompt: str | None) -> None:
 
 
 def _steps_back(session: str | None) -> bool:
-    """A follow-up in the same session, or a user with a long, well-calibrated record who gave a view today."""
+    """A follow-up in the same session, or a user with a long record of using their own view who gave one today."""
     if session and ledger.recent(FOLLOW_UP_WINDOW_S, session):
         return True
     return ledger.steps_back()

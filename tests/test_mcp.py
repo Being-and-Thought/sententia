@@ -18,8 +18,7 @@ def setup_module():
 
 async def _run():
     names = [t.name for t in await server.list_tools()]
-    assert names == ["commit_take", "record_ai_answer", "record_final_decision", "resolve_decision",
-                     "calibration_stats"], names
+    assert names == ["commit_take", "record_ai_answer", "record_final_decision", "record_stats"], names
     with pytest.raises(ToolError, match="isn't a take"):
         await server.call_tool("commit_take", {"task": "fund", "take": "not sure"})
     ok = await server.call_tool("commit_take", {"task": "fund", "take": "the tracker, because fees are lowest"})
@@ -27,7 +26,7 @@ async def _run():
     with pytest.raises(ToolError, match="kept, partway, switched"):
         await server.call_tool("record_final_decision", {"decision_id": ok.structured_content["result"], "final": "x"})
     with pytest.raises(ToolError, match="no decision"):
-        await server.call_tool("resolve_decision", {"decision_id": "nope", "winner": "me"})
+        await server.call_tool("record_final_decision", {"decision_id": "nope", "final": "kept"})
 
 
 def test_mcp():

@@ -34,7 +34,7 @@ def test_import_merges_in_time_order_once():
     assert store.merge(browser) == 2, "the unreadable line and the out-of-range confidence are skipped"
     assert store.merge(browser) == 0, "importing the same file twice adds nothing"
     assert [e["id"] for e in store.events()] == ["b1", "b1", mine]
-    assert store.records()["b1"]["winner"] == "me" and "bad" not in store.records()
+    assert "winner" not in store.records()["b1"] and "bad" not in store.records(), "older outcomes are ignored"
 
 
 def test_delete_hides_a_decision_and_needs_a_real_id():

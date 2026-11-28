@@ -6,7 +6,7 @@ Sententia keeps everything on your own computer. It has no server, no accounts a
 
 | Where | What |
 |---|---|
-| Browser extension | In the browser's own extension storage: the first 500 characters of each question it held, the view you wrote, how sure you were, whether the AI agreed, whether you kept your view, the outcome if you recorded one, and a count of skips. Nothing about a skipped question is kept. |
+| Browser extension | In the browser's own extension storage: the first 500 characters of each question it held, the view you wrote, how sure you were, whether the AI agreed, whether you kept your view, moved partway or switched, and a count of skips. Nothing about a skipped question is kept. |
 | Terminal and Claude Code | In `~/.sententia/log.jsonl`: the same fields, plus the first 1,000 characters of the AI's answer. A question the gate is holding is kept in `~/.sententia/held.json` for 30 minutes. `sen report` writes `~/.sententia/report.html`. |
 | Claude Code settings | `sen install` adds the hook to `~/.claude/settings.json` and keeps your previous file as `settings.json.bak`. |
 

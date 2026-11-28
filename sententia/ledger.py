@@ -1,24 +1,23 @@
-"""Ledger: the decision lifecycle (commit -> AI answer -> final choice -> outcome), skips, drills and the stats."""
+"""Ledger: the decision lifecycle (commit -> AI answer -> final choice), skips, drills and the stats."""
 import time
 import uuid
 
 from . import store
 
-WINNERS, FINALS = store.WINNERS, store.FINALS
+FINALS = store.FINALS
 # Who decided whether the AI agreed: an independent judge model, the answering model itself, or the user.
 JUDGES = ("judge", "self", "person")
 INDEPENDENT = ("judge", "person")
-TAKE_RIGHT = ("me", "both")  # outcomes where your committed take turned out right
-CONFIDENCE_BUCKETS = ((0, 59), (60, 79), (80, 100))
-MIN_BAND_CASES = 10  # fewer resolved decisions than this in a band is too few to read much into
 MAX_DRILL_TEXT = 1000
 
-# How hard the gate presses, from your own record (see gate_level).
-MIN_LEVEL_FINALS = 5
-MIN_LEVEL_SCORED = 20
+# How hard the gate presses, from whether your record shows you using your own judgement (see gate_level).
+MIN_LEVEL_FINALS = 5  # final choices after a disagreement before switching counts for anything
+MIN_LEVEL_GATED = 10  # gated prompts (views written plus skips) before skipping counts for anything
 FIRM_SWITCH_PCT = 60
-FIRM_BRIER = 0.25  # no better than always saying 50%
-LIGHT_BRIER = 0.15
+FIRM_SKIP_PCT = 50
+LIGHT_DECISIONS = 20  # a long record: this many views written
+LIGHT_SWITCH_PCT = 25
+LIGHT_THOUGHT_FIRST_PCT = 90
 LIGHT_GAP_S = 24 * 3600  # when the gate steps back, it still asks for a view at most once a day
 
 
@@ -57,13 +56,6 @@ def record_final(did: str, final: str) -> None:
         raise ValueError(f"final must be one of {', '.join(FINALS)}")
     _need(did)
     store.append({"event": "final", "id": did, "final": final})
-
-
-def resolve(did: str, winner: str) -> None:
-    if winner not in WINNERS:
-        raise ValueError(f"winner must be one of {', '.join(WINNERS)}")
-    _need(did)
-    store.append({"event": "resolve", "id": did, "winner": winner})
 
 
 def skip(source: str) -> None:
@@ -107,9 +99,7 @@ def stats() -> dict:
     events = store.events()
     rs = list(store.records().values())
     compared = [r for r in rs if r.get("agrees") is not None]
-    disagreed = [r for r in compared if not r["agrees"] and "winner" in r]
     finals = [r for r in compared if not r["agrees"] and "final" in r]
-    brier_score, brier_n = brier(rs)
     skipped = sum(e.get("event") == "skip" for e in events)
     return {
         "decisions": len(rs),
@@ -117,42 +107,14 @@ def stats() -> dict:
         "compared_with_ai": len(compared),
         "independently_judged": sum(r.get("judged_by") in INDEPENDENT for r in compared),
         "agreed_with_ai_pct": _pct(sum(r["agrees"] for r in compared), len(compared)),
-        "resolved_disagreements": len(disagreed),
-        "you_right_when_disagreeing_pct": _pct(sum(r["winner"] == "me" for r in disagreed), len(disagreed)),
         "finals_after_disagreeing": len(finals),
         "switched_after_disagreeing_pct": _pct(sum(r["final"] == "switched" for r in finals), len(finals)),
         "partway_after_disagreeing_pct": _pct(sum(r["final"] == "partway" for r in finals), len(finals)),
         "kept_after_disagreeing_pct": _pct(sum(r["final"] == "kept" for r in finals), len(finals)),
         "skipped": skipped,
         "misfires": sum(e.get("event") == "misfire" for e in events),
-        "brier": brier_score,
-        "brier_n": brier_n,
-        "calibration": calibration(rs),
         "drills": drill_stats(events),
-        "unresolved": [r["id"] for r in rs if "winner" not in r],
     }
-
-
-def calibration(rs: list[dict]) -> list[dict]:
-    """For each confidence band: how many resolved takes, how often the take turned out right, and whether that
-    is enough decisions to read much into."""
-    out = []
-    for lo, hi in CONFIDENCE_BUCKETS:
-        band = [r for r in rs if "winner" in r and lo <= r.get("confidence", -1) <= hi]
-        right = sum(r["winner"] in TAKE_RIGHT for r in band)
-        out.append({"band": f"{lo}-{hi}%", "n": len(band), "right_pct": _pct(right, len(band)),
-                    "enough": len(band) >= MIN_BAND_CASES})
-    return out
-
-
-def brier(rs: list[dict]) -> tuple[float | None, int]:
-    """Mean squared gap between how sure you said you were and whether your take turned out right.
-    0 is perfect, and 0.25 is what always saying 50% would score. Returns (score, number of decisions)."""
-    scored = [r for r in rs if "winner" in r and isinstance(r.get("confidence"), int)]
-    if not scored:
-        return None, 0
-    total = sum((r["confidence"] / 100 - (r["winner"] in TAKE_RIGHT)) ** 2 for r in scored)
-    return round(total / len(scored), 3), len(scored)
 
 
 def drill_stats(events: list[dict]) -> dict:
@@ -169,14 +131,16 @@ def drill_stats(events: list[dict]) -> dict:
 
 def gate_level(s: dict | None = None) -> str:
     """'firm', 'normal' or 'light'. Firm when your record shows you often switch to the AI when it disagrees, or
-    your confidence is poorly calibrated. Light once you have a long, well-calibrated record."""
+    often skip the gate. Light once you have a long record of writing your view first and mostly standing by it."""
     s = s or stats()
-    switches_often = (s["finals_after_disagreeing"] >= MIN_LEVEL_FINALS
-                      and s["switched_after_disagreeing_pct"] >= FIRM_SWITCH_PCT)
-    scored = s["brier_n"] >= MIN_LEVEL_SCORED
-    if switches_often or (scored and s["brier"] > FIRM_BRIER):
+    switched = s["switched_after_disagreeing_pct"] or 0
+    gated = s["decisions"] + s["skipped"]
+    switches_often = s["finals_after_disagreeing"] >= MIN_LEVEL_FINALS and switched >= FIRM_SWITCH_PCT
+    skips_often = gated >= MIN_LEVEL_GATED and 100 * s["skipped"] / gated >= FIRM_SKIP_PCT
+    if switches_often or skips_often:
         return "firm"
-    if scored and s["brier"] <= LIGHT_BRIER:
+    if (s["decisions"] >= LIGHT_DECISIONS and s["finals_after_disagreeing"] >= MIN_LEVEL_FINALS
+            and switched <= LIGHT_SWITCH_PCT and (s["thought_first_pct"] or 0) >= LIGHT_THOUGHT_FIRST_PCT):
         return "light"
     return "normal"
 
@@ -187,7 +151,7 @@ def needs_confidence() -> bool:
 
 
 def steps_back() -> bool:
-    """The gate steps back for a long, well-calibrated record, asking for a view at most once a day."""
+    """The gate steps back for a long record of using your own judgement, asking for a view at most once a day."""
     return gate_level() == "light" and recent(LIGHT_GAP_S)
 
 
