@@ -81,6 +81,9 @@ def clear() -> None:
         f.unlink(missing_ok=True)
 
 
+WINNERS = ("me", "ai", "both", "neither")
+# After reading the answer: kept your own view, moved partway towards the AI's, or switched to it.
+FINALS = ("kept", "partway", "switched")
 DECISION_EVENTS = ("commit", "ai", "final", "resolve")  # skips, misfires and drills are logged too
 VOID = "void"  # removes a decision from the record, for one saved by mistake
 # The log can come from the browser extension's download, so fields are checked before anything uses them.
@@ -88,8 +91,8 @@ FIELDS = {
     "take": lambda v: isinstance(v, str),
     "confidence": lambda v: type(v) is int and 0 <= v <= 100,
     "agrees": lambda v: v is None or type(v) is bool,
-    "final": lambda v: v in ("kept", "partway", "switched"),
-    "winner": lambda v: v in ("me", "ai", "both", "neither"),
+    "final": lambda v: v in FINALS,
+    "winner": lambda v: v in WINNERS,
 }
 
 

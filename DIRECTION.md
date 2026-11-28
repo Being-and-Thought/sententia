@@ -1,10 +1,10 @@
 # Where Sententia is going
 
-Sententia started as a personal tool for people who use AI every day and want to keep thinking for themselves. That version is useful, but it reaches the people who need it least. The people who already care about forming their own view are the ones who install a hook or a proxy, and they are also the ones Buçinca and colleagues found benefit most from friction. The people in the Behavioural Insights Team and Bayreuth studies, who moved their savings into an unsuitable fund because an AI suggested it, will never install a developer tool. This document sets out the larger product the evidence points to, how the design changes to get there, and what has to be true before each step is worth building.
+Sententia started as a personal tool for people who use AI every day and want to keep thinking for themselves. That version is useful, but it reaches the people who need it least. The people who already care about forming their own view are the ones who install a hook or a proxy, and they are also the ones Buçinca and colleagues found benefit most from friction. The people in the Behavioural Insights Team and Bayreuth studies, who moved their savings into an unsuitable fund because an AI suggested it, will never install a developer tool.
 
 ## The larger problem
 
-The research describes a structural problem rather than a personal one. People are judged on speed and output, so delegating to the AI is the rational choice. AI-assisted wrong answers are more polished, so reviewers miss them. Experts copy an agent's lean without noticing, and better models make this harder to see because their mistakes become rarer. An organisation that puts a person in front of an AI's recommendation and calls it human oversight usually has no way of knowing whether that person is judging the recommendation or approving it.
+The research describes a structural problem rather than a personal one. An organisation that puts a person in front of an AI's recommendation and calls it human oversight usually has no way of knowing whether that person is judging the recommendation or approving it.
 
 Sententia already records the things that would tell them. It knows how often a person agreed with the AI before seeing its answer, how often they switched when they disagreed, whether their stated confidence meant anything, and, once outcomes are known, who turned out right in which areas. Gathered across a team, those records become a measure of whether oversight is real. That measure is the larger product.
 
@@ -12,15 +12,15 @@ Sententia already records the things that would tell them. It knows how often a 
 
 Regulators are starting to ask for exactly this. Article 14 of the EU AI Act requires high-risk AI systems to be built so that the people overseeing them can remain aware of the tendency to rely too much on the system's output, and it names automation bias explicitly. High-risk uses include credit scoring, recruitment, education and access to essential services. The Digital Omnibus (Regulation (EU) 2026/1744) moved the deadline for these systems from August 2026 to 2 December 2027, and to August 2028 for AI built into regulated products such as medical devices, which leaves a year for firms to work out how they will show oversight works. In the UK, the FCA published guidance in October 2026 on good and poor practice with AI in financial services, which keeps firms responsible for customer outcomes under the Consumer Duty, and the Mills Review raised concerns about AI giving advice-like financial guidance.
 
-A firm that can show its staff form their own view before the AI answers, and can produce data on how often they catch the AI's mistakes, has evidence to put in front of a regulator. A firm without it has a policy document. Approval logs alone do not settle the question, since a high agreement rate could mean the AI is very good or that nobody is checking. The only way to tell the two apart is to measure how often people catch errors that are known to be there, which is why error drills are part of the design below.
+A firm that can show its staff form their own view before the AI answers, and can produce data on how often they catch the AI's mistakes, has evidence to put in front of a regulator. Approval logs alone do not settle the question, since a high agreement rate could mean the AI is very good or that nobody is checking. The only way to tell the two apart is to measure how often people catch errors that are known to be there, which is why error drills are part of the design below.
 
 A search in November 2026 found academic proposals for measuring oversight, such as an Oversight Quality Index built on override rate, catch rate and calibration, and a good deal of consultancy guidance, but no product that measures it this way. That should be checked properly before any pitch.
 
 ## Who it is for
 
-The same core serves three groups, and the order they are approached in matters.
+The same core serves three groups, in this order.
 
-Individuals come first, through the tools that exist now. Their job changes, though. They are less the end product and more the instrument for gathering evidence and the way people first meet the idea.
+Individuals come first, through the tools that exist now, less as the end product than as the way to gather evidence and the way people first meet the idea.
 
 Organisations where a person signs off on an AI's recommendation are the main product. Financial advice and lending, clinical decision support, hiring, legal review and insurance claims are the obvious places, because the decisions matter, outcomes can eventually be checked, and regulation is pushing them to show oversight.
 
@@ -36,11 +36,11 @@ Education is the third, where the evidence from Bastani and colleagues and from 
 
 **Hidden takes as the default.** The sycophancy research shows that a model which can see the user's view leans towards it, and leans further the more certain the user sounds. For organisations, the gate sits between staff and the model, the way the proxy does now, so the model never sees the take. The Claude Code hook, where the model can see the take, stays as the lightweight personal option.
 
-**A gate that adapts.** Buçinca and colleagues (2026) found that support adapted to each person's skill beat a fixed approach. The ledger already holds what is needed, so the gate can press harder in areas where a person's record shows they defer too readily or are poorly calibrated, and step back where they reliably judge well. This also answers the strongest objection to the tool, which is that people dislike friction and drop it.
+**A gate that adapts.** Buçinca and colleagues (2026) found that support adapted to each person's skill beat a fixed approach. The ledger already holds what is needed, so the gate can press harder in areas where a person's record shows they defer too readily or are poorly calibrated, and step back where they reliably judge well.
 
 **A third choice after reading the answer.** A person used to record only that they kept their view or switched. Research on advice shows that averaging the two views often beats picking one, so a "moved partway" option gives a more honest record and matches how the advice literature measures influence.
 
-**A check before work goes out.** Many important judgements never look like decisions. They sit inside ordinary requests for help with the task at hand, such as tidying the phrasing of a report that quotes statistics, and the model helps with that task without asking whether the work will hold up once others read it. A gate that only fires on prompts that look like decisions misses these entirely. The review step, started with `!review` or when someone says they are about to send, publish or submit something, asks the person what a critical reader would attack and has them answer first, and then has the model read the work as an opponent would. In the proxy and the extension the model never sees the person's answer, so its critique is independent of it.
+**A check before work goes out.** Many important judgements sit inside ordinary requests, such as tidying the phrasing of a report that quotes statistics, which a gate that only fires on decisions misses. The review step, started with `!review` or when someone says they are about to send, publish or submit something, asks the person what a critical reader would attack and has them answer first, and then has the model read the work as an opponent would. In the proxy and the extension the model never sees the person's answer, so its critique is independent of it.
 
 **An independent judge.** Whether the AI agreed with the take used to be judged by a separate model call in the proxy only, while in the Claude Code path the answering model marked its own work. Any figure that goes in front of a regulator has to come from an independent judge, ideally from a different provider to the model being judged.
 
@@ -48,7 +48,7 @@ Education is the third, where the evidence from Bastani and colleagues and from 
 
 ## What is built so far
 
-Each of the changes above now exists in a first form that individuals and a trial can use, without any hosted service.
+Each change above exists in a first form, without any hosted service.
 
 - **Error drills.** `sen drill` runs a file of practice cases with planted mistakes. Each person answers first, judges the AI's answer, and sees the explanation afterwards. An example set on reporting statistics is in `drills/`.
 - **The team view.** `sen summary` exports monthly counts with no text or ids, and `sen team` combines them into a report in the same design as the personal one. It refuses groups of fewer than five people and explains how the figures relate to Article 14.
@@ -71,7 +71,7 @@ The second step is the team view and error drills, built as the things that tria
 
 The third step, if the trial shows the gate works and people keep using it, is a hosted version for organisations, with accounts, a gateway that sits in front of their AI provider, the oversight report, and the security and data protection work a regulated customer will ask for.
 
-Until the trial reports, the personal tools stay as they are, apart from the design changes above that the trial itself needs. Building more adapters makes the tool better without reaching the people it would help most.
+Until the trial reports, the personal tools stay as they are, apart from the design changes above that the trial itself needs.
 
 ## Sources for this document
 

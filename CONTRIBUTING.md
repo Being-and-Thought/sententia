@@ -1,6 +1,6 @@
 # Contributing to Sententia
 
-Thank you for helping. Sententia is a small project, so the best first step for anything larger than a fix is to open an issue and describe what you have in mind, which saves building something that doesn't fit the direction set out in [DIRECTION.md](DIRECTION.md).
+For anything larger than a fix, open an issue first so we can agree it fits [DIRECTION.md](DIRECTION.md).
 
 ## Setting up
 
@@ -26,15 +26,17 @@ cd extension && npm test
 
 The Python core and the extension's TypeScript core must agree, and the tests check this. If you change the trigger rules in `sententia/trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/src/rules.ts`. If you change how stats or summaries are counted, change both sides.
 
+`npm run package` in `extension/` makes the zips for the Chrome Web Store (also used for Edge) and Firefox. `python3 -m web.build` builds the website into `web/_site`, which is published to GitHub Pages on every push to main. To remake the screenshots in `docs/screenshots`, build the extension and run `python3 docs/screenshots/make.py`, which needs `pyte`, `pillow` and Chrome.
+
 Add a test for any new behaviour, and add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) for anything a user would notice.
 
 ## How the code is written
 
-Keep changes small and readable, with no new dependencies unless there is no reasonable way around one. Every loop and input has a limit, errors are handled where they happen, and nothing the user writes leaves their machine unless they choose to send it. Text people see should be plain and short.
+Keep changes small, with no new dependencies unless there is no way around one. Every loop and input has a limit, and nothing the user writes leaves their machine unless they choose to send it.
 
 ## Drills
 
-New drill sets are very welcome. A drills file is a JSON list of cases with `id`, `question`, `ai_answer`, `flawed` and `explanation`. Each planted mistake should be one a careful reader could catch, and the explanation should say exactly what is wrong. Include some sound answers too, so the drill also measures false alarms.
+A drills file is a JSON list of cases with `id`, `question`, `ai_answer`, `flawed` and `explanation`. Each planted mistake should be one a careful reader could catch, and the explanation should say exactly what is wrong. Include some sound answers too, so the drill also measures false alarms.
 
 ## Security and conduct
 

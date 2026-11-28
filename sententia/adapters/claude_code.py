@@ -131,12 +131,12 @@ def _steps_back(session: str | None) -> bool:
     """A follow-up in the same session, or a user with a long, well-calibrated record who gave a view today."""
     if session and ledger.recent(FOLLOW_UP_WINDOW_S, session):
         return True
-    return ledger.gate_level() == "light" and ledger.recent(ledger.LIGHT_GAP_S)
+    return ledger.steps_back()
 
 
 def _committed(prompt: str, take: str, session: str | None) -> dict:
     text, confidence = trigger.split_confidence(take)
-    if confidence is None and ledger.gate_level() == "firm":
+    if confidence is None and ledger.needs_confidence():
         return _block(prompts.FIRM_TAKE)
     did = ledger.commit(prompt, text, source="claude-code", confidence=confidence, session=session)
     return _context(prompts.committed(text, did))

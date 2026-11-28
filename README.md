@@ -8,7 +8,7 @@ Warnings and checks that come after an AI has answered barely change what people
 
 When a prompt looks like a judgement call, such as a decision, a recommendation or a choice between options, the gate first asks whether it needs deciding now and whether the AI adds anything you couldn't work out yourself. If it does, you write one line saying what you would do and why, and you can add how sure you are. A take that is too short, or that hands the decision back with "not sure" or "you decide", is sent back once with a nudge to commit to a best guess.
 
-The AI then answers independently, says whether it agrees, gives the strongest case for the other option and says where it is most likely to be wrong. After reading the answer you can record whether you kept your view, moved partway towards the AI's or switched to it, and once the outcome is known you record who was right. The report shows how often the AI agrees with you, how often you switch when it doesn't, who wins those disagreements, and whether your confidence matches how often you are right. It also gives a calibration score, the Brier score, and says when a figure rests on too few decisions to read much into, since a good decision can still turn out badly.
+The AI then answers independently, says whether it agrees, gives the strongest case for the other option and says where it is most likely to be wrong. After reading the answer you can record whether you kept your view, moved partway towards the AI's or switched to it, and once the outcome is known you record who was right. The report shows how often the AI agrees with you, how often you switch when it doesn't, who wins those disagreements, and whether your confidence matches how often you are right. It also gives a calibration score, the Brier score, and says when a figure rests on too few decisions to read much into.
 
 The gate adjusts to your record. If you often switch to the AI when it disagrees, or your confidence doesn't match how often you turn out right, it asks you to say how sure you are with every take. Once you have a long, well-calibrated record it steps back and asks for a view at most once a day.
 
@@ -66,7 +66,7 @@ SENTENTIA_UPSTREAM=https://api.openai.com sententia-proxy   # or https://api.ant
 ```
 Set the app's base URL to `http://127.0.0.1:8787/v1` for OpenAI-format clients, or `http://127.0.0.1:8787` for Anthropic-format ones, and keep your API key as normal. Setting `SENTENTIA_JUDGE_MODEL` alone has a separate, cheaper model on the same provider judge agreement, so the answering model isn't marking its own work. With `!other` in the prompt, or `SENTENTIA_OTHER_SIDE=1`, the proxy also runs an independent answer that assumes the obvious answer is wrong and shows it underneath. Gated answers are fetched in full so they can be judged, which means a streaming app receives them all at once rather than word by word.
 
-**Independent judge.** For a judge from a different provider, used by both the proxy and the Claude Code hook, point these at any OpenAI-compatible endpoint. A small, fast model is enough, since it only answers yes or no. Every recorded verdict notes whether it came from the judge, from you, or from the answering model itself, and the report marks the last kind.
+**Independent judge.** For a judge from a different provider, used by both the proxy and the Claude Code hook, point these at any OpenAI-compatible endpoint. A small, fast model is enough. Every recorded verdict notes whether it came from the judge, from you, or from the answering model itself, and the report marks the last kind.
 ```sh
 export SENTENTIA_JUDGE_URL=https://generativelanguage.googleapis.com/v1beta/openai
 export SENTENTIA_JUDGE_KEY=...      # that provider's API key
@@ -106,7 +106,7 @@ sen help                           # every command
 sen version
 ```
 
-In a drill you answer each question yourself first, then read an AI answer and say whether something is wrong with it. Some answers contain a planted mistake, and the share you catch is the most direct measure of whether you are checking the AI or approving it. A drills file is a JSON list of cases with `id`, `question`, `ai_answer`, `flawed` and `explanation`, and an organisation can write its own from real cases in its field.
+In a drill you answer each question yourself first, then read an AI answer and say whether something is wrong with it. Some answers contain a planted mistake, and the share you catch is the most direct measure of whether you are checking the AI or approving it. A drills file is a JSON list of cases with `id`, `question`, `ai_answer`, `flawed` and `explanation`.
 
 ## Team view
 
@@ -114,28 +114,13 @@ Each person runs `sen summary me.json` and shares the file. It holds monthly cou
 
 The log is kept at `~/.sententia/log.jsonl`, or wherever `SENTENTIA_LOG` points. Decisions more than a week old without an outcome are listed under the next gate message or answer until you record one.
 
-## Tests
-
-```sh
-pytest -q                              # Python core, adapters, and parity with the extension (needs the mcp extra and Node 22.18 or later)
-ruff check .
-cd extension && npm ci && npm test     # type-checks, builds, and runs the extension against a simulated chat page
-cd extension && npm run package       # zips for the Chrome Web Store (also Edge) and Firefox, in extension/dist
-```
-
-The website, a home page with the install steps and this writing as pages, is built into `web/_site` with `python3 -m web.build`, and published to GitHub Pages on every push to main.
-
-To remake the screenshots in `docs/screenshots` from a made-up record, build the extension and run `python3 docs/screenshots/make.py` (it needs `pyte`, `pillow` and Chrome).
-
-After changing `trigger.py`, run `python3 -m tests.test_extension --write` to regenerate `extension/src/rules.ts`, since a test fails while the two disagree.
-
 ## Not done yet
 
 The extension's selectors for ChatGPT and Claude have only been tested against a simulated page, so they may need adjusting when either site changes its markup. The trigger is still a keyword heuristic and could be replaced by a small classifier if it misfires often. The team view works from shared files rather than a hosted service. There is no PyPI or extension store release yet, and no evidence yet that the gate improves decisions. The trial that would test it is described in [DIRECTION.md](DIRECTION.md).
 
 ## Contributing
 
-Sententia is open source, and issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set it up, what the tests check and how changes are reviewed. Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Privacy and security
 
