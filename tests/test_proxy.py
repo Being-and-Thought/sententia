@@ -144,7 +144,14 @@ def test_anthropic_format():
     assert "take:" in _ask_claude(port, GATED, stream=True)
 
 
+def test_set_text_skips_malformed_parts():
+    msg = {"role": "user", "content": ["stray", {"type": "image_url"}, {"type": "text", "text": "take: x"}]}
+    proxy._set_text(msg, "y")
+    assert msg["content"] == [{"type": "image_url"}, {"type": "text", "text": "y"}]
+
+
 if __name__ == "__main__":
     test_proxy()
     test_anthropic_format()
+    test_set_text_skips_malformed_parts()
     print("ok")

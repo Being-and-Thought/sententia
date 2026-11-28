@@ -49,7 +49,8 @@ def _set_text(msg: dict, text: str) -> None:
     if isinstance(msg["content"], str):
         msg["content"] = text
     else:  # multimodal: keep images etc., replace the text parts
-        msg["content"] = [p for p in msg["content"] if p.get("type") != "text"] + [{"type": "text", "text": text}]
+        msg["content"] = [p for p in msg["content"] if isinstance(p, dict) and p.get("type") != "text"] + [
+            {"type": "text", "text": text}]
 
 
 REPLIES = {"needs_attack": prompts.REVIEW_GATE, "weak_attack": prompts.WEAK_ATTACK, "weak_take": prompts.WEAK_TAKE}
@@ -69,12 +70,12 @@ def gate(body: dict) -> tuple:
         ledger.skip("proxy")
     if status == "wrong":
         ledger.misfire("proxy")
-    if status == "needs_take" and not follow_up and not _light_and_recent():
+    if status == "needs_take" and not follow_up and not ledger.steps_back():
         return "reply", prompts.GATE_MESSAGE + prompts.PROXY_WAYS_OUT
     if status in REPLIES:
         return "reply", REPLIES[status] + prompts.PROXY_WAYS_OUT
     take, confidence = trigger.split_confidence(take) if status == "has_take" else (take, None)
-    if status == "has_take" and confidence is None and ledger.gate_level() == "firm":
+    if status == "has_take" and confidence is None and ledger.needs_confidence():
         return "reply", prompts.FIRM_TAKE + prompts.PROXY_WAYS_OUT
     for m in users:  # hide every take, objection and marker in the conversation, not just the latest
         t = _text(m.get("content"))
@@ -89,11 +90,6 @@ def gate(body: dict) -> tuple:
     did = ledger.commit(last, take, source="proxy", confidence=confidence)
     other = trigger.wants_other(last) or os.environ.get("SENTENTIA_OTHER_SIDE") == "1"
     return "forward", body, did, take, other
-
-
-def _light_and_recent() -> bool:
-    """The gate steps back for a long, well-calibrated record, asking for a view at most once a day."""
-    return ledger.gate_level() == "light" and ledger.recent(ledger.LIGHT_GAP_S)
 
 
 def with_system(body: dict, fmt: str, text: str) -> dict:
@@ -227,6 +223,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self):
         size = int(self.headers.get("Content-Length") or 0)
+        if size < 0:
+            return self._error(400, "bad Content-Length")
         if size > MAX_REQUEST_BYTES:
             return self._error(413, f"request over {MAX_REQUEST_BYTES} bytes")
         raw = self.rfile.read(size)

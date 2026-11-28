@@ -4,9 +4,7 @@ import uuid
 
 from . import store
 
-WINNERS = ("me", "ai", "both", "neither")
-# After reading the answer: kept your own view, moved partway towards the AI's, or switched to it.
-FINALS = ("kept", "partway", "switched")
+WINNERS, FINALS = store.WINNERS, store.FINALS
 # Who decided whether the AI agreed: an independent judge model, the answering model itself, or the user.
 JUDGES = ("judge", "self", "person")
 INDEPENDENT = ("judge", "person")
@@ -181,6 +179,16 @@ def gate_level(s: dict | None = None) -> str:
     if scored and s["brier"] <= LIGHT_BRIER:
         return "light"
     return "normal"
+
+
+def needs_confidence() -> bool:
+    """True when the gate is firm, so a take without a confidence is sent back."""
+    return gate_level() == "firm"
+
+
+def steps_back() -> bool:
+    """The gate steps back for a long, well-calibrated record, asking for a view at most once a day."""
+    return gate_level() == "light" and recent(LIGHT_GAP_S)
 
 
 def _need(did: str) -> None:
