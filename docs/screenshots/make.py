@@ -25,7 +25,7 @@ CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacO
 CHROME_TIMEOUT_S = 60
 COLS = 66  # terminal width the screens are drawn at
 GREY = "\033[38;2;139;148;158m"  # stands in for "dim", which the terminal emulator doesn't track
-BG, FG = "#11161c", "#e6e1d6"
+BG, FG = "#000000", "#f5f5f5"
 NAMED = {"default": None, "black": BG, "white": FG}
 CROP_MARGIN = 56
 DAY = 86400
@@ -89,10 +89,10 @@ def terminal_page(ansi: str, path: Path) -> None:
             spans.append(f'<span style="{style}">{html.escape(c.data or " ")}</span>')
         lines.append("".join(spans))
     path.write_text(
-        "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#0b0f13}"
-        f".win{{margin:28px;background:{BG};border-radius:12px;box-shadow:0 10px 40px #0008;display:inline-block}}"
+        "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#ffffff}"
+        f".win{{margin:28px;background:{BG};border-radius:10px;border:1px solid #d0d0d0;display:inline-block}}"
         ".bar{height:30px;display:flex;gap:8px;align-items:center;padding-left:14px}"
-        ".bar i{width:12px;height:12px;border-radius:50%;background:#3a4048}"
+        ".bar i{width:12px;height:12px;border-radius:50%;background:#333333}"
         f"pre{{margin:0;padding:6px 22px 20px;font:15px/1.45 Menlo,monospace;color:{FG}}}</style>"
         f"<div class=win><div class=bar><i></i><i></i><i></i></div><pre>{chr(10).join(lines)}</pre></div>")
 

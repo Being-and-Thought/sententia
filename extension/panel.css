@@ -1,27 +1,27 @@
 /* Shared by the in-page panel (inside a shadow root) and the toolbar popup. Same palette as the HTML report. */
 :host, :root {
   color-scheme: light;
-  --bg: #fbf7e9; --card: #fffdf4; --ink: #1d1c19; --ink-2: #5b584f; --line: #1d1c194d; --rule: #1d1c1926;
-  --accent: #0e3b44; --accent-ink: #fbf7e9; --shadow: #1d1c19; --chosen: #e3d9ff; --error: #8a2e1c;
-  --bar: #e3d9ff; --bar-fill: #0e3b44;
-  --sans: Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --bg: #fff; --card: #fff; --ink: #0a0a0a; --ink-2: #4a4a4a; --line: #d0d0d0; --rule: #00000014;
+  --accent: #0a0a0a; --accent-ink: #fff; --shadow: transparent; --chosen: #e6e6e6; --error: #0a0a0a;
+  --bar: #ededed; --bar-fill: #0a0a0a;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: Georgia, "Libre Baskerville", serif;
 }
 @media (prefers-color-scheme: dark) {
   :host, :root {
     color-scheme: dark;
-    --bg: #161512; --card: #201f1b; --ink: #f6f1e1; --ink-2: #b5b0a2; --line: #f6f1e140; --rule: #f6f1e11f;
-    --accent: #e3d9ff; --accent-ink: #161512; --shadow: #000; --chosen: #3a3355; --error: #ffb4a0;
-    --bar: #2c2a24; --bar-fill: #f4b04f;
+    --bg: #000; --card: #0f0f0f; --ink: #f5f5f5; --ink-2: #a8a8a8; --line: #ffffff33; --rule: #ffffff14;
+    --accent: #f5f5f5; --accent-ink: #000; --shadow: transparent; --chosen: #202020; --error: #f5f5f5;
+    --bar: #1a1a1a; --bar-fill: #f5f5f5;
   }
 }
 * { box-sizing: border-box; }
 
 .jg-backdrop {
   position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 16px;
-  background: #1d1c1966; font: 15px/1.55 var(--sans);
+  background: #00000066; font: 15px/1.55 var(--sans);
 }
-.jg-backdrop.jg-anchored { place-items: end start; background: #1d1c1933; }
+.jg-backdrop.jg-anchored { place-items: end start; background: #00000033; }
 .jg-anchored .jg-card { max-width: calc(100vw - 32px); }
 .jg-keys { margin: 14px 0 0; font-size: 12px; color: var(--ink-2); }
 .jg-corner { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: min(360px, calc(100vw - 32px)); font: 14px/1.5 var(--sans); }
@@ -43,7 +43,7 @@ textarea {
   width: 100%; resize: vertical; min-height: 84px; padding: 12px 14px; font: inherit; color: var(--ink);
   background: var(--bg); border: 2px solid var(--line); border-radius: 14px;
 }
-textarea:focus-visible, button:focus-visible { outline: 3px solid #2d62ff; outline-offset: 2px; }
+textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .jg-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .jg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }

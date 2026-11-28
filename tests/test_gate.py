@@ -185,7 +185,7 @@ def test_interactive_install():
                         read_key=lambda: next(keys), ask=lambda _: next(takes))
     text = out.getvalue()
     assert installed == [Path("/p")] and "Turned on" in text and "saved in /p" in text
-    assert "main reason" in text and "which of you was right" in text
+    assert "main reason" in text and "take:" in text
     out, installed = io.StringIO(), []
     welcome.interactive(Path("/g"), Path("/p"), installed.append, out, read_key=lambda: welcome.QUIT, ask=input)
     assert installed == [] and "Nothing was changed" in out.getvalue()

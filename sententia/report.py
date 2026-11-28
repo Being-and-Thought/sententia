@@ -77,34 +77,31 @@ def _row(r: dict) -> str:
             f"<td>{ai}</td><td>{final}</td></tr>")
 
 
-FONTS = ("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400"
-         "&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono&display=swap")
-
 CSS = """
-:root { color-scheme: light; --bg:#fbf7e9; --card:#fffdf4; --ink:#1d1c19; --ink-2:#5b584f; --line:#1d1c194d; --rule:#1d1c1926;
-  --hero:#0e3b44; --hero-ink:#fbf7e9; --series:#0e3b44; --shadow:#1d1c19;
-  --teal:#0e3b44; --teal-bg:#d7ebe9; --coral:#8a2e1c; --coral-bg:#ffe1d8; --mint:#1f5133; --mint-bg:#d9f0dd;
-  --lilac:#3f2f7a; --lilac-bg:#e8e0ff; --bar:#e3d9ff; --bar-fill:#0e3b44; }
-@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#161512; --card:#201f1b; --ink:#f6f1e1; --ink-2:#b5b0a2;
-  --line:#f6f1e140; --rule:#f6f1e11f; --hero:#e3d9ff; --hero-ink:#161512; --series:#f4b04f; --shadow:#000;
-  --teal:#a8dcd6; --teal-bg:#173235; --coral:#ffb4a0; --coral-bg:#3a1f18; --mint:#a9dcb4; --mint-bg:#1b2f20;
-  --lilac:#d6caff; --lilac-bg:#2a2440; --bar:#2c2a24; --bar-fill:#f4b04f; } }
+:root { color-scheme: light; --bg:#fff; --card:#fff; --ink:#0a0a0a; --ink-2:#4a4a4a; --line:#d0d0d0; --rule:#00000014;
+  --hero:#0a0a0a; --hero-ink:#fff; --series:#0a0a0a; --shadow:transparent;
+  --teal:#0a0a0a; --teal-bg:#f2f2f2; --coral:#fff; --coral-bg:#0a0a0a; --mint:#0a0a0a; --mint-bg:#f2f2f2;
+  --lilac:#0a0a0a; --lilac-bg:#e6e6e6; --bar:#ededed; --bar-fill:#0a0a0a; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#000; --card:#0f0f0f; --ink:#f5f5f5; --ink-2:#a8a8a8;
+  --line:#ffffff33; --rule:#ffffff14; --hero:#f5f5f5; --hero-ink:#000; --series:#f5f5f5; --shadow:transparent;
+  --teal:#f5f5f5; --teal-bg:#1a1a1a; --coral:#000; --coral-bg:#f5f5f5; --mint:#f5f5f5; --mint-bg:#1a1a1a;
+  --lilac:#f5f5f5; --lilac-bg:#202020; --bar:#1a1a1a; --bar-fill:#f5f5f5; } }
 * { box-sizing:border-box; }
-body { margin:0; padding:48px 16px 80px; background:var(--bg); color:var(--ink); font:16px/1.6 Manrope,system-ui,sans-serif; }
+body { margin:0; padding:48px 16px 80px; background:var(--bg); color:var(--ink); font:17px/1.7 Georgia,"Libre Baskerville",serif; }
 main { max-width:820px; margin:auto; }
-h1, h2, .value { font-family:Fraunces,Georgia,serif; font-weight:400; letter-spacing:-0.02em; }
+h1, h2, .value { font-family:Georgia,"Libre Baskerville",serif; font-weight:400; letter-spacing:-0.02em; }
 h1 { font-size:clamp(40px,8vw,64px); line-height:1.02; margin:12px 0 16px; }
 h2 { font-size:clamp(26px,5vw,36px); line-height:1.1; margin:0 0 8px; }
-.eyebrow, code, .axis, .date, .sure { font-family:"JetBrains Mono",ui-monospace,monospace; }
+.eyebrow, code, .axis, .date, .sure { font-family:ui-monospace,"SF Mono",Menlo,monospace; }
 .eyebrow { font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-2); }
 .sub, .note, .label { color:var(--ink-2); overflow-wrap:anywhere; }
 .label, .note { font-size:14px; }
 .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:32px; }
-.tile { background:var(--card); border:2px solid var(--line); border-radius:24px; padding:20px; }
+.tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; }
 .tile.hero { background:var(--hero); color:var(--hero-ink); border-color:var(--shadow); box-shadow:4px 4px 0 0 var(--shadow); }
 .tile.hero .label, .tile.hero .note { color:inherit; opacity:.8; }
 .value { font-size:clamp(32px,4.5vw,42px); line-height:1.1; margin:8px 0 4px; }
-.section { background:var(--card); border:2px solid var(--line); border-radius:40px; padding:32px 24px 24px; margin-top:24px; }
+.section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:32px 24px 24px; margin-top:24px; }
 .section > .sub { margin:0 0 20px; }
 svg { width:100%; height:auto; display:block; }
 .grid { stroke:var(--rule); stroke-width:1; } .axis { fill:var(--ink-2); font-size:11px; }
@@ -117,7 +114,7 @@ th, td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--rule)
 th { color:var(--ink-2); font-weight:600; font-size:13px; }
 .date, .sure { font-size:12px; color:var(--ink-2); white-space:nowrap; }
 code { font-size:12px; white-space:nowrap; }
-.tag { display:inline-block; padding:2px 8px; border:2px solid var(--line); border-radius:8px; background:var(--bg);
+.tag { display:inline-block; padding:2px 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg);
   font-size:12px; font-weight:700; line-height:18px; white-space:nowrap; }
 .tag.teal { color:var(--teal); background:var(--teal-bg); border-color:transparent; }
 .tag.coral { color:var(--coral); background:var(--coral-bg); border-color:transparent; }
@@ -163,7 +160,6 @@ def _drills(d: dict) -> str:
 def _page(title: str, intro: str, body: str, footer: str) -> str:
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{title}</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="{FONTS}">
 <style>{CSS}</style></head><body><main>
 <div class="eyebrow">Generated {time.strftime('%d %b %Y, %H:%M')}</div>
 <h1>{title}</h1>

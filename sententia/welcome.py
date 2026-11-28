@@ -14,14 +14,14 @@ from pathlib import Path
 from . import trigger
 
 # The report's teal and coral, lightened enough to read on dark and light terminals.
-TEAL = "\033[38;2;63;163;154m"
-CORAL = "\033[38;2;224;122;95m"
+TEAL = "\033[1m"  # black and white only: emphasis is bold
+CORAL = "\033[1m"
 BOLD = "\033[1m"
 DIM = "\033[2m"
 RESET = "\033[0m"
 # The report's hero card: cream on deep teal, with the lilac it uses for highlights.
-HERO = "\033[48;2;14;59;68m\033[38;2;251;247;233m"
-LILAC = "\033[38;2;214;202;255m"
+HERO = "\033[7m"  # inverse video
+LILAC = ""
 CLEAR_LINE = "\r\033[2K"
 HIDE_CURSOR, SHOW_CURSOR = "\033[?25l", "\033[?25h"
 
@@ -33,9 +33,7 @@ MAX_KEYS = 500  # keypresses read by one menu before it settles on the current c
 MAX_TRIES = 2  # attempts at an answer in the demo
 
 TAGLINE = "Think it through yourself, then ask the AI."
-INTRO = ("It is easy to let an AI do your thinking without noticing.",
-         "Before Claude answers a question that needs your judgement, this asks what you think, and keeps a "
-         "record of whether you or the AI turned out right.")
+INTRO = ("Before Claude answers a judgement call, this asks what you think, then records whether you kept your view.",)
 LINE_S = 0.05  # pause between lines, so text arrives line by line rather than as one block
 WHERE = ("Every Claude Code session", "Only this folder", "Not now")
 QUESTION = "Should I take the job offer, or stay where I am?"
@@ -171,8 +169,7 @@ def try_it(out, ask) -> None:
         status, _ = trigger.check(f"{QUESTION}\ntake: {answer}")
         if status == "has_take":
             out.write(f"\n  {TEAL}✓{RESET} That's your own view, written down before the AI's.\n")
-            _say(out, "In Claude Code it is saved, Claude then answers, and later you can see whether it agreed "
-                      "and which of you was right. There you write it on a line that starts with take:",
+            _say(out, "In Claude Code you write it on a line that starts with take:",
                  indent="    ")
             out.write("\n")
             return

@@ -1,32 +1,22 @@
 <h1>Write down your own view before the AI answers</h1>
-<p class="lede">Sententia holds a judgement call until you have said what you think, then records whether you kept your view after reading the AI's answer.</p>
+<p class="lede">Then see whether you kept it.</p>
 
 <figure class="entry" aria-labelledby="entry-caption">
-  <p class="question">Should I accept the startup's offer, or stay where I am?</p>
-  <span class="label">Your view, written first</span>
-  <p class="view">Stay. The startup has six months of runway.<span class="sure">70% sure</span></p>
+  <p class="question">Should I accept the startup's offer?</p>
+  <span class="label">Your view, first</span>
+  <p class="view">Stay. Six months of runway.<span class="sure">70% sure</span></p>
   <details class="gloss">
     <summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5 10.5 8 5 13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open the AI's answer</summary>
     <div class="gloss-body">
-      <p><span class="label">The AI, answering second</span>Take the offer. The pay rise covers the risk. It disagrees with you.</p>
-      <p><span class="label">What you did</span>Kept your view.</p>
+      <p><span class="label">The AI, second</span>Take the offer.</p>
+      <p><span class="label">You</span>Kept your view.</p>
     </div>
   </details>
   <figcaption id="entry-caption">An invented example.</figcaption>
 </figure>
 
-<h2>Why</h2>
-<p>Once you have read an AI's answer, it is hard to know what you would have thought without it. In a 2026 trial, an AI recommending an unsuitable fund raised the share choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Getting your own view down first is what helps.</p>
-
 <h2 id="install">Install</h2>
 <pre><code>git clone https://github.com/Being-and-Thought/sententia
 pip install -e "./sententia[mcp]"
 sen install</code></pre>
-<p>It works in Claude Code, in ChatGPT and Claude through a browser extension, in any app through an API proxy, and as an MCP server. The <a href="guide.html">guide</a> has the details.</p>
-
-<h2>Read more</h2>
-<ul>
-  <li><a href="research.html">The research</a>: the studies behind it.</li>
-  <li><a href="direction.html">Direction</a>: where it is going.</li>
-  <li><a href="privacy.html">Privacy</a>: everything stays on your machine.</li>
-</ul>
+<p>Works in Claude Code, ChatGPT, Claude and any app. See the <a href="guide.html">guide</a>.</p>
