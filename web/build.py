@@ -49,6 +49,7 @@ def inline(text: str) -> str:
     return "".join(out)
 
 
+ORDERED = re.compile(r"\d+\. ")  # a numbered list item
 SHOTS_URL = "https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/"
 
 
@@ -74,8 +75,8 @@ def markdown(text: str) -> str:
     def flush():
         if kind == "p":
             html.append(f"<p>{inline(' '.join(block))}</p>")
-        elif kind == "ul":
-            html.append("<ul>" + "".join(f"<li>{inline(i)}</li>" for i in block) + "</ul>")
+        elif kind in ("ul", "ol"):
+            html.append(f"<{kind}>" + "".join(f"<li>{inline(i)}</li>" for i in block) + f"</{kind}>")
         elif kind == "table":
             html.append(_table(block))
         elif kind == "code":
@@ -92,7 +93,8 @@ def markdown(text: str) -> str:
             continue
         new = ("code" if line.startswith("```") else "h" if line.startswith("#")
                else "html" if line.lstrip().startswith("<") else "table" if line.startswith("|")
-               else "ul" if line.startswith("- ") else None if not line.strip() else "p")
+               else "ul" if line.startswith("- ") else "ol" if ORDERED.match(line)
+               else None if not line.strip() else "p")
         if new != kind or new in ("h", "code", "html"):
             flush()
             kind = new
@@ -109,6 +111,8 @@ def markdown(text: str) -> str:
             block.append(line)
         elif new == "ul":
             block.append(line[2:])
+        elif new == "ol":
+            block.append(ORDERED.sub("", line, count=1))
     flush()
     return "\n".join(html)
 
