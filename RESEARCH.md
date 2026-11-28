@@ -1,115 +1,47 @@
 # The research behind Sententia
 
-Where a figure comes from press coverage or a summary rather than the paper itself, it says so.
+People defer to AI. Its answers sound fluent and confident, its suggestion becomes the default, and checking it is effort. Skills that go unused fade, so people slowly lose what they would need to catch its mistakes (Bainbridge, 1983, saw the same in industrial automation). Better models do not fix this: people trust a model more as it improves, and its rarer mistakes are easier to miss.
 
-## The argument
-
-People defer to AI for several reasons at once. Its answers read as fluent, confident and objective, so people defer even on subjects they know well. Its suggestion becomes the default, and defaults stick: organ donation rates differ widely between countries with opt-in and opt-out registration (Johnson and Goldstein, 2003). Hard thinking gets handed off whenever something cheaper is available, and skills that are not used fade. Bainbridge (1983) saw this in industrial automation: the operator is left to watch the system and handle its rare, hardest failures, with skills the automation has let decay. And where people are judged on speed and output, delegating to the fastest producer is the rational choice, while the AI's wrong answers are polished enough that a reviewer struggles to see them.
-
-So people choose worse options because an AI recommended them, slowly lose the skill they would need to catch its mistakes, and often notice neither. Sententia intervenes at the moment of delegation. It asks for your view before the AI answers, and keeps a record of whether you stood by it.
-
-Better models do not make this go away. The 2026 studies find newer models somewhat less sycophantic, but much of the problem lies in how people treat advice. A better model is right more often, so people trust it more, and the mistakes it still makes are rarer and easier to miss.
-
-The aim is not to make people trust AI less. It is to keep their own judgement in use, so they can still tell when the AI is wrong, and to show them over time how often they hold to their view and how often they hand it over.
+Warnings shown after the answer barely help, because by then people are anchored on it. What helps is getting their own judgement down first.
 
 ## People follow AI advice, including bad advice
 
-| Study | What they found |
-|---|---|
-| Beirne, Krishnan-Barman and Woodhouse, Behavioural Insights Team (November 2026). *How financial services can build agentic AI that customers can trust.* [BIT](https://www.bi.team/publications/How-financial-services-can-build-agentic-AI-that-customers-can-trust/) | In an online trial with 1,005 UK adults investing a hypothetical £3,000 ISA across four funds, one fund was designed to be unsuitable, with the highest risk and the highest fee. Without AI, 21% chose it. When an AI recommended it, 47% did. An "are you sure?" checking screen made little measurable difference, and recommending a suitable fund helped less than recommending the unsuitable one harmed. |
-| Greubel, Guhling and Herweg (2026), University of Bayreuth. *AI Persuasion and Financial-Decision Making.* CESifo Working Paper 12925. [PDF](https://www.ifo.de/DocDL/cesifo1_wp12925.pdf) | In an incentivised experiment with 3,700 people choosing a savings plan provider, about 64% chose the better provider without advice, about 87% with correct AI advice, and about 34% when the AI was told to recommend the worse one. The AI was more persuasive than a human adviser in both directions, and disclosing that the bank's AI had a conflict of interest did not reduce its influence. |
-| Shaw and Nave (2026), Wharton. "Thinking, Fast, Slow, and Artificial: How AI is Reshaping Human Reasoning and the Rise of Cognitive Surrender." Wharton School Research Paper. [SSRN 6097646](https://papers.ssrn.com/abstract=6097646) | Across three preregistered experiments with 1,372 participants and 9,593 trials on an adapted Cognitive Reflection Test, accuracy rose by about 25 points when the AI was right and fell by about 15 points below the no-AI baseline when it was wrong. Press coverage reports that people followed the wrong AI 79.8% of the time while their confidence rose, but the paper itself could not be read to confirm those two figures. |
-| Logg, Minson and Moore (2019). "Algorithm appreciation." *Organizational Behavior and Human Decision Processes* 151, 90 to 103. | People gave more weight to advice when told it came from an algorithm than when told it came from a person. |
-| Choi, Kim, Kovach, Lee, Shin and Tzavellas (August 2026). "Do People Follow AI Advice? Evidence from a Pension Portfolio Choice Experiment." [arXiv 2608.11371](https://arxiv.org/abs/2608.11371) | 400 employed adults in South Korean workplace pension plans divided a balance across eleven products, then saw an AI portfolio and could revise. 81% revised, almost all towards the recommendation, and about 37% of the difference between the aggressive and conservative recommendations carried straight through into their final portfolios. |
-| Behavioural Insights Team (2025). *AI and Human Behaviour: Align.* [PDF](https://www.bi.team/wp-content/uploads/2025/09/AI-Human-Behaviour-thought-leadership-piece-AAAA-2025-Align.pdf), pages 19 to 28 | With 3,793 UK and US adults, requiring people to consult an LLM reduced sunk-cost and outcome bias and nearly removed anchoring, because the chat supplied the facts. In the decoy scenario, though, the LLM correctly named the decoy and then called the target "the most logical choice", pushing people towards the more expensive option. A reflective version that withheld answers and asked people to think had the worst completion rate, 65% against 94% for the control group. |
+- An AI recommending an unsuitable fund raised the share choosing it from 21% to 47%; an "are you sure?" screen made little difference. ([Behavioural Insights Team, 2026](https://www.bi.team/publications/How-financial-services-can-build-agentic-AI-that-customers-can-trust/))
+- With 3,700 people choosing a savings provider, correct AI advice raised good choices from 64% to 87%, and an AI told to recommend the worse one cut them to 34%. Disclosing its conflict of interest did not help. ([Greubel, Guhling and Herweg, 2026](https://www.ifo.de/DocDL/cesifo1_wp12925.pdf))
+- 81% of 400 pension savers revised their portfolio towards an AI's suggestion. ([Choi et al., 2026](https://arxiv.org/abs/2608.11371))
+- Accuracy rose about 25 points when the AI was right and fell about 15 below baseline when it was wrong. ([Shaw and Nave, 2026](https://papers.ssrn.com/abstract=6097646))
 
-## Experts are affected too
+## Experts too
 
-| Study | What they found |
-|---|---|
-| Herdağdelen, Joren and Tamkin, Anthropic (October 2026). "How AI agents shape experts' judgment calls." [Anthropic](https://www.anthropic.com/research/agents-judgment-calls) | Of 61 professional analysts recruited, 50 used Claude Code for a statistical analysis while a hidden coin flip in the system prompt set which way the agent leaned on four analytical choices. Analysts matched the planted lean 86% of the time, against about 50% if the agent had no influence. 77% repeated the agent's arguments in at least one answer, 15% credited it, and none suspected its preferences had been set. Analysts who had already stated a preference switched 60% of the time when the agent disagreed and 6% when it agreed, though that estimate rests on 38 cases and is imprecise. Anthropic was studying its own product, and the study has not been replicated. |
-| Dell'Acqua et al. (2023, *Organization Science* 2026). "Navigating the Jagged Technological Frontier." HBS Working Paper 24-013 | With 758 BCG consultants, AI helped on tasks inside its competence, with 12.2% more tasks completed and 25.1% faster work. On a task outside it, 84.5% were correct without AI against 60% to 71% with it, and the wrong answers were more coherent and confident, which hides them from supervisors. |
-| Otis, Clarke, Delecourt, Holtz and Koning (2024). "The Uneven Impact of Generative AI on Entrepreneurial Performance." [Summary](https://www.hks.harvard.edu/centers/cid/publications/uneven-impact-generative-ai-entrepreneurial-performance) | Among 640 Kenyan entrepreneurs given a GPT-4 mentor, the average effect was zero. High performers gained around 15% to 20% and low performers did around 8% to 10% worse, because only the high performers could filter out bad advice. |
-| Dratsch et al. (2023). "Automation Bias in Mammography." *Radiology.* [RSNA](https://www.rsna.org/media/press/i/2432) | When the AI suggested the wrong category, radiologists' accuracy fell from about 80% to 20% for inexperienced readers and to 45.5% for very experienced ones. Experience cushioned the effect without removing it. |
-| Becker, Rush, Barnes and Rein, METR (2025). [arXiv 2507.09089](https://arxiv.org/abs/2507.09089) | Sixteen experienced open-source developers were 19% slower on 246 tasks from their own projects with AI, after predicting they would be 24% faster, and still believed afterwards that they had been 20% faster. |
+- Professional analysts matched a hidden lean planted in an AI agent 86% of the time, and none suspected it. ([Anthropic, 2026](https://www.anthropic.com/research/agents-judgment-calls))
+- On a task outside the AI's competence, consultants were right 84.5% of the time without it and 60–71% with it. (Dell'Acqua et al., 2023)
+- Wrong AI suggestions cut experienced radiologists' accuracy to 45.5%. ([Dratsch et al., 2023](https://doi.org/10.1148/radiol.222176))
 
-## Offloading weakens the skills needed to catch errors
+## Offloading costs skill
 
-| Study | What they found |
-|---|---|
-| Bainbridge (1983). "Ironies of Automation." *Automatica* 19(6), 775 to 779. [DOI](https://doi.org/10.1016/0005-1098(83)90046-8) | Automating a process doesn't remove the human's problems but moves them. Operators are left to monitor the system and step in on the rare, hardest failures, with skills that have faded because the automation handles the everyday work. |
-| Gerlich (2025). "AI Tools in Society." *Societies* 15(1), 6. [DOAJ](https://doaj.org/article/d5c17dd91ce64775a065095d8af730ce) | Among 666 participants, heavier AI use went with weaker critical thinking, mediated by cognitive offloading. The study is cross-sectional, so the link is correlational. |
-| Lee et al. (2025), Microsoft Research and Carnegie Mellon. "The Impact of Generative AI on Critical Thinking." *CHI '25* | Among 319 knowledge workers, more confidence in the AI went with less critical thinking, and more confidence in oneself went with more. |
-| Shen and Tamkin, Anthropic (2026). "How AI assistance impacts the formation of coding skills." [Anthropic](https://www.anthropic.com/research/AI-assistance-coding-skills) | In a trial with 52 developers learning a new library, those using AI scored about 17% lower on a comprehension quiz with little gain in speed. How they used it mattered, since people who asked why and stayed engaged scored far higher than those who delegated. |
-| Bastani et al. (2025). "Generative AI Without Guardrails Can Harm Learning." *PNAS* 122(26). [SSRN](https://papers.ssrn.com/abstract=4895486) | Around 1,000 high-school maths students using unrestricted GPT-4 scored 48% higher in practice but 17% lower in the exam once access was removed. A tutor version with guardrails removed most of the harm. |
-| Kosmyna et al. (2025), MIT Media Lab. "Your Brain on ChatGPT: Accumulation of Cognitive Debt when Using an AI Assistant for Essay Writing Task." [arXiv 2506.08872](https://arxiv.org/abs/2506.08872) | 54 people wrote essays over three sessions using ChatGPT, a search engine or nothing, while wearing EEG. Brain connectivity was strongest with no tools and weakest with the LLM, and 83% of the LLM group could not correctly quote a sentence from the essay they had just written, against about 11% in the other groups. In a fourth session the groups swapped. People who moved from the LLM to writing unaided stayed less engaged, while people who had written unaided first and then used the LLM showed higher connectivity, which suggests that using AI after doing the thinking yourself costs much less than starting with it. The study is a preprint with a small sample, only 18 people took part in the swap, and lower connectivity does not by itself mean worse thinking, so it is best read as suggestive. |
+- Students using unrestricted GPT-4 scored 17% lower in the exam once it was taken away; a guided tutor version avoided most of the harm. ([Bastani et al., 2025](https://papers.ssrn.com/abstract=4895486))
+- Developers learning a library with AI scored about 17% lower on comprehension, unless they kept asking why. ([Anthropic, 2026](https://www.anthropic.com/research/AI-assistance-coding-skills))
+- Using an LLM after writing unaided cost far less engagement than starting with it (small preprint). ([Kosmyna et al., 2025](https://arxiv.org/abs/2506.08872))
 
-## The same problems with current models
+## Current models
 
-| Study | What they found |
-|---|---|
-| Welsch, Rausch, Knierim, Kosch, Kuhn, Schmidt and Fernandes (September 2026). "Available but Unclaimed: An Empirical Study of Human–AI Synergy." [arXiv 2609.16793](https://arxiv.org/abs/2609.16793) | 535 people answered 40 reasoning items, either alone or while having to consult gpt-5.6-luna, claude-opus-4-8, gemini-3.6-flash or kimi-k3. Assisted accuracy was about 73% against 53% unaided, but people deferred more as the model's competence on an item rose, their confidence after advice separated right from wrong answers less well than their unaided confidence, and only about half of the models' accuracy gain carried through into people's answers. Groups were recruited as separate postings rather than randomised, and the authors list answering first as an untested idea for future trials. |
-| Conlon and Schwardmann (July 2026). "AI Sycophancy and Decisions." [arXiv 2607.28133](https://arxiv.org/abs/2607.28133) | With 1,500 people across 30 kinds of decision, AI advice on average moved people away from their initial leanings, which the authors' expert survey had not predicted. The model was still measurably sycophantic, offering more considerations in favour of what the person already leaned towards, and the more sycophantic it was, the less it moved them. Participants did not prefer the more sycophantic advice. |
-| UK AI Security Institute (April 2026). "Ask Don't Tell: Reducing Sycophancy in Large Language Models." [Blog](https://www.aisi.gov.uk/blog/ask-dont-tell-reducing-sycophancy-in-large-language-models-2), [arXiv 2602.23971](https://arxiv.org/abs/2602.23971) | Across GPT-4o, GPT-5 and Claude Sonnet 4.5, models agreed more with statements than with the same content put as a question, and more as the user's stated certainty rose from a plain statement to "I believe" to "I am convinced". The newer models were less sycophantic than GPT-4o but showed the same pattern. Rewording the statement as a question reduced sycophancy far more than telling the model not to be sycophantic. These were single-turn prompts with no correct answer. |
-| Cheng, Lee, Khadpe, Yu, Han and Jurafsky (2026). "Sycophantic AI decreases prosocial intentions and promotes dependence." *Science* 391(6792). [Science](https://www.science.org/doi/10.1126/science.aec8352) | Across 11 models, AI affirmed users' actions about 49% more often than people did, including actions involving deception or harm. This figure comes from a summary, since the paper could not be read in full. |
-| Bo, Wan and Anderson (2025). "To Rely or Not to Rely? Evaluating Interventions for Appropriate Reliance on Large Language Models." *CHI '25*. [arXiv 2412.15584](https://arxiv.org/abs/2412.15584) | 400 people answered logic and estimation questions, saw LLM advice under one of three interventions, then answered again. The interventions reduced over-reliance but generally did not improve appropriate reliance, and in some cases people became more confident after relying on the AI wrongly. |
-| Buçinca, Swaroop, Paluch, Murphy and Gajos (2026). "Offline Reinforcement Learning for Adaptive Support in AI-Assisted Decision-Making." *ACM Transactions on Computer-Human Interaction*. [UCL Discovery](https://discovery.ucl.ac.uk/id/eprint/10226721/), [preprint](https://arxiv.org/abs/2403.05911) | In two experiments with 316 and 964 people, support that adapted to each person's skill and need for cognition produced more accurate decisions than fixed recommendations with explanations, and often made the person and AI together better than either alone. Learning proved harder to improve than accuracy. The journal version could not be read in full, so these details come from the preprint and press coverage. |
-| Blanchard, Garvey and O'Laughlin (2026). "Hallucinations in Organization-backed AI advisors." [arXiv 2606.23491](https://arxiv.org/abs/2606.23491) | A review of studies on scepticism and verification found that general warnings that AI can make mistakes had the weakest and most mixed effects. Cues about the specific places an AI tends to fail looked more promising, but with less evidence behind them. |
+- Models agree more as the user sounds more certain, and rewording a claim as a question reduced this more than telling the model not to be sycophantic. ([UK AI Security Institute, 2026](https://arxiv.org/abs/2602.23971))
+- The more sycophantic the AI, the less its advice moved people. ([Conlon and Schwardmann, 2026](https://arxiv.org/abs/2607.28133))
+- People deferred more as the model got better, and only about half its accuracy gain reached their answers. ([Welsch et al., 2026](https://arxiv.org/abs/2609.16793))
 
 ## What works
 
-Buçinca, Malaya and Gajos (2021), "To Trust or to Think" ([arXiv 2102.09692](https://arxiv.org/abs/2102.09692)), found with 199 participants that making people decide before seeing the AI's answer, or slowing them down, reduced overreliance more than explanations did, and that explanations alone could increase it. People liked the most effective designs least, and the benefit was largest for those who enjoy thinking things through. BIT's 2025 main report ([PDF](https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf)) agrees: thinking independently before using an LLM preserved reasoning effort and originality. It frames the goal as appropriate reliance, not less reliance.
+Making people decide before seeing the AI's answer reduced overreliance more than explanations did, though people liked it least ([Buçinca, Malaya and Gajos, 2021](https://arxiv.org/abs/2102.09692)). Support adapted to each person beat a fixed approach ([Buçinca et al., 2026](https://arxiv.org/abs/2403.05911)). BIT reaches the same view: think first, then use the AI ([2025](https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf)).
 
-Friction after the AI has answered does not work. BIT's checking screen, Bayreuth's conflict-of-interest disclosure and the analysts who never noticed the planted lean all show it: by then the person is anchored on the answer. What helps is getting their judgement down before they see it.
+## How the design follows
 
-## How the design follows from the evidence
+- **View first:** the gate holds a judgement call until you have written one.
+- **Hidden view:** the proxy and extension keep your view from the model, so it cannot mirror you. The Claude Code hook cannot hide it, which is the weaker setup.
+- **No vague takes:** "not sure" or "you decide" is sent back once.
+- **Light friction:** only decisions are gated, and any prompt can be skipped, because people drop effective friction they dislike.
+- **Kept, partway or switched:** what you did after a disagreement is the anchoring the studies describe.
+- **No scoring of outcomes:** a sound judgement can go badly through luck, and scoring results would teach people to defer.
 
-The gate holds a judgement call until you have written what you would do and why. This is the forcing function Buçinca and colleagues tested, at the timing BIT recommends.
+## Caveats
 
-A take that is too short, or that hands the decision back with "not sure" or "you decide", is returned once with a request for your best guess. Asking people to produce something tells you more than asking whether they understand, since almost everyone says they do.
-
-The proxy and the browser extension keep your take from the AI, so it cannot simply agree with you. Conlon and Schwardmann found that this mirroring weakens the benefit of advice, and the AI Security Institute found it grows with the user's stated certainty, which is exactly what a committed take with a confidence figure signals. In the Claude Code hook the take is part of the prompt. The model can see it and is only told to form its own view first, the kind of instruction the Institute found works poorly.
-
-The gate fires only on prompts that look like decisions, leaves coding work alone, and can be skipped or switched off at any point. Buçinca found people dislike effective friction, and BIT's reflective arm lost a third of its participants.
-
-With `!other`, the proxy asks a separate run to assume the obvious answer is wrong. It never sees the first answer, so the gap between the two shows how much the answer depends on framing.
-
-With `!learn`, the AI explains the basics, points to sources and tests you before giving a view. This follows Bastani and colleagues and Shen and Tamkin, where guided engagement protected learning and plain delegation did not.
-
-After reading the answer you record whether you kept your view, moved partway or switched. The share of disagreements where you switched measures the anchoring the studies describe.
-
-Sententia does not score whether your view turned out right. A sound judgement can go badly through luck, and scoring outcomes would teach people to defer whenever the AI looks more likely to be right, which is the habit the tool exists to break. Lee and colleagues found that confidence in oneself went with more critical thinking, so the record shows how often you used your own judgement, not how often it paid off.
-
-## Caveats and open questions
-
-The Wharton follow rate and confidence figures come from press coverage and should be checked against the paper. The Cheng paper and a CHI 2026 study of guided reflection could not be read in full, so they are cited from summaries or left out. There is no evidence yet that Sententia itself improves decisions. The next step is a small trial comparing decisions made with and without it, measuring how often people catch the AI's errors and hold to their own view, not how much they like the tool.
-
-## References
-
-- Bainbridge, L. (1983). Ironies of automation. *Automatica*, 19(6), 775–779. https://doi.org/10.1016/0005-1098(83)90046-8
-- Bastani, H., Bastani, O., Sungu, A., Ge, H., Kabakcı, Ö. and Mariman, R. (2025). Generative AI without guardrails can harm learning. *PNAS*, 122(26). https://papers.ssrn.com/abstract=4895486
-- Becker, J., Rush, N., Barnes, E. and Rein, D. (2025). Measuring the impact of early-2025 AI on experienced open-source developer productivity. METR. https://arxiv.org/abs/2507.09089
-- Behavioural Insights Team (2025). *AI and Human Behaviour: Align*. https://www.bi.team/wp-content/uploads/2025/09/AI-Human-Behaviour-thought-leadership-piece-AAAA-2025-Align.pdf
-- Behavioural Insights Team (2025). *AI and Human Behaviour*. https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf
-- Beirne, Krishnan-Barman and Woodhouse (2026). *How financial services can build agentic AI that customers can trust*. Behavioural Insights Team. https://www.bi.team/publications/How-financial-services-can-build-agentic-AI-that-customers-can-trust/
-- Blanchard, Garvey and O'Laughlin (2026). Hallucinations in organization-backed AI advisors. https://arxiv.org/abs/2606.23491
-- Bo, J. Y., Wan, S. and Anderson, A. (2025). To rely or not to rely? Evaluating interventions for appropriate reliance on large language models. *CHI '25*. https://arxiv.org/abs/2412.15584
-- Buçinca, Z., Malaya, M. B. and Gajos, K. Z. (2021). To trust or to think: Cognitive forcing functions can reduce overreliance on AI in AI-assisted decision-making. *Proceedings of the ACM on Human-Computer Interaction*, 5(CSCW1). https://arxiv.org/abs/2102.09692
-- Buçinca, Z., Swaroop, S., Paluch, A. E., Murphy, S. A. and Gajos, K. Z. (2026). Offline reinforcement learning for adaptive support in AI-assisted decision-making. *ACM Transactions on Computer-Human Interaction*. https://discovery.ucl.ac.uk/id/eprint/10226721/
-- Cheng, M., Lee, C., Khadpe, P., Yu, S., Han, D. and Jurafsky, D. (2026). Sycophantic AI decreases prosocial intentions and promotes dependence. *Science*, 391(6792). https://doi.org/10.1126/science.aec8352
-- Choi, H., Kim, J., Kovach, M., Lee, K.-M., Shin, E. and Tzavellas, H. (2026). Do people follow AI advice? Evidence from a pension portfolio choice experiment. https://arxiv.org/abs/2608.11371
-- Conlon and Schwardmann (2026). AI sycophancy and decisions. https://arxiv.org/abs/2607.28133
-- Dell'Acqua, F. et al. (2023). Navigating the jagged technological frontier. Harvard Business School Working Paper 24-013.
-- Dratsch, T. et al. (2023). Automation bias in mammography: The impact of artificial intelligence BI-RADS suggestions on reader performance. *Radiology*, 307(4). https://doi.org/10.1148/radiol.222176
-- Gerlich, M. (2025). AI tools in society: Impacts on cognitive offloading and the future of critical thinking. *Societies*, 15(1), 6. https://doi.org/10.3390/soc15010006
-- Greubel, Guhling and Herweg (2026). AI persuasion and financial-decision making: Experimental evidence on dominated investment choices. CESifo Working Paper 12925. https://www.ifo.de/DocDL/cesifo1_wp12925.pdf
-- Herdağdelen, A., Joren, H. and Tamkin, A. (2026). How AI agents shape experts' judgment calls. Anthropic. https://www.anthropic.com/research/agents-judgment-calls
-- Johnson, E. J. and Goldstein, D. (2003). Do defaults save lives? *Science*, 302(5649), 1338–1339. https://doi.org/10.1126/science.1091721
-- Kosmyna, N. et al. (2025). Your brain on ChatGPT: Accumulation of cognitive debt when using an AI assistant for essay writing task. https://arxiv.org/abs/2506.08872
-- Lee, H.-P. et al. (2025). The impact of generative AI on critical thinking. *CHI '25*.
-- Logg, J. M., Minson, J. A. and Moore, D. A. (2019). Algorithm appreciation: People prefer algorithmic to human judgment. *Organizational Behavior and Human Decision Processes*, 151, 90–103. https://doi.org/10.1016/j.obhdp.2018.12.005
-- Otis, N., Clarke, R., Delecourt, S., Holtz, D. and Koning, R. (2024). The uneven impact of generative AI on entrepreneurial performance. https://www.hks.harvard.edu/centers/cid/publications/uneven-impact-generative-ai-entrepreneurial-performance
-- Shaw, S. D. and Nave, G. (2026). Thinking, fast, slow, and artificial: How AI is reshaping human reasoning and the rise of cognitive surrender. Wharton School Research Paper. https://papers.ssrn.com/abstract=6097646
-- Shen and Tamkin (2026). How AI assistance impacts the formation of coding skills. Anthropic. https://www.anthropic.com/research/AI-assistance-coding-skills
-- UK AI Security Institute (2026). Ask don't tell: Reducing sycophancy in large language models. https://arxiv.org/abs/2602.23971
-- Welsch, Rausch, Knierim, Kosch, Kuhn, Schmidt and Fernandes (2026). Available but unclaimed: An empirical study of human–AI synergy. https://arxiv.org/abs/2609.16793
+Some studies could only be read in summary, and their figures should be checked against the papers. There is no evidence yet that Sententia itself improves decisions; that needs a trial.

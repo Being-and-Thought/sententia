@@ -28,7 +28,7 @@ Open source, Apache 2.0. Everything stays on the user's machine; no server, acco
 
 ## Brand Commitments
 
-Name: Sententia, Latin for a judgement a person is prepared to stand behind; the command is `sen`. Voice: plain, complete sentences, British spelling, no hype and no jargon; thoughtful without sounding philosophical.
+Sententia is a Being and Thought project (github.com/Being-and-Thought); its website is styled like beingandthought.com. Name: Sententia, Latin for a judgement a person is prepared to stand behind; the command is `sen`. Voice: plain, complete sentences, British spelling, no hype and no jargon; thoughtful without sounding philosophical.
 
 ## Evidence on Hand
 

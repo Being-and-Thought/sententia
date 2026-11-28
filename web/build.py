@@ -8,11 +8,10 @@ import shutil
 from html import escape
 from pathlib import Path
 
-from sententia.report import CSS as REPORT_CSS
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "_site"
-REPO = "https://github.com/Joe-Speed/sententia"
+REPO = "https://github.com/Being-and-Thought/sententia"
 PAGES = {  # Markdown source -> page, and the short label used in the nav
     "README.md": ("guide.html", "Guide"),
     "RESEARCH.md": ("research.html", "Research"),
@@ -24,18 +23,7 @@ LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/b
                                                           "CONTRIBUTING.md": f"{REPO}/blob/main/CONTRIBUTING.md",
                                                           "CODE_OF_CONDUCT.md": f"{REPO}/blob/main/CODE_OF_CONDUCT.md"}
 
-# The site shares the personal report's look (sententia/report.py) and adds its own layer from web/site.css.
-SITE_CSS = REPORT_CSS + (Path(__file__).parent / "site.css").read_text()
-FACES = [  # (family, file stem, weight, style); each stem has a -latin and a -latin-ext file in web/fonts
-    ("Fraunces", "fraunces", "400 500", "normal"), ("Fraunces", "fraunces-italic", "400 500", "italic"),
-    ("Manrope", "manrope", "400 700", "normal"), ("JetBrains Mono", "jetbrains-mono-400", "400", "normal"),
-]
-LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212"
-LATIN_EXT = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF, U+2C60-2C7F, U+A720-A7FF"
-FONT_CSS = "".join(
-    f'@font-face{{font-family:"{fam}";src:url("fonts/{stem}-{sub}.woff2") format("woff2");font-weight:{w};'
-    f"font-style:{style};font-display:swap;unicode-range:{rng}}}"
-    for fam, stem, w, style in FACES for sub, rng in (("latin", LATIN), ("latin-ext", LATIN_EXT)))
+SITE_CSS = (Path(__file__).parent / "site.css").read_text()  # styled like beingandthought.com
 
 INLINE = [
     (re.compile(r"\*\*([^*]+)\*\*"), r"<strong>\1</strong>"),
@@ -61,7 +49,7 @@ def inline(text: str) -> str:
     return "".join(out)
 
 
-SHOTS_URL = "https://raw.githubusercontent.com/Joe-Speed/sententia/main/docs/screenshots/"
+SHOTS_URL = "https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/"
 
 
 def slug(text: str) -> str:
@@ -155,14 +143,13 @@ def page(title: str, body: str, description: str, current: str = "index.html") -
     return f"""<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description)}">
-<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<style>{FONT_CSS}{SITE_CSS}</style></head>
+<style>{SITE_CSS}</style></head>
 <body><div class="book">
 <header class="running-head"><a class="name" href="index.html"{home}>Sententia</a>
 <nav aria-label="Pages">{nav}<a href="{REPO}">Source</a></nav></header>
 <main>{body}{turn(current)}</main>
-<footer class="colophon"><p>Sententia is open source under the Apache License 2.0.
-<a href="{REPO}">The source is on GitHub.</a></p></footer>
+<footer class="colophon"><p>A <a href="https://www.beingandthought.com/">Being and Thought</a> project.
+Open source under the Apache License 2.0. <a href="{REPO}">Source on GitHub</a>.</p></footer>
 </div></body></html>
 """
 
@@ -172,7 +159,6 @@ def build() -> Path:
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     home = (ROOT / "web" / "index.html").read_text()
-    shutil.copytree(ROOT / "web" / "fonts", OUT / "fonts")
     shutil.copytree(ROOT / "docs" / "screenshots", OUT / "screenshots",
                     ignore=shutil.ignore_patterns("*.py", "__pycache__"))
     (OUT / "index.html").write_text(page("Sententia", home, "Write down your own view before an AI answers."))

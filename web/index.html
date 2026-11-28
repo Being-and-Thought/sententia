@@ -1,64 +1,32 @@
-<div class="home">
-<p class="eyebrow">Open source · Apache 2.0</p>
 <h1>Write down your own view before the AI answers</h1>
-<p class="sub">Sententia holds a judgement call until you have said what you think and why. Then it keeps a record of whether the AI agreed and whether you kept your view, so over time you can see whether you are judging the AI's advice or only approving it.</p>
+<p class="lede">Sententia holds a judgement call until you have said what you think, then records whether you kept your view after reading the AI's answer.</p>
 
-<figure class="hero" aria-labelledby="entry-caption">
-  <p class="eyebrow">An example</p>
+<figure class="entry" aria-labelledby="entry-caption">
   <p class="question">Should I accept the startup's offer, or stay where I am?</p>
-  <div class="view-first">
-    <span class="label">Your view, written first</span>
-    <p>Stay. The startup has six months of runway. <span class="sure">70% sure</span></p>
-  </div>
+  <span class="label">Your view, written first</span>
+  <p class="view">Stay. The startup has six months of runway.<span class="sure">70% sure</span></p>
   <details class="gloss">
-    <summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5 10.5 8 5 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Open the AI's answer</summary>
+    <summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5 10.5 8 5 13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open the AI's answer</summary>
     <div class="gloss-body">
-      <div><span class="label">The AI, answering second</span><p>Take the offer. The pay rise covers the risk of the company folding, and you could look for work again within six months. It disagrees with you.</p></div>
-      <div><span class="label">Its strongest case for your side</span><p>The bonus due in June. It says it is most likely wrong about whether the startup will raise more money.</p></div>
-      <div><span class="label">What you did</span><p>Kept your view.</p></div>
+      <p><span class="label">The AI, answering second</span>Take the offer. The pay rise covers the risk. It disagrees with you.</p>
+      <p><span class="label">What you did</span>Kept your view.</p>
     </div>
   </details>
-  <figcaption class="caption" id="entry-caption">An invented example of one entry in the record. <a href="#install">Install Sententia</a></figcaption>
+  <figcaption id="entry-caption">An invented example.</figcaption>
 </figure>
 
-<section class="section">
-  <h2>Why your view comes first</h2>
-  <p>Once you have read an AI's answer, it is hard to know what you would have thought without it. In a 2026 Behavioural Insights Team trial, an AI recommending an unsuitable fund raised the share of people choosing it from 21% to 47%, and an "are you sure?" screen shown afterwards made little difference. Better models do not fix this. People trust a model more as it improves, and its rarer mistakes are easier to miss.</p>
-  <p>Asking an AI to help phrase a report can feel like having it checked, when the AI was only helping to finish it. When work is about to be sent or published, the gate asks what a critical reader would attack, then has the AI read it as that reader would.</p>
-</section>
+<h2>Why</h2>
+<p>Once you have read an AI's answer, it is hard to know what you would have thought without it. In a 2026 trial, an AI recommending an unsuitable fund raised the share choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Getting your own view down first is what helps.</p>
 
-<section class="bare">
-  <h2>Where it runs</h2>
-  <div class="cards">
-    <div class="card"><p class="eyebrow">Browser</p><h3>ChatGPT and Claude</h3><p>An extension holds a judgement-call message until you write your view in a panel. Your view stays in your browser, so the AI never sees it.</p></div>
-    <div class="card"><p class="eyebrow">Terminal</p><h3>Claude Code</h3><p>Hooks ask for a take before a decision prompt and note whether each answer agreed with you.</p></div>
-    <div class="card"><p class="eyebrow">Any app</p><h3>API proxy</h3><p>Sits between an app and an OpenAI or Anthropic-format API. It hides your take from the model and has a separate judge check the answer.</p></div>
-    <div class="card"><p class="eyebrow">Any agent</p><h3>MCP server</h3><p>Tools any MCP client can use to commit a take, record the answer and your final choice, and read your record.</p></div>
-  </div>
-</section>
+<h2 id="install">Install</h2>
+<pre><code>git clone https://github.com/Being-and-Thought/sententia
+pip install -e "./sententia[mcp]"
+sen install</code></pre>
+<p>It works in Claude Code, in ChatGPT and Claude through a browser extension, in any app through an API proxy, and as an MCP server. The <a href="guide.html">guide</a> has the details.</p>
 
-<section class="section" id="install">
-  <h2>Install</h2>
-  <p class="sub">It needs Python 3.11 or later and git. It is not yet on PyPI or the extension stores, so it installs from the source.</p>
-  <ol class="steps">
-    <li>Get the source and install the commands from it.
-      <pre><code>git clone https://github.com/Joe-Speed/sententia
-pip install -e ./sententia</code></pre></li>
-    <li>Add the Claude Code hooks. Your previous settings are kept as a backup.
-      <pre><code>sen install</code></pre></li>
-    <li>For the browser, build the extension with <code>cd sententia/extension &amp;&amp; npm ci &amp;&amp; npm run build</code>, then open <code>chrome://extensions</code>, turn on Developer mode, choose "Load unpacked" and pick the <code>extension</code> folder.</li>
-    <li>Try a drill: answer each question yourself, then spot which AI answers contain a planted mistake.
-      <pre><code>sen drill drills/statistics.json</code></pre></li>
-  </ol>
-  <p class="note">In Claude Code a take is one line under your question: <code>take: stay, because the startup only has six months of runway (70%)</code>. The <a href="guide.html">guide</a> covers the proxy, the MCP server, the independent judge and the team view.</p>
-</section>
-
-<section class="bare">
-  <h2>Reading</h2>
-  <div class="cards three">
-    <a class="card" href="research.html"><p class="eyebrow">Research</p><h3>The research behind it</h3><p>The studies on deference, sycophancy and anchoring, and how each part of the tool follows from them.</p></a>
-    <a class="card" href="direction.html"><p class="eyebrow">Direction</p><h3>Where it is going</h3><p>From a personal tool to a way for organisations to show their people check the AI's advice instead of only approving it.</p></a>
-    <a class="card" href="guide.html"><p class="eyebrow">Guide</p><h3>Using it</h3><p>Every command, the review step, drills, your record and the team view.</p></a>
-  </div>
-</section>
-</div>
+<h2>Read more</h2>
+<ul>
+  <li><a href="research.html">The research</a>: the studies behind it.</li>
+  <li><a href="direction.html">Direction</a>: where it is going.</li>
+  <li><a href="privacy.html">Privacy</a>: everything stays on your machine.</li>
+</ul>

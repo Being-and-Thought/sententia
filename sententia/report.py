@@ -10,7 +10,7 @@ from .prompts import EMPTY
 
 W, H, PAD, LEFT = 640, 220, 36, 52  # chart geometry (px); LEFT leaves room for y labels
 MAX_ROWS = 100
-RESEARCH_URL = "https://github.com/Joe-Speed/sententia/blob/main/RESEARCH.md"
+RESEARCH_URL = "https://github.com/Being-and-Thought/sententia/blob/main/RESEARCH.md"
 
 
 def weekly_agreement(rs: list[dict]) -> list[tuple[str, float, int]]:
