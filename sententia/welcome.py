@@ -14,7 +14,7 @@ from pathlib import Path
 from . import trigger
 
 # The report's teal and coral, lightened enough to read on dark and light terminals.
-TEAL = "\033[1m"  # black and white only: emphasis is bold
+TEAL = "\033[38;2;74;222;128m"  # green for responses; everything else is black and white
 CORAL = "\033[1m"
 BOLD = "\033[1m"
 DIM = "\033[2m"
