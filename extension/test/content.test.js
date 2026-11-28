@@ -257,3 +257,40 @@ test("in the panel, Enter saves and sends, Shift+Enter doesn't, and number keys 
   assert.deepEqual(p.sent, ["click"]);
   assert.equal(p.stored.events[0].confidence, 80);
 });
+
+test("Not a judgement call sends the message and logs a misfire, which isn't counted as a skip", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.send();
+  p.button("Not a judgement call").click();
+  assert.deepEqual(p.sent, ["click"]);
+  await tick();
+  assert.deepEqual(p.stored.events.map((e) => [e.event, e.source]), [["misfire", "browser"]]);
+  assert.ok(!JSON.stringify(p.stored.events).includes("startup"), "nothing about the message is kept");
+});
+
+test("turning a site off in settings lets its messages through", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  await p.w.chrome.storage.local.set({ sites: { "chatgpt.com": false } });
+  await tick();
+  p.send();
+  assert.deepEqual(p.sent, ["click"]);
+  assert.equal(p.shadow(), null);
+});
+
+test("Tab stays inside the panel, and closing it returns focus to the message box", async () => {
+  const p = page(GATED, "/");
+  await tick();
+  p.send();
+  const shadow = p.shadow();
+  const controls = [...shadow.querySelectorAll(".jg-card button, .jg-card textarea")];
+  controls.at(-1).focus();
+  const tab = new p.w.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+  controls.at(-1).dispatchEvent(tab);
+  assert.ok(tab.defaultPrevented, "Tab from the last control is caught");
+  assert.equal(shadow.activeElement, controls[0], "and wraps to the first");
+  assert.equal(shadow.querySelector("[role=dialog]").getAttribute("aria-describedby"), "jg-sub");
+  shadow.activeElement.dispatchEvent(new p.w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assert.equal(p.w.document.activeElement, p.w.document.querySelector("#prompt-textarea"));
+});

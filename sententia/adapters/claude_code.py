@@ -16,8 +16,9 @@ MAX_TRANSCRIPT_LINES = 400  # only the end of the transcript is read to find the
 HOLD_S = 30 * 60  # a blocked question is remembered this long, so a reply of just "take: ..." answers it
 MAX_HELD = 20  # sessions with a held question, oldest dropped first
 MAX_HELD_CHARS = 4000
-REPLY_WORDS = ("skip", "learn", "help", "off")  # one-word replies to a block; "!" is left optional, since a prompt
-# starting with "!" runs as a shell command in Claude Code
+# One-word replies to a block. "!" is left optional, since a prompt starting with "!" runs as a shell command in
+# Claude Code.
+REPLY_WORDS = ("skip", "wrong", "learn", "help", "off")
 
 
 def decide(event: dict) -> dict | None:
@@ -51,6 +52,9 @@ def _route(prompt: str, session: str | None) -> dict | None:
     status, text = trigger.check(prompt)
     if status == "skip" and trigger.SKIP in prompt:
         ledger.skip("claude-code")
+    if status == "wrong":
+        ledger.misfire("claude-code")
+        return None
     if status == "learn":
         return _context(prompts.LEARN_FIRST)
     if status == "needs_attack":
@@ -70,13 +74,16 @@ def _route(prompt: str, session: str | None) -> dict | None:
 
 
 def _reply_word(word: str, held: str, session: str | None) -> dict:
-    """skip, learn, help or off, sent on their own after a block."""
+    """skip, wrong, learn, help or off, sent on their own after a block."""
     if word == "help":
         return _block(prompts.HELP, ways_out=False)
     _hold(session, None)
     if word == "skip":
         ledger.skip("claude-code")
         return _context(prompts.held_question(held) + prompts.SKIPPED)
+    if word == "wrong":
+        ledger.misfire("claude-code")
+        return _context(prompts.held_question(held) + prompts.NOT_JUDGEMENT)
     if word == "off":
         store.set_enabled(False)
         return _context(prompts.held_question(held) + prompts.TURNED_OFF)
@@ -124,12 +131,12 @@ def _steps_back(session: str | None) -> bool:
     """A follow-up in the same session, or a user with a long, well-calibrated record who gave a view today."""
     if session and ledger.recent(FOLLOW_UP_WINDOW_S, session):
         return True
-    return ledger.gate_level() == "light" and ledger.recent(ledger.LIGHT_GAP_S)
+    return ledger.steps_back()
 
 
 def _committed(prompt: str, take: str, session: str | None) -> dict:
     text, confidence = trigger.split_confidence(take)
-    if confidence is None and ledger.gate_level() == "firm":
+    if confidence is None and ledger.needs_confidence():
         return _block(prompts.FIRM_TAKE)
     did = ledger.commit(prompt, text, source="claude-code", confidence=confidence, session=session)
     return _context(prompts.committed(text, did))

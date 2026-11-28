@@ -20,6 +20,9 @@ sententia-proxy = "sententia.adapters.proxy:main"
 [tool.hatch.build.targets.wheel]
 packages = ["sententia"]
 
+[tool.hatch.build.targets.sdist]
+include = ["sententia", "tests", "drills", "README.md", "LICENSE"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -36,3 +39,4 @@ select = ["E", "F", "W", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 "sententia/report.py" = ["E501"]  # inline CSS and HTML template
 "sententia/cli.py" = ["E501"]  # aligned stats table
+"docs/screenshots/make.py" = ["E501"]  # one sample decision per line

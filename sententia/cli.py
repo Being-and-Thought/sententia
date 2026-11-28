@@ -6,7 +6,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from . import drill, home, ledger, report, store, team, welcome
+from . import drill, home, ledger, prompts, report, store, team, welcome
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -21,13 +21,19 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(130)
 
 
+def _interactive() -> bool:
+    return _color() and sys.stdin.isatty() and os.name in ("posix", "nt")
+
+
 def _run(cmd: str, args: list[str]) -> None:
     if cmd == "home":
-        if _color() and sys.stdin.isatty() and os.name == "posix":
-            return home.run()
-        return print(home.summary())
+        return home.run() if _interactive() else print(home.summary())
     if cmd in ("help", "-h", "--help"):
         return print(welcome.commands(_color()))
+    if cmd in ("version", "-V", "--version"):
+        return print(f"sententia-ai {welcome.installed_version()}")
+    if cmd in ("import", "delete", "clear"):
+        return _record_command(cmd, args)
     if cmd == "uninstall":
         path = Path.cwd() / ".claude" / "settings.json" if "--project" in args else claude_settings_path()
         removed = uninstall_hook(path)
@@ -50,7 +56,7 @@ def _run(cmd: str, args: list[str]) -> None:
         return print(welcome.done(f"Sententia is {cmd}", note, _color()))
     if cmd in ("install", "init"):
         project = Path.cwd() / ".claude" / "settings.json"
-        if not args and _color() and sys.stdin.isatty() and os.name == "posix":
+        if not args and _interactive():
             return welcome.interactive(claude_settings_path(), project, install_hook)
         path = project if "--project" in args else claude_settings_path()
         return print(welcome.message(path, install_hook(path), _color()))
@@ -63,6 +69,34 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd in ("drill", "summary", "team"):
         return _team_command(cmd, args)
     _unknown(cmd)
+
+
+def _record_command(cmd: str, args: list[str]) -> None:
+    if cmd == "import" and len(args) == 1:
+        added = store.merge(Path(args[0]).expanduser())
+        n = len(store.records())
+        return print(welcome.done(f"Added {added} event{'s' * (added != 1)}",
+                                  f"Your record now has {n} decision{'s' * (n != 1)}. Anything already in it was skipped.",
+                                  _color()))
+    if cmd == "delete" and len(args) == 1:
+        ledger.delete(args[0])
+        return print(welcome.done("Deleted", f"Decision {args[0]} is no longer in your record.", _color()))
+    if cmd == "clear" and args in ([], ["--yes"]):
+        if not args and not _confirm_clear():
+            return print(welcome.done("Nothing was deleted", "", _color(), "·"))
+        store.clear()
+        return print(welcome.done("Your record is deleted", f"Removed {welcome.home(store.path())} and the reports made "
+                                  "from it. Sententia is still installed.", _color()))
+    _unknown(cmd)
+
+
+def _confirm_clear() -> bool:
+    if not sys.stdin.isatty():
+        raise ValueError("To delete your record without a terminal, run: sen clear --yes")
+    n = len(store.records())
+    print(welcome.done(f"This deletes all {n} decision{'s' * (n != 1)} in your record", "It can't be undone.",
+                       _color(), "✗"))
+    return input("\n  Type delete to confirm: ").strip().lower() == "delete"
 
 
 def _unknown(cmd: str) -> None:
@@ -104,6 +138,8 @@ def print_list(records: dict[str, dict]) -> None:
 
 
 def print_stats(s: dict) -> None:
+    if not (s["decisions"] or s["skipped"] or s["misfires"] or s["drills"]["cases"]):
+        return print(welcome.done(*prompts.EMPTY, _color(), "·") + "\n")
     pct = lambda v: "–" if v is None else f"{v:g}%"  # noqa: E731
     rows = [
         ("Views written first", s["decisions"], ""),
@@ -113,6 +149,8 @@ def print_stats(s: dict) -> None:
         ("Switched to the AI", pct(s["switched_after_disagreeing_pct"]), "when the AI disagreed"),
         ("AI agreed with you", pct(s["agreed_with_ai_pct"]), ""),
     ]
+    if s["misfires"]:
+        rows.append(("Not judgement calls", s["misfires"], "times the gate asked when it shouldn't"))
     d = s["drills"]
     if d["cases"]:
         rows.append(("Planted mistakes caught", pct(d["caught_pct"]), "in drills"))

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome to Sententia</title>
+<link rel="stylesheet" href="panel.css">
+<style>
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); }
+  main { max-width: 640px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font: 400 44px/1.1 var(--serif); letter-spacing: -0.02em; margin: 12px 0 16px; }
+  h2 { font: 400 22px/1.25 var(--serif); margin: 0 0 6px; }
+  .lead { color: var(--ink-2); font-size: 18px; margin: 0 0 32px; }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  li { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px 18px; }
+  li p { margin: 0; color: var(--ink-2); }
+  .try { margin-top: 28px; }
+  .try a { display: inline-flex; align-items: center; line-height: 1.2; text-decoration: none; margin: 0 8px 8px 0; }
+  .small { margin-top: 28px; font-size: 14px; color: var(--ink-2); }
+  a { color: inherit; text-underline-offset: 3px; }
+  @media (max-width: 480px) { h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sententia is on</h1>
+  <p class="lead">When you ask ChatGPT or Claude a question that needs your judgement, Sententia asks for your own view first.</p>
+  <ol>
+    <li><h2>Ask as you normally would</h2><p>Questions that need a decision are held before they send. Everything else goes straight through.</p></li>
+    <li><h2>Write what you would do, and why</h2><p>One line is enough. Your view stays in this browser and the AI never sees it.</p></li>
+    <li><h2>Then read the answer</h2><p>Afterwards you can note whether the AI agreed and whether you kept your view.</p></li>
+  </ol>
+  <div class="try jg-actions">
+    <a class="jg-primary" href="https://chatgpt.com/">Try it on ChatGPT</a>
+    <a class="jg-secondary" href="https://claude.ai/new">Try it on Claude</a>
+  </div>
+  <p class="small">Your record, settings and data are under the Sententia button in the toolbar. If a message is held that isn't a judgement call, choose "Not a judgement call". <a href="https://github.com/Joe-Speed/sententia/blob/main/PRIVACY.md">Privacy</a></p>
+</main>
+</body>
+</html>

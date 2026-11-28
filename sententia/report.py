@@ -6,6 +6,7 @@ from html import escape
 from pathlib import Path
 
 from . import ledger, store, team
+from .prompts import EMPTY
 
 W, H, PAD, LEFT = 640, 220, 36, 52  # chart geometry (px); LEFT leaves room for y labels
 MAX_ROWS = 100
@@ -226,6 +227,9 @@ def render() -> str:
     rs = sorted(store.records().values(), key=lambda r: r["created"], reverse=True)
     s = ledger.stats()
     rows = "".join(_row(r) for r in rs[:MAX_ROWS])
+    if not (rs or s["skipped"] or s["misfires"] or s["drills"]["cases"]):
+        empty = f'<div class="section"><h2>{EMPTY[0]}</h2><p class="sub">{EMPTY[1]}</p></div>'
+        return _page("Sententia report", "", empty, f"Log: {escape(str(store.path()))}")
     body = f"""<div class="tiles">{_tiles(s)}</div>
 <div class="section"><h2>AI agreement rate by week</h2>
 <p class="sub">The share of each week's decisions where the AI's answer agreed with your take.</p>

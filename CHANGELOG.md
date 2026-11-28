@@ -1,0 +1,24 @@
+# Changelog
+
+## Unreleased
+
+- Error drills in the browser extension, from the popup's "Practise spotting the AI's mistakes", with the statistics drill built in or your own drills file.
+- "Download team summary" in the extension makes the same counts-only file as `sen summary`, so browser users can join a team report.
+- The website is published to GitHub Pages, and the screenshots now show on the guide page.
+- CONTRIBUTING.md and a code of conduct.
+
+- `sen import` and the extension's "Import a log" bring the browser and terminal records together.
+- `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.
+- "Not a judgement call" in the panel, `wrong` in Claude Code and `!wrong` in the proxy, counted separately from skips.
+- Turn the extension on or off for each site.
+- `sen version`, arrow keys in the interactive screens on Windows, and a size limit on the terminal log.
+- A welcome page when the extension is installed, and a clear message wherever your record would be before there is one.
+- In the panel, Tab stays inside it and closing it returns you to the message box.
+
+## 0.5.0
+
+- Renamed to Sententia, with `sen` as the command.
+- Leads with whether you wrote your own view first and kept it when the AI disagreed. Recording outcomes is optional and nothing asks for them.
+- Browser extension rewritten in TypeScript, with builds for Chrome, Edge and Firefox.
+- Interactive setup with `sen install`, a home screen with `sen`, and `sen uninstall`.
+- One-word replies when Claude Code holds a question: skip, learn, help and off.

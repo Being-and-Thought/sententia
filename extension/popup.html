@@ -29,6 +29,19 @@
   .outcomes summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
   .outcomes summary .muted { font-weight: 400; }
   .note { font-size: 12px; margin-top: 6px; }
+  #status:empty { display: none; }
+  .tiles:has(.empty) { display: block; }
+  .empty { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; }
+  .empty-title { margin: 0 0 4px; font: 400 20px/1.25 var(--serif); }
+  .sites { border: 0; padding: 0; margin: 0 0 12px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .sites legend { padding: 0; margin-bottom: 6px; font-size: 13px; color: var(--ink-2); }
+  .sites label { display: flex; align-items: center; gap: 6px; }
+  .sites input { width: 16px; height: 16px; accent-color: var(--accent); }
+  .file { position: relative; cursor: pointer; }
+  .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .danger { background: var(--error); border-color: var(--error); color: var(--accent-ink); }
+  .drill { margin: 18px 0 0; font-weight: 600; }
   .links { display: flex; justify-content: space-between; margin-top: 18px; font-size: 13px; }
   a { color: inherit; text-underline-offset: 3px; }
 </style>
@@ -38,15 +51,36 @@
     <h1>Sententia</h1>
     <label class="switch"><input type="checkbox" id="enabled"> On</label>
   </div>
+  <p class="jg-error" id="status" role="status" aria-live="polite"></p>
   <div class="tiles" id="tiles"></div>
   <details class="outcomes">
     <summary>Outcomes, if you record them <span class="muted" id="open-count"></span></summary>
     <ul class="open" id="open"></ul>
     <div id="calibration"></div>
   </details>
+  <details class="outcomes">
+    <summary>Settings and your data</summary>
+    <fieldset class="sites" id="sites"><legend>Ask on</legend></fieldset>
+    <div class="jg-actions">
+      <button type="button" class="jg-secondary" id="export">Download log</button>
+      <label class="jg-secondary file">Import a log<input type="file" id="import" accept=".jsonl,.json,.txt"></label>
+      <button type="button" class="jg-secondary" id="summary">Download team summary</button>
+      <button type="button" class="jg-secondary" id="clear">Delete all data</button>
+    </div>
+    <div id="confirm" hidden>
+      <p class="muted note" id="confirm-text"></p>
+      <div class="jg-actions">
+        <button type="button" class="jg-primary danger" id="confirm-yes">Delete everything</button>
+        <button type="button" class="jg-secondary" id="confirm-no">Cancel</button>
+      </div>
+    </div>
+    <p class="muted note">Everything stays in this browser. The terminal can read a downloaded log with sen import. A team summary holds monthly counts only, with none of your views, for a team report.</p>
+  </details>
+  <p class="drill"><a href="drill.html" target="_blank">Practise spotting the AI's mistakes</a></p>
   <div class="links">
-    <a href="#" id="export">Download log</a>
     <a href="https://github.com/Joe-Speed/sententia/blob/main/RESEARCH.md" target="_blank" rel="noopener">Why it asks first</a>
+    <a href="https://github.com/Joe-Speed/sententia/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
+    <span class="muted" id="version"></span>
   </div>
   <script src="build/popup.js"></script>
 </body>

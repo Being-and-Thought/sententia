@@ -1,5 +1,5 @@
 """All user- and model-facing text in one place, shared by every adapter."""
-from .trigger import LEARN, SKIP
+from .trigger import LEARN, SKIP, WRONG
 
 def held_question(question: str) -> str:
     """Context for a take sent on its own after a block: the question it answers."""
@@ -43,9 +43,10 @@ WEAK_ATTACK = (
     f"{ATTACK_LINE}"
 )
 
-WAYS_OUT = ("\n\nOr reply with one word: skip to send it as it is, help for what these words mean, "
-            "or off to turn the gate off.")
-PROXY_WAYS_OUT = f"\n\nOr add {SKIP} to send it without the gate, or {LEARN} to learn the basics first."
+WAYS_OUT = ("\n\nOr reply with one word: skip to send it as it is, wrong if it isn't a judgement call, help for "
+            "what these words mean, or off to turn the gate off.")
+PROXY_WAYS_OUT = (f"\n\nOr add {SKIP} to send it without the gate, {WRONG} if it isn't a judgement call, or {LEARN} "
+                  "to learn the basics first.")
 
 HELP = (
     "Sententia: what the words mean\n\n"
@@ -54,11 +55,16 @@ HELP = (
     "  (70%)    how sure you are, which is optional\n\n"
     "Reply with your take, or with one word:\n"
     "  skip     send the question without the gate\n"
+    "  wrong    it isn't a judgement call, so send it as it is\n"
     "  learn    have the AI teach you the basics first\n"
     "  off      turn the gate off (sen on brings it back)"
 )
 
+# Shown wherever your record would be, before there is one.
+EMPTY = ("No views written yet", "The gate asks for one when a question needs your judgement.")
+
 SKIPPED = "The user chose to answer this without giving their own view first. Answer it normally."
+NOT_JUDGEMENT = "This isn't a judgement call that needs the user's view first. Answer it normally."
 TURNED_OFF = ("The user has just turned Sententia off. Answer the question normally, and start with one short "
               "line saying the gate is off and that `sen on` turns it back on.")
 

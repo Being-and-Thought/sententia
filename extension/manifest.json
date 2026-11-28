@@ -3,16 +3,37 @@
   "name": "Sententia",
   "version": "0.5.0",
   "description": "Asks for your own view before ChatGPT or Claude answers a judgement call, then tracks who turned out right.",
-  "permissions": ["storage"],
-  "action": { "default_title": "Sententia", "default_popup": "popup.html" },
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Sententia",
+    "default_popup": "popup.html"
+  },
   "content_scripts": [
     {
-      "matches": ["https://chatgpt.com/*", "https://claude.ai/*"],
-      "js": ["build/content.js"],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*"
+      ],
+      "js": [
+        "build/content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
-    { "resources": ["panel.css"], "matches": ["https://chatgpt.com/*", "https://claude.ai/*"] }
-  ]
+    {
+      "resources": [
+        "panel.css"
+      ],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "build/background.js"
+  }
 }

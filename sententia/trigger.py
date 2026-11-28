@@ -25,6 +25,7 @@ DEFERRAL = re.compile(r"\b(idk|dunno|no idea|not sure|don'?t know|up to you|you 
 # Optional confidence at the end of a take, e.g. "take: the tracker because fees are low (70%)".
 CONFIDENCE = re.compile(r"\s*\(\s*(\d{1,3})\s*%\s*\)\s*$")
 SKIP = "!skip"
+WRONG = "!wrong"  # not a judgement call: sent like a skip, but logged as the gate getting it wrong
 OTHER = "!other"  # ask for an other-side run (a second, opposite-assumption answer)
 LEARN = "!learn"  # explain the basics and test the user before giving a view
 REVIEW = "!review"  # read the user's work as a critic would before it goes out
@@ -36,10 +37,12 @@ MIN_TAKE_WORDS = 5
 
 
 def check(prompt: str) -> tuple[str, str | None]:
-    """('skip', None) | ('learn', None) | ('needs_take', None) | ('weak_take', take) | ('has_take', take)
-    | ('needs_attack', None) | ('weak_attack', attack) | ('has_attack', attack)"""
+    """('skip', None) | ('wrong', None) | ('learn', None) | ('needs_take', None) | ('weak_take', take)
+    | ('has_take', take) | ('needs_attack', None) | ('weak_attack', attack) | ('has_attack', attack)"""
     if SKIP in prompt:
         return "skip", None
+    if WRONG in prompt:
+        return "wrong", None
     if LEARN in prompt:
         return "learn", None
     if is_review_request(prompt):
@@ -86,7 +89,7 @@ def split_confidence(take: str) -> tuple[str, int | None]:
 
 def has_marker(prompt: str) -> bool:
     """True if the user already took a position (or skipped) in this message."""
-    return any(m in prompt for m in (SKIP, LEARN, REVIEW)) or bool(TAKE.search(prompt) or ATTACK.search(prompt))
+    return any(m in prompt for m in (SKIP, WRONG, LEARN, REVIEW)) or bool(TAKE.search(prompt) or ATTACK.search(prompt))
 
 
 def wants_other(prompt: str) -> bool:
@@ -96,6 +99,6 @@ def wants_other(prompt: str) -> bool:
 def strip_markers(prompt: str) -> str:
     """Remove the take or attack line and gate markers, so a proxy can hide them from the model."""
     text = ATTACK.sub("", TAKE.sub("", prompt))
-    for marker in (OTHER, SKIP, LEARN, REVIEW):
+    for marker in (OTHER, SKIP, WRONG, LEARN, REVIEW):
         text = text.replace(marker, "")
     return text.strip()

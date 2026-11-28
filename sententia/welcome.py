@@ -3,6 +3,7 @@
 In a terminal it is a short guided setup: choose where the gate runs with the arrow keys, then try the gate on a
 sample question. Piped, with NO_COLOR, or with --project, it sets up without asking and prints a few plain lines.
 """
+import os
 import shutil
 import sys
 import textwrap
@@ -41,7 +42,7 @@ QUESTION = "Should I take the job offer, or stay where I am?"
 UP, DOWN, ENTER, QUIT = "up", "down", "enter", "quit"
 
 
-def _version() -> str:
+def installed_version() -> str:
     try:
         return version("sententia-ai")
     except PackageNotFoundError:
@@ -87,8 +88,8 @@ def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
 def _header(out) -> None:
     """A solid block in the report's hero colours, padded to the same width as the text below it."""
     w = width()
-    lines = ["", f"{BOLD}Sententia{RESET}{HERO} {LILAC}{_version()}", f"{HERO}{TAGLINE}", ""]
-    plain = ["", f"Sententia {_version()}", TAGLINE, ""]
+    lines = ["", f"{BOLD}Sententia{RESET}{HERO} {LILAC}{installed_version()}", f"{HERO}{TAGLINE}", ""]
+    plain = ["", f"Sententia {installed_version()}", TAGLINE, ""]
     out.write("\n")
     for styled, text in zip(lines, plain, strict=True):
         out.write(f"  {HERO}  {styled}{HERO}{' ' * max(0, w - 2 - len(text))}{RESET}\n")
@@ -179,8 +180,17 @@ def try_it(out, ask) -> None:
     out.write("\n")
 
 
+KEYS = {"\x1b[A": UP, "\x1b[B": DOWN, "k": UP, "j": DOWN, "\r": ENTER, "\n": ENTER, "\x03": QUIT, "q": QUIT,
+        "\xe0H": UP, "\xe0P": DOWN, "\x00H": UP, "\x00P": DOWN}  # the last four are Windows arrow keys
+
+
 def read_key() -> str:
     """One keypress from the terminal, as UP, DOWN, ENTER, QUIT or the character itself."""
+    ch = _read_windows() if os.name == "nt" else _read_posix()
+    return KEYS.get(ch, ch)
+
+
+def _read_posix() -> str:
     import termios
     import tty
     fd = sys.stdin.fileno()
@@ -192,8 +202,15 @@ def read_key() -> str:
             ch += sys.stdin.read(2)
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
-    keys = {"\x1b[A": UP, "\x1b[B": DOWN, "k": UP, "j": DOWN, "\r": ENTER, "\n": ENTER, "\x03": QUIT, "q": QUIT}
-    return keys.get(ch, ch)
+    return ch
+
+
+def _read_windows() -> str:
+    import msvcrt
+    ch = msvcrt.getwch()
+    if ch in ("\x00", "\xe0"):  # arrow keys arrive as a prefix and a second character
+        ch += msvcrt.getwch()
+    return ch
 
 
 COMMANDS = (
@@ -201,6 +218,7 @@ COMMANDS = (
         ("install", "turn it on for Claude Code"),
         ("uninstall", "remove it from Claude Code"),
         ("on, off", "turn the gate on or off everywhere"),
+        ("version", "which version you have"),
     )),
     ("Your record", (
         ("stats", "your record so far"),
@@ -208,6 +226,9 @@ COMMANDS = (
         ("list", "every decision and its id"),
         ("final <id> kept", "after the answer: kept, partway or switched"),
         ("resolve <id> me", "once you know: me, ai, both or neither"),
+        ("import <file>", "add the log downloaded from the browser"),
+        ("delete <id>", "remove one decision"),
+        ("clear", "delete your whole record"),
     )),
     ("Practice and teams", (
         ("drill <file>", "spot planted mistakes in AI answers"),
@@ -223,6 +244,7 @@ COMMANDS = (
     ("When Claude Code holds a question", (
         ("take: ...", "reply with your take, and Claude answers"),
         ("skip", "send the question without the gate"),
+        ("wrong", "it isn't a judgement call, so send it"),
         ("learn", "have the AI teach you the basics first"),
         ("help", "what these words mean"),
         ("off", "turn the gate off everywhere"),

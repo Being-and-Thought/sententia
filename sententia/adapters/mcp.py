@@ -16,7 +16,7 @@ def commit_take(task: str, take: str, confidence: int | None = None) -> str:
         raise ToolError(prompts.WEAK_TAKE)  # ToolError text reaches the model; other exceptions are masked
     if confidence is not None and not 0 <= confidence <= 100:
         raise ToolError("confidence must be between 0 and 100")
-    if confidence is None and ledger.gate_level() == "firm":
+    if confidence is None and ledger.needs_confidence():
         raise ToolError(prompts.FIRM_TAKE)
     return ledger.commit(task, take, source="mcp", confidence=confidence)
 
