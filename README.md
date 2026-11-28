@@ -1,31 +1,65 @@
 # Sententia
 
-Write down your own view before an AI answers a judgement call. Sententia then records whether you kept it.
+Sententia asks for your own view before an AI answers a judgement call, then records whether you kept that view after reading the answer.
 
 <p>
-  <img src="https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/panel.png" alt="The browser panel asking for your view first" width="49%">
+  <img src="https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/panel.png" alt="The browser panel asking for your view before the message is sent" width="49%">
   <img src="https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/terminal-home.png" alt="The sen home screen" width="49%">
 </p>
 
-## Install
+## Why
+
+Studies find that people move their decisions towards AI recommendations, including incorrect ones, and that checks shown after the recommendation, such as an "are you sure?" screen, have little effect. Asking people to decide before they see the recommendation reduces this. The studies are summarised in [RESEARCH.md](RESEARCH.md).
+
+## How it works
+
+When a prompt looks like a decision or a choice between options, Sententia holds it until you write one line saying what you would do and why. Answers such as "not sure" are returned once for a definite view. The AI then answers. In the browser extension and the API proxy, the AI does not see your view; in Claude Code it does, because the view is part of your prompt.
+
+After reading the answer, you record whether you kept your view, moved partway or switched to the AI's. Your record shows how often you wrote a view first and what you did when the AI disagreed. It does not score whether your view turned out right, since a sound judgement can still produce a poor result.
+
+For work about to be sent or published, Sententia instead asks what a critical reader would object to, and asks the AI to review the work as that reader would.
+
+Coding prompts are not held. `!skip` sends a prompt without the step, and `sen off` turns Sententia off.
+
+## Installation
+
+Sententia is not yet published on PyPI or the extension stores.
 
 ```sh
 git clone https://github.com/Being-and-Thought/sententia
 pip install -e "./sententia[mcp]"
-sen install
+sen install          # adds the Claude Code hooks
 ```
 
-Browser: `cd sententia/extension && npm ci && npm run build`, then load `extension` unpacked in Chrome.
-Any app: `SENTENTIA_UPSTREAM=https://api.openai.com sententia-proxy`, then use `http://127.0.0.1:8787/v1`.
-MCP: `claude mcp add sententia -- sententia-mcp`.
+- Browser extension (ChatGPT and Claude): run `cd sententia/extension && npm ci && npm run build`, then load the `extension` folder as an unpacked extension in Chrome.
+- Any application: run `SENTENTIA_UPSTREAM=https://api.openai.com sententia-proxy` and set the application's API base URL to `http://127.0.0.1:8787/v1`.
+- MCP clients: `claude mcp add sententia -- sententia-mcp`.
 
-## Use
+## Usage
+
+In Claude Code, add your view on a line starting with `take:`. A confidence in brackets is optional.
 
 ```
-should I take the offer or stay?
-take: stay, because the startup has six months of runway (70%)
+should I accept the startup's offer or stay where I am?
+take: stay, because the startup only has six months of runway (70%)
 ```
 
-`sen` shows your record. `!skip` sends a prompt straight through. `sen off` turns it off.
+```sh
+sen                                    # your record
+sen final <id> kept|partway|switched   # what you did after the answer
+sen report                             # your record as a web page
+sen drill drills/statistics.json       # practice cases with planted AI mistakes
+sen help                               # all commands
+```
 
-[Research](RESEARCH.md) · [Direction](DIRECTION.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · Apache 2.0
+## Data
+
+Everything is stored on your own computer. See [PRIVACY.md](PRIVACY.md).
+
+## Limitations
+
+The browser extension has only been tested against a simulated page and may need changes when ChatGPT or Claude change their pages. Judgement calls are detected with keyword rules, which will sometimes be wrong. There is not yet any evidence that Sententia improves decisions; [DIRECTION.md](DIRECTION.md) describes the trial that would test this.
+
+## Licence
+
+Apache License 2.0. Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).

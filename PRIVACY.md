@@ -1,10 +1,18 @@
 # Privacy
 
-Everything stays on your computer. No server, no accounts, no analytics.
+Sententia stores everything on your own computer. It has no server, no accounts and no analytics, and sends nothing to its developers.
 
-- The extension keeps your views in the browser and makes no network requests.
-- The terminal keeps them in `~/.sententia/log.jsonl`.
-- In Claude Code your take is part of your prompt, so Claude sees it.
-- The proxy and judge only talk to the AI service you set up.
+## What is stored
 
-Delete it all with `sen clear`, or "Delete all data" in the extension.
+- Browser extension: in the browser's extension storage, the first 500 characters of each question it held, the view you wrote, how sure you were, whether the AI agreed, what you did afterwards, and a count of skipped questions.
+- Terminal and Claude Code: the same fields in `~/.sententia/log.jsonl`, plus the first 1,000 characters of the AI's answer.
+
+## What is sent
+
+- The browser extension makes no network requests, and your view is not added to your message.
+- In Claude Code your view is part of the prompt you send, so the model sees it.
+- The API proxy and the independent judge run only if you configure them, and contact only the AI service you specify.
+
+## Deleting your data
+
+Run `sen clear` in the terminal, choose "Delete all data" in the extension's settings, or uninstall the extension. `sen delete <id>` removes a single decision.
