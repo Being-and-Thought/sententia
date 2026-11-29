@@ -2,40 +2,17 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const { webcrypto } = require("node:crypto");
-const { JSDOM } = require("jsdom");
+const { load, tick } = require("./fake.js");
 
-const EXT = path.join(__dirname, "..");
 const GATED = "should I accept the job offer from the startup or stay where I am";
-const TICK_MS = 0;
-const tick = () => new Promise((resolve) => setTimeout(resolve, TICK_MS));
 
 function page(text, chatPath = "/c/1", events = undefined) {
-  const dom = new JSDOM(
-    `<body><div id="prompt-textarea" contenteditable="true">${text}</div>
+  const { dom, w, stored } = load({
+    html: `<body><div id="prompt-textarea" contenteditable="true">${text}</div>
      <button data-testid="send-button">Send</button></body>`,
-    { url: `https://chatgpt.com${chatPath}`, runScripts: "outside-only" });
-  const w = dom.window;
-  const stored = events ? { events } : {};
-  const listeners = [];
-  w.chrome = {
-    storage: {
-      local: {
-        get: async (key) => (key in stored ? { [key]: structuredClone(stored[key]) } : {}),
-        set: async (items) => {
-          Object.assign(stored, structuredClone(items));
-          const changes = Object.fromEntries(Object.entries(items).map(([k, v]) => [k, { newValue: v }]));
-          for (const fn of listeners) fn(changes);
-        },
-      },
-      onChanged: { addListener: (fn) => listeners.push(fn) },
-    },
+    url: `https://chatgpt.com${chatPath}`, script: "content.js", stored: events ? { events } : {},
     runtime: { getURL: (p) => `chrome-extension://test/${p}` },
-  };
-  Object.defineProperty(w, "crypto", { value: webcrypto });
-  w.eval(fs.readFileSync(path.join(EXT, "build", "content.js"), "utf8")); // built by npm test
+  });
   const sent = [];
   w.document.querySelector("[data-testid=send-button]").addEventListener("click", () => sent.push("click"));
   const shadow = () => w.document.querySelector("[data-sententia]")?.shadowRoot ?? null;
@@ -81,7 +58,7 @@ test("a judgement call is held until you write a real view, which is saved but n
 
   p.button("No").click();
   await tick();
-  p.button("Switched to the AI's").click();
+  p.button("Switched to the AI").click();
   await tick();
   assert.deepEqual(p.stored.events.map((e) => e.event), ["commit", "ai", "final"]);
   assert.equal(p.stored.events[1].agrees, false);
@@ -114,6 +91,17 @@ test("Skip sends the message and logs only that a skip happened, and turning the
   p.send();
   assert.deepEqual(p.sent, ["click", "click"]);
   assert.equal(p.shadow(), null);
+});
+
+test("a judgement call in another chat is gated, even soon after a view", async () => {
+  const p = page(GATED, "/c/1");
+  await tick();
+  p.send();
+  p.button("Skip").click();
+  p.dom.reconfigure({ url: "https://chatgpt.com/c/2" });
+  p.send();
+  assert.deepEqual(p.sent, ["click"]);
+  assert.ok(p.shadow().querySelector("textarea"), "a different chat is not a follow-up");
 });
 
 test("follow-ups in the same chat aren't gated again, but a new chat is", async () => {

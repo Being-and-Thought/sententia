@@ -12,6 +12,7 @@ from pathlib import Path
 HOME_DIR = Path.home() / ".sententia"
 MAX_LOG_BYTES = 5_000_000  # past this the oldest events are dropped, like the extension's 5,000-event cap
 MAX_IMPORT_BYTES = 20_000_000
+MAX_TS = 4e9  # seconds, about the year 2096; a later or non-finite time can't be turned into a date
 # Files Sententia writes next to the log, removed by clear(). The on/off flag is a setting, so it stays.
 OWN_FILES = ("held.json", "report.html", "team-report.html", "summary-id")
 
@@ -138,7 +139,8 @@ def _parse(line: str) -> dict | None:
         e = json.loads(line)
     except json.JSONDecodeError:
         return None
-    ok = isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("ts"), (int, float))
+    ok = (isinstance(e, dict) and isinstance(e.get("id"), str) and type(e.get("ts")) in (int, float)
+          and 0 <= e["ts"] < MAX_TS)
     return e if ok and all(check(e[k]) for k, check in FIELDS.items() if k in e) else None
 
 

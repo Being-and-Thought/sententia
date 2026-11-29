@@ -7,6 +7,8 @@ export type Final = "kept" | "partway" | "switched";
 export type Level = "firm" | "normal" | "light";
 
 export const FINALS: readonly Final[] = ["kept", "partway", "switched"];
+export const FINAL_LABELS: Record<Final, string> = { kept: "Kept my view", partway: "Moved partway",
+  switched: "Switched to the AI" };
 export const EVENTS_KEY = "events";
 export const ENABLED_KEY = "enabled";
 export const SITES_KEY = "sites"; // per-site on/off, by hostname. A site missing from it is on.
@@ -35,7 +37,7 @@ export interface LogEvent {
   objection?: string;
 }
 
-export interface DecisionRecord {
+interface DecisionRecord {
   id: string;
   created: number;
   task?: string;
@@ -78,11 +80,12 @@ const MAX_EVENTS = 5000; // oldest events are dropped beyond this, keeping chrom
 const MAX_TASK = 500;
 const MAX_TAKE = 1000;
 const MAX_IMPORT_LINES = 50_000;
+const MAX_TS = 4e9; // seconds, about the year 2096, as in store.py: a later time can't be turned into a date
 const MAX_DRILL_TEXT = 1000;
 const MAX_DRILL_CASES = 50; // the same limits as sententia/drill.py
 const MAX_DRILL_FIELD = 4000;
 const DRILL_FIELDS = ["id", "question", "ai_answer", "explanation"] as const;
-export const SUMMARY_KEY = "sententia_summary";
+const SUMMARY_KEY = "sententia_summary";
 const SUMMARY_VERSION = 1;
 const SUMMARY_COUNTS = ["decisions", "compared", "agreed", "independently_judged", "finals_after_disagreeing",
   "switched", "partway", "skips", "drill_flawed", "drill_caught", "drill_sound", "drill_false_alarm"] as const; // the same keys, in the same order, as COUNTS in sententia/team.py
@@ -178,10 +181,11 @@ const FIELD_CHECKS: Record<string, (v: unknown) => boolean> = {
   final: (v) => FINALS.includes(v as Final),
 };
 
-export function isEvent(e: unknown): e is LogEvent {
+function isEvent(e: unknown): e is LogEvent {
   if (e === null || typeof e !== "object") return false;
   const o = e as Record<string, unknown>;
-  if (typeof o.id !== "string" || typeof o.ts !== "number" || typeof o.event !== "string") return false;
+  if (typeof o.id !== "string" || typeof o.event !== "string") return false;
+  if (typeof o.ts !== "number" || !(o.ts >= 0 && o.ts < MAX_TS)) return false;
   return Object.entries(FIELD_CHECKS).every(([k, check]) => !(k in o) || check(o[k]));
 }
 
@@ -296,7 +300,7 @@ export function toJsonl(events: readonly LogEvent[]): string {
 }
 
 // The valid events in a JSONL log, such as one downloaded from here or written by the Python CLI.
-export function parseJsonl(text: string): LogEvent[] {
+function parseJsonl(text: string): LogEvent[] {
   const out: LogEvent[] = [];
   for (const line of text.split("\n").slice(0, MAX_IMPORT_LINES)) {
     if (!line.trim()) continue;
@@ -313,7 +317,7 @@ export function parseJsonl(text: string): LogEvent[] {
 const key = (e: LogEvent) => `${e.event}|${e.id}|${e.ts}`;
 
 // The incoming events that aren't already in existing, each once.
-export function newEvents(existing: readonly LogEvent[], incoming: readonly LogEvent[]): LogEvent[] {
+function newEvents(existing: readonly LogEvent[], incoming: readonly LogEvent[]): LogEvent[] {
   const seen = new Set(existing.map(key));
   const added: LogEvent[] = [];
   for (const e of incoming) {

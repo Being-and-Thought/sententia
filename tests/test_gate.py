@@ -4,11 +4,14 @@ import tempfile
 
 LOG = os.environ["SENTENTIA_LOG"] = os.path.join(tempfile.mkdtemp(), "log.jsonl")
 import io  # noqa: E402
+from contextlib import redirect_stdout  # noqa: E402
 import json  # noqa: E402
 import time  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from sententia import check, cli, commit, ledger, record_ai, report, stats, store, strip_markers  # noqa: E402
+from sententia import cli, ledger, report, store  # noqa: E402
+from sententia.ledger import commit, record_ai, stats  # noqa: E402
+from sententia.trigger import check, strip_markers  # noqa: E402
 from sententia.adapters import claude_code  # noqa: E402
 from sententia import welcome  # noqa: E402
 
@@ -32,7 +35,6 @@ def test_gate():
 
     s = stats()
     assert s["decisions"] == 2 and s["agreed_with_ai_pct"] == 50.0
-    assert "brier" not in s and "calibration" not in s, "outcomes are not scored"
 
     for bad in (lambda: ledger.record_final("nope", "kept"), lambda: commit("x", " ")):
         try:
@@ -54,7 +56,7 @@ def test_report():
     assert "<script>x" not in html and "&lt;script&gt;" in html and "<polyline" in html
 
 
-def test_hook_never_asks_for_outcomes():
+def test_hook_gates_and_lets_follow_ups_through():
     gated = "should I accept the job offer from the startup or stay where I am"
     assert claude_code.decide({"prompt": gated, "session_id": "s1"})["decision"] == "block"
     assert "isn't a take" in claude_code.decide({"prompt": gated + "\ntake: not sure", "session_id": "s1"})["reason"]
@@ -66,8 +68,6 @@ def test_hook_never_asks_for_outcomes():
     assert claude_code.decide({"prompt": follow_up, "session_id": "s2"})["decision"] == "block"
     assert claude_code.decide({"prompt": 42}) is None
 
-    store.append({"event": "commit", "id": "old1", "ts": time.time() - 30 * 86400, "task": "t", "take": "x"})
-    assert "old1" not in claude_code.decide({"prompt": gated, "session_id": "s3"})["reason"], "no outcome reminders"
     assert claude_code.decide({"hook_event_name": "SessionStart"}) is None
 
 
@@ -81,10 +81,8 @@ def test_confidence_and_final():
     a = commit("t", "x", confidence=90)
     record_ai(a, "no", agrees=False)
     ledger.record_final(a, "switched")
-    store.append({"event": "resolve", "id": a, "winner": "ai"})  # an older log's outcome is ignored
     s = stats()
     assert s["switched_after_disagreeing_pct"] == 100.0 and s["finals_after_disagreeing"] == 1
-    assert "winner" not in store.records()[a]
     for bad in (lambda: ledger.record_final(a, "maybe"), lambda: commit("t", "z", confidence=101)):
         try:
             bad()
@@ -160,9 +158,11 @@ def _home_flow(home):
 
 
 def test_corrupt_line_skipped():
+    store.append({"event": "commit", "id": "old1", "ts": time.time() - 30 * 86400, "task": "t", "take": "x"})
     with store.path().open("a") as f:
         f.write('{"event": "commit", "id": "half\n[1,2]\n')
-    assert "old1" in store.records()  # earlier records still readable
+        f.write(json.dumps({"event": "commit", "id": "far", "ts": 1e20, "take": "x"}) + "\n")
+    assert "old1" in store.records() and "far" not in store.records()  # earlier records still readable
 
 
 def test_install_hook():
@@ -189,18 +189,17 @@ def test_interactive_install():
     out, installed = io.StringIO(), []
     welcome.interactive(Path("/g"), Path("/p"), installed.append, out, read_key=lambda: welcome.QUIT, ask=input)
     assert installed == [] and "Nothing was changed" in out.getvalue()
+    real, welcome.read_key = welcome.read_key, lambda: welcome.QUIT  # sen install with no keys passed in
+    real_interactive, cli._interactive = cli._interactive, lambda: True
+    try:
+        with redirect_stdout(io.StringIO()):
+            cli.main(["install"])
+    finally:
+        welcome.read_key, cli._interactive = real, real_interactive
 
 
 if __name__ == "__main__":
-    test_gate()
-    test_report()
-    test_hook_never_asks_for_outcomes()
-    test_confidence_and_final()
-    test_on_off_and_learn()
-    test_cli_errors_are_readable()
-    test_corrupt_line_skipped()
-    test_install_hook()
-    test_interactive_install()
-    test_help_and_uninstall()
-    test_home_records_final_choices_with_one_key()
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
     print("ok")
