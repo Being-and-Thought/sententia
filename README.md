@@ -39,7 +39,34 @@ sen install          # adds the Claude Code hooks
 
 - Browser extension (ChatGPT and Claude): download `sententia-chrome` or `sententia-firefox` from the [latest release](https://github.com/Being-and-Thought/sententia/releases/latest). In Chrome or Edge, unzip it and load the folder as an unpacked extension; in Firefox, load the zip as a temporary add-on from `about:debugging`.
 - Any application: run `SENTENTIA_UPSTREAM=https://api.openai.com sententia-proxy` and set the application's API base URL to `http://127.0.0.1:8787/v1`.
-- MCP clients: `claude mcp add sententia -- sententia-mcp`.
+- Desktop apps and other MCP clients: see below.
+
+### Desktop apps and MCP
+
+The Claude and ChatGPT desktop apps cannot run the browser extension or use the proxy, so they use Sententia's MCP server instead. Through MCP the AI is asked to collect your view before answering, but nothing forces it to, unlike the extension and the proxy.
+
+Desktop apps do not see your terminal's settings, so give them the full path to the server, which `which sententia-mcp` prints.
+
+In Claude Code:
+
+```sh
+claude mcp add sententia -- sententia-mcp
+```
+
+In the Claude desktop app, add the server to `claude_desktop_config.json` (on macOS in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`), then restart the app:
+
+```json
+{ "mcpServers": { "sententia": { "command": "/full/path/to/sententia-mcp" } } }
+```
+
+In the ChatGPT desktop app, go to Settings, then MCP servers, then Add server, choose STDIO and enter the full path, or add the server to `~/.codex/config.toml`. OpenAI documents this for Codex in the desktop app, and ordinary ChatGPT chats may not use it, so on chatgpt.com use the browser extension instead.
+
+```toml
+[mcp_servers.sententia]
+command = "/full/path/to/sententia-mcp"
+```
+
+Any other MCP client can run `sententia-mcp` as a local (stdio) server.
 
 ## Usage
 
