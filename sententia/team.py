@@ -96,8 +96,7 @@ def combine(summaries: list[dict]) -> dict[str, dict]:
 
 def figures(m: dict) -> dict:
     """Rates from a set of counts, as shown in the team report."""
-    def pct(n, d):
-        return round(100 * n / d, 1) if d else None
+    pct = ledger.pct
     return {
         "decisions": m["decisions"],
         "agreed_pct": pct(m["agreed"], m["compared"]),

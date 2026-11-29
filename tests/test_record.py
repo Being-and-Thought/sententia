@@ -83,6 +83,15 @@ def test_log_is_trimmed_to_its_newest_events():
     finally:
         store.MAX_LOG_BYTES = limit
     assert path.stat().st_size <= 4000 and ids[-1] in store.records() and ids[0] not in store.records()
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600, "the log is readable by its owner only"
+
+
+def test_a_decision_whose_view_was_trimmed_is_not_counted():
+    path = fresh()
+    path.write_text(json.dumps({"event": "ai", "id": "gone", "ts": 1.0, "agrees": False}) + "\n"
+                    + json.dumps({"event": "final", "id": "gone", "ts": 2.0, "final": "switched"}) + "\n")
+    assert store.records() == {} and ledger.stats()["decisions"] == 0
 
 
 def test_version_and_windows_keys():

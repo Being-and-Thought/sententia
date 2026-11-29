@@ -44,9 +44,9 @@ def _start(server):
     return server.server_address[1]
 
 
-def _post(port, path, body):
+def _post(port, path, body, headers=()):
     req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(body).encode(),
-                                 headers={"Content-Type": "application/json"})
+                                 headers={"Content-Type": "application/json", **dict(headers)})
     return urllib.request.urlopen(req).read().decode()
 
 
@@ -150,7 +150,21 @@ def test_set_text_skips_malformed_parts():
     assert msg["content"] == [{"type": "image_url"}, {"type": "text", "text": "y"}]
 
 
+def test_only_local_apps_can_use_the_proxy():
+    proxy.Handler.log_message = lambda *a: None
+    port = _start(proxy.serve("http://127.0.0.1:9", 0))
+    body = {"model": "m", "messages": [{"role": "user", "content": GATED}]}
+    assert "take:" in _post(port, "/v1/chat/completions", body, {"Origin": "http://localhost:3000"})
+    for bad in ({"Origin": "https://evil.example"}, {"Host": "evil.example:8787"}):
+        try:
+            _post(port, "/v1/chat/completions", body, bad)
+            raise AssertionError(f"{bad} was let through")
+        except urllib.error.HTTPError as e:
+            assert e.code == 403
+
+
 if __name__ == "__main__":
+    test_only_local_apps_can_use_the_proxy()
     test_proxy()
     test_anthropic_format()
     test_set_text_skips_malformed_parts()

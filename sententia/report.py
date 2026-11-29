@@ -70,7 +70,7 @@ def _row(r: dict) -> str:
         ai += ' <span class="sure">marked by the AI itself</span>'
 
     final = (_label(*FINAL_LABEL[r["final"]]) if r.get("final") in FINAL_LABEL
-             else f"Not noted (<code>{escape(r['id'])}</code>)" if r.get("agrees") is not None else "–")
+             else f"Not noted (<code>{escape(r['id'])}</code>)" if r.get("agrees") is False else "–")
     sure = f' <span class="sure">{r["confidence"]}% sure</span>' if isinstance(r.get("confidence"), int) else ""
     when = datetime.fromtimestamp(r["created"]).strftime("%d %b")
     return (f'<tr><td class="date">{when}</td><td>{escape(str(r.get("take", "")))}{sure}</td>'
@@ -231,6 +231,5 @@ def render_team(months: dict[str, dict], people: int) -> str:
 
 def write(path: Path | None = None, html: str | None = None) -> Path:
     path = path or store.path().with_name("report.html")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(html if html is not None else render())
+    store.write_private(path, html if html is not None else render())
     return path

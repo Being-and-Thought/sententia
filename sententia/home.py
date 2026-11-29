@@ -15,8 +15,8 @@ AI_SAID = {True: "the AI agreed with you", False: "the AI disagreed with you"}
 
 
 def waiting() -> list[dict]:
-    """Decisions the AI has answered where you have not said what you did afterwards, oldest first."""
-    rs = [r for r in store.records().values() if "final" not in r and "take" in r and r.get("agrees") is not None]
+    """Decisions where the AI disagreed and you have not said what you did afterwards, oldest first."""
+    rs = [r for r in store.records().values() if "final" not in r and r.get("agrees") is False]
     return sorted(rs, key=lambda r: r["created"])[:MAX_SHOWN]
 
 

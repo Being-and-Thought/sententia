@@ -10,6 +10,10 @@
 - "Download team summary" in the extension makes the same counts-only file as `sen summary`, so browser users can join a team report.
 - The website is published to GitHub Pages, and the screenshots now show on the guide page.
 - CONTRIBUTING.md and a code of conduct.
+- The proxy refuses requests from web pages on other sites, so a page open in your browser can't use it.
+- Your log, reports and held question are saved so that only your user account can read them.
+- Decisions where the AI agreed no longer wait for you to say what you did, and removing a decision in the popup takes a second click.
+- A decision whose view was trimmed from an old log is no longer counted, the same as in the extension.
 
 - `sen import` and the extension's "Import a log" bring the browser and terminal records together.
 - `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.

@@ -48,9 +48,15 @@ test("the popup leads with your record and asks what you did after an answer", a
 });
 
 test("Remove hides a decision, and importing a log adds only what is new", async () => {
-  const p = await popup([commit("a1", 10, "stay, because of the runway")]);
+  const agreed = { event: "ai", id: "a1", ts: 10.5, ai_answer: "", agrees: true, judged_by: "person" };
+  const p = await popup([commit("a1", 10, "stay, because of the runway"), agreed]);
   assert.match(p.text(), /stay, because of the runway/);
+  assert.doesNotMatch(p.text(), /to note/, "nothing to note when the AI agreed");
+  assert.equal(p.button("Kept my view"), undefined);
   p.button("Remove").click();
+  await tick();
+  assert.match(p.text(), /stay, because of the runway/, "the first click only asks");
+  p.button("Click again to remove").click();
   await tick();
   await tick();
   assert.doesNotMatch(p.text(), /stay, because of the runway/);
@@ -64,7 +70,7 @@ test("Remove hides a decision, and importing a log adds only what is new", async
   input.dispatchEvent(new p.w.Event("change"));
   for (let i = 0; i < 5; i++) await tick();
   assert.match(p.w.document.getElementById("status").textContent, /Added 1 event/);
-  assert.deepEqual(p.stored.events.map((e) => e.id), ["b1", "a1", "a1"], "kept in time order");
+  assert.deepEqual(p.stored.events.map((e) => e.id), ["b1", "a1", "a1", "a1"], "kept in time order");
 });
 
 test("Delete all data needs a second click, and Cancel keeps everything", async () => {

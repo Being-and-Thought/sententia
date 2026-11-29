@@ -4,6 +4,7 @@ import { byId, el } from "./dom.ts";
 
 const MAX_OPEN_SHOWN = 20;
 const MAX_IMPORT_BYTES = 20_000_000;
+const CONFIRM_REMOVE = "Click again to remove";
 const FINAL_ACTIONS: readonly [JG.Final, string][] = [["kept", "Kept my view"], ["partway", "Moved partway"],
   ["switched", "Switched to the AI"]];
 const FINAL_SAID: Record<JG.Final, string> = { kept: "You kept your view.", partway: "You moved partway.",
@@ -33,16 +34,21 @@ function renderStats(s: JG.Stats): void {
 
 function renderOpen(events: JG.LogEvent[]): void {
   const open = JG.records(events).sort((a, b) => b.created - a.created);
-  const waiting = open.filter((r) => typeof r.agrees === "boolean" && r.final === undefined).length;
+  const waiting = open.filter((r) => r.agrees === false && r.final === undefined).length;
   byId("open-count", HTMLElement).textContent = waiting ? `${waiting} to note` : "";
   byId("open", HTMLElement).replaceChildren(...open.slice(0, MAX_OPEN_SHOWN).map((r) => {
     const when = new Date(r.created * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     const save = (event: JG.LogEvent) => () => { JG.append(event).then(refresh, showError); };
-    // After an answer, say what you did with it; once noted, show it instead of the buttons.
+    // After a disagreement, say what you did with it; once noted, show it instead of the buttons.
     const buttons = r.final !== undefined ? [el("span", { class: "muted", text: FINAL_SAID[r.final] })]
-      : typeof r.agrees === "boolean" ? FINAL_ACTIONS.map(([final, label]) => action(label, save(JG.finalEvent(r.id, final))))
+      : r.agrees === false ? FINAL_ACTIONS.map(([final, label]) => action(label, save(JG.finalEvent(r.id, final))))
       : [];
-    const remove = action("Remove", save(JG.voidEvent(r.id)), `Remove this decision: ${r.take ?? ""}`);
+    // Removing can't be undone here and sits next to the buttons used most, so it takes a second click.
+    const remove = action("Remove", () => {
+      if (remove.textContent === CONFIRM_REMOVE) return save(JG.voidEvent(r.id))();
+      remove.textContent = CONFIRM_REMOVE;
+      remove.setAttribute("aria-label", `${CONFIRM_REMOVE}: ${r.take ?? ""}`);
+    }, `Remove this decision: ${r.take ?? ""}`);
     return el("li", {}, el("div", { class: "when", text: when }), el("div", { text: r.take ?? "" }),
       el("div", { class: "jg-actions" }, ...buttons, remove));
   }));

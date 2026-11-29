@@ -97,20 +97,20 @@ def awaiting_judge(session: str, within_s: float) -> dict | None:
 
 def stats() -> dict:
     events = store.events()
-    rs = list(store.records().values())
+    rs = list(store.records(events).values())
     compared = [r for r in rs if r.get("agrees") is not None]
     finals = [r for r in compared if not r["agrees"] and "final" in r]
     skipped = sum(e.get("event") == "skip" for e in events)
     return {
         "decisions": len(rs),
-        "thought_first_pct": _pct(len(rs), len(rs) + skipped),
+        "thought_first_pct": pct(len(rs), len(rs) + skipped),
         "compared_with_ai": len(compared),
         "independently_judged": sum(r.get("judged_by") in INDEPENDENT for r in compared),
-        "agreed_with_ai_pct": _pct(sum(r["agrees"] for r in compared), len(compared)),
+        "agreed_with_ai_pct": pct(sum(r["agrees"] for r in compared), len(compared)),
         "finals_after_disagreeing": len(finals),
-        "switched_after_disagreeing_pct": _pct(sum(r["final"] == "switched" for r in finals), len(finals)),
-        "partway_after_disagreeing_pct": _pct(sum(r["final"] == "partway" for r in finals), len(finals)),
-        "kept_after_disagreeing_pct": _pct(sum(r["final"] == "kept" for r in finals), len(finals)),
+        "switched_after_disagreeing_pct": pct(sum(r["final"] == "switched" for r in finals), len(finals)),
+        "partway_after_disagreeing_pct": pct(sum(r["final"] == "partway" for r in finals), len(finals)),
+        "kept_after_disagreeing_pct": pct(sum(r["final"] == "kept" for r in finals), len(finals)),
         "skipped": skipped,
         "misfires": sum(e.get("event") == "misfire" for e in events),
         "drills": drill_stats(events),
@@ -124,8 +124,8 @@ def drill_stats(events: list[dict]) -> dict:
     return {
         "cases": len(drills),
         "flawed": len(flawed),
-        "caught_pct": _pct(sum(d.get("said_flawed") is True for d in flawed), len(flawed)),
-        "false_alarm_pct": _pct(sum(d.get("said_flawed") is True for d in sound), len(sound)),
+        "caught_pct": pct(sum(d.get("said_flawed") is True for d in flawed), len(flawed)),
+        "false_alarm_pct": pct(sum(d.get("said_flawed") is True for d in sound), len(sound)),
     }
 
 
@@ -160,5 +160,5 @@ def _need(did: str) -> None:
         raise KeyError(f"no decision with id {did}")
 
 
-def _pct(n: int, d: int) -> float | None:
+def pct(n: int, d: int) -> float | None:
     return round(100 * n / d, 1) if d else None

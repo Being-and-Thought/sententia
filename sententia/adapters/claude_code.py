@@ -123,8 +123,7 @@ def _hold(session: str | None, prompt: str | None) -> None:
     if prompt:
         held[session or ""] = {"prompt": prompt[:MAX_HELD_CHARS], "ts": time.time()}
     held = dict(list(held.items())[-MAX_HELD:])
-    _held_path().parent.mkdir(parents=True, exist_ok=True)
-    _held_path().write_text(json.dumps(held))
+    store.write_private(_held_path(), json.dumps(held))
 
 
 def _steps_back(session: str | None) -> bool:

@@ -133,7 +133,7 @@ def test_help_and_uninstall():
         assert "isn't a command" in str(e.code)
 
 
-def test_home_records_outcomes_with_one_key():
+def test_home_records_final_choices_with_one_key():
     from sententia import home
     before = os.environ["SENTENTIA_LOG"]
     os.environ["SENTENTIA_LOG"] = str(Path(tempfile.mkdtemp()) / "log.jsonl")
@@ -202,5 +202,5 @@ if __name__ == "__main__":
     test_install_hook()
     test_interactive_install()
     test_help_and_uninstall()
-    test_home_records_outcomes_with_one_key()
+    test_home_records_final_choices_with_one_key()
     print("ok")
