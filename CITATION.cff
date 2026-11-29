@@ -5,7 +5,7 @@ abstract: "Sententia asks you to write down what you think before an AI answers,
 type: software
 authors:
   - name: "Being and Thought"
-version: "0.6.2"
+version: "0.6.3"
 date-released: "2026-11-29"
 license: Apache-2.0
 repository-code: "https://github.com/Being-and-Thought/sententia"
