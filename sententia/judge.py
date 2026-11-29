@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from . import prompts
@@ -17,7 +18,7 @@ from . import prompts
 TIMEOUT_S = 60
 MAX_ANSWER_CHARS = 4000
 MAX_RESPONSE_BYTES = 1024 * 1024
-LOCAL_PREFIXES = ("http://127.0.0.1", "http://localhost", "http://[::1]")
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
 def config() -> tuple[str, str, str] | None:
@@ -26,7 +27,8 @@ def config() -> tuple[str, str, str] | None:
     model = os.environ.get("SENTENTIA_JUDGE_MODEL", "").strip()
     if not url or not model:
         return None
-    if not url.startswith("https://") and not url.startswith(LOCAL_PREFIXES):
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS):
         # The key would travel in clear text, so refuse rather than send it.
         print("sen: SENTENTIA_JUDGE_URL must use https (or be a local address)", file=sys.stderr)
         return None

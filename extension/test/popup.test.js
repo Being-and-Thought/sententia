@@ -2,30 +2,13 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const { webcrypto } = require("node:crypto");
-const { JSDOM } = require("jsdom");
+const { load, tick } = require("./fake.js");
 
-const EXT = path.join(__dirname, "..");
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const commit = (id, ts, take) => ({ event: "commit", id, ts, task: "t", take, source: "browser" });
 
 async function popup(events) {
-  const html = fs.readFileSync(path.join(EXT, "popup.html"), "utf8").replace(/<script[^>]*><\/script>/, "");
-  const dom = new JSDOM(html, { url: "chrome-extension://test/popup.html", runScripts: "outside-only" });
-  const w = dom.window;
-  const stored = { events };
-  w.chrome = {
-    storage: { local: {
-      get: async (key) => (key in stored ? { [key]: structuredClone(stored[key]) } : {}),
-      set: async (items) => { Object.assign(stored, structuredClone(items)); },
-      remove: async (keys) => { for (const k of [keys].flat()) delete stored[k]; },
-    } },
-    runtime: { getManifest: () => ({ version: "9.9.9" }) },
-  };
-  Object.defineProperty(w, "crypto", { value: webcrypto });
-  w.eval(fs.readFileSync(path.join(EXT, "build", "popup.js"), "utf8"));
+  const { w, stored } = load({ html: "popup.html", url: "chrome-extension://test/popup.html", script: "popup.js",
+    stored: { events }, runtime: { getManifest: () => ({ version: "9.9.9" }) } });
   await tick();
   await tick();
   const button = (label) => [...w.document.querySelectorAll("button")].find((b) => b.textContent === label);

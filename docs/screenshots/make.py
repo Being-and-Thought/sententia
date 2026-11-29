@@ -160,8 +160,7 @@ def browser_pages(work: Path, events: list[dict]) -> None:
     ext = ROOT / "extension"
     if not (ext / "build" / "content.js").exists():
         sys.exit("Build the extension first: cd extension && npm run build")
-    for name in ("build",):
-        shutil.copytree(ext / name, work / name, dirs_exist_ok=True)
+    shutil.copytree(ext / "build", work / "build", dirs_exist_ok=True)
     for name in ("panel.css", "welcome.html"):
         shutil.copy(ext / name, work / name)
     popup = (ext / "popup.html").read_text().replace("<head>", "<head>" + fake_chrome(events), 1)
@@ -197,9 +196,9 @@ setTimeout(() => {
 </script>"""
 
 
-def shoot(page: Path, size: tuple[int, int], png: Path, extra: tuple[str, ...] = ()) -> None:
+def shoot(page: Path, size: tuple[int, int], png: Path) -> None:
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
-                    "--virtual-time-budget=3000", "--allow-file-access-from-files", *extra,
+                    "--virtual-time-budget=3000", "--allow-file-access-from-files",
                     f"--window-size={size[0]},{size[1]}", f"--screenshot={png}", page.as_uri()],
                    check=True, capture_output=True, timeout=CHROME_TIMEOUT_S)
 

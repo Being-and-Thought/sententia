@@ -15,6 +15,9 @@
 - Decisions where the AI agreed no longer wait for you to say what you did, and removing a decision in the popup takes a second click.
 - A decision whose view was trimmed from an old log is no longer counted, the same as in the extension.
 - Team summaries carry a random id, so a team report counts each person once even if they send a newer summary.
+- `sen install` no longer fails on the first keypress in an interactive terminal.
+- In the browser, a judgement call in a different chat is asked about even soon after a view in another one, and a quick double click in a drill no longer counts a case twice.
+- `sen team` refuses summaries with counts that cannot fit together, and drill and summary files have a size limit.
 
 - `sen import` and the extension's "Import a log" bring the browser and terminal records together.
 - `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.

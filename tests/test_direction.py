@@ -10,16 +10,10 @@ from pathlib import Path
 from sententia import cli, drill, judge, ledger, report, store, team, trigger
 from sententia.adapters import claude_code, proxy
 from tests.test_proxy import FakeModel, _ask, _start, seen
+from tests.test_record import fresh
 
 GATED = "should I accept the job offer from the startup or stay where I am"
 TAKE = "\ntake: stay, because the startup only has six months of runway"
-
-
-def fresh() -> Path:
-    """Point the log at a new empty file, so each scenario starts from a clean record."""
-    path = Path(tempfile.mkdtemp()) / "log.jsonl"
-    os.environ["SENTENTIA_LOG"] = str(path)
-    return path
 
 
 def setup_module():
@@ -134,6 +128,8 @@ def test_independent_judge_and_stop_hook():
     port = _start(ThreadingHTTPServer(("127.0.0.1", 0), FakeModel))
     os.environ.update(SENTENTIA_JUDGE_URL="http://example.com/v1", SENTENTIA_JUDGE_MODEL="j")
     assert judge.config() is None, "a key must never go over plain http to a remote host"
+    os.environ["SENTENTIA_JUDGE_URL"] = "http://localhost.example.com/v1"
+    assert judge.config() is None, "a host that only starts with localhost is remote"
     os.environ["SENTENTIA_JUDGE_URL"] = f"http://127.0.0.1:{port}/v1"
     try:
         assert judge.agrees("stay", "Pick the active fund.") is False
@@ -204,7 +200,7 @@ def test_team_summary_and_report():
     months = team.combine(summaries)
     f = team.figures(team.total(months))
     assert f["decisions"] == team.MIN_GROUP and f["switched_pct"] == 100.0 and f["caught_pct"] == 100.0
-    assert f["skip_pct"] == 50.0 and "brier" not in f
+    assert f["skip_pct"] == 50.0
     html = report.render_team(months, team.MIN_GROUP)
     assert "Article 14" in html and "Planted mistakes caught" in html
     mine = json.loads(text)
@@ -225,7 +221,7 @@ def test_team_summary_and_report():
 def test_tampered_log_and_summary_are_harmless():
     path = fresh()
     path.write_text(json.dumps({"event": "commit", "id": "<script>x</script>", "ts": 1, "take": "<b>t</b>",
-                                "confidence": "<i>", "final": "odd", "winner": "odd", "agrees": "odd"}) + "\n")
+                                "confidence": "<i>", "final": "odd", "agrees": "odd"}) + "\n")
     html = report.render()
     assert "<script>x" not in html and "<b>t</b>" not in html and "<i>" not in html
     bad = Path(tempfile.mkdtemp()) / "bad.json"
@@ -236,6 +232,18 @@ def test_tampered_log_and_summary_are_harmless():
         raise AssertionError("should have rejected a bad month")
     except ValueError:
         pass
+    ok = dict.fromkeys(team.COUNTS, 0)
+    for month in ({**ok, "decisions": float("inf")}, {**ok, "agreed": 5}, {**ok, "decisions": 2.5}):
+        bad.write_text(json.dumps({"sententia_summary": 1, "months": {"2026-11": month}}))
+        try:
+            team.load([bad])
+            raise AssertionError(f"should have rejected {month}")
+        except ValueError:
+            pass
+    drills = Path(tempfile.mkdtemp()) / "drills.json"
+    case = {"id": "c1", "question": "q\x1b]52;c;aGk=\x07?", "ai_answer": "a", "flawed": True, "explanation": "e"}
+    drills.write_text(json.dumps([case]))
+    assert drill.load(drills)[0]["question"] == "q]52;c;aGk=?", "terminal control characters are removed"
 
 
 def test_report_marks_self_judged_and_partway():

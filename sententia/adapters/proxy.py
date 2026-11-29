@@ -113,15 +113,18 @@ def with_system(body: dict, fmt: str, text: str) -> dict:
     return out
 
 
-def extra_request(fmt: str, model: str, system: str | None, user: str) -> dict:
-    """Body for a one-shot, non-streamed call (judge or other side)."""
-    if fmt == OPENAI:
-        msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": user}]
-        return {"model": model, "messages": msgs}
-    body = {"model": model, "max_tokens": EXTRA_MAX_TOKENS, "messages": [{"role": "user", "content": user}]}
-    if system:
-        body["system"] = system
-    return body
+def extra_request(fmt: str, model: str, user: str) -> dict:
+    """Body for the judge's one-shot, non-streamed call."""
+    body = {"model": model, "messages": [{"role": "user", "content": user}]}
+    return body if fmt == OPENAI else {**body, "max_tokens": EXTRA_MAX_TOKENS}
+
+
+def unstreamed(body: dict, fmt: str, system: str) -> dict:
+    """A copy of body with system added, asking for the whole answer at once."""
+    out = with_system(body, fmt, system)
+    out["stream"] = False
+    out.pop("stream_options", None)
+    return out
 
 
 def reply_text(out, fmt: str) -> str | None:
@@ -271,10 +274,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _judged(self, fmt: str, model: str, stream: bool, body: dict, did: str, take: str, other: bool) -> None:
         """Forward a committed decision, judge the answer, and reply with the footer underneath."""
-        fwd = with_system(body, fmt, prompts.HIDDEN_TAKE_RULES)
         # shortcut: gated answers are buffered so they can be judged, so they arrive all at once, not token by token.
-        fwd["stream"] = False
-        fwd.pop("stream_options", None)
+        fwd = unstreamed(body, fmt, prompts.HIDDEN_TAKE_RULES)
         resp = self._call("POST", json.dumps(fwd).encode())
         data = resp.read(MAX_UPSTREAM_BYTES + 1)
         if resp.status != 200 or len(data) > MAX_UPSTREAM_BYTES:
@@ -308,10 +309,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _other_side(self, fmt: str, body: dict) -> str | None:
         """An independent run told the obvious answer is wrong; it never sees the first answer."""
-        other = with_system(body, fmt, prompts.OTHER_SIDE)
-        other["stream"] = False
-        other.pop("stream_options", None)
-        return self._ask(fmt, other)
+        return self._ask(fmt, unstreamed(body, fmt, prompts.OTHER_SIDE))
 
     def _judge(self, fmt: str, model: str, take: str, answer: str) -> tuple[bool | None, str]:
         """Did the answer agree with the user's take, and who decided? The independent judge if it is set up,
@@ -319,7 +317,7 @@ class Handler(BaseHTTPRequestHandler):
         if judge.config() is not None:
             return judge.agrees(take, answer), "judge"
         user = prompts.JUDGE.format(take=take, answer=answer[:judge.MAX_ANSWER_CHARS])
-        word = self._ask(fmt, extra_request(fmt, self.judge_model or model, None, user))
+        word = self._ask(fmt, extra_request(fmt, self.judge_model or model, user))
         return judge.verdict(word), "judge" if self.judge_model else "self"
 
 

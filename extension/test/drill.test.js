@@ -4,24 +4,12 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { webcrypto } = require("node:crypto");
-const { JSDOM } = require("jsdom");
+const { EXT, load, tick } = require("./fake.js");
 
-const EXT = path.join(__dirname, "..");
 const CASES = JSON.parse(fs.readFileSync(path.join(EXT, "..", "drills", "statistics.json"), "utf8"));
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function page() {
-  const html = fs.readFileSync(path.join(EXT, "drill.html"), "utf8").replace(/<script[^>]*><\/script>/, "");
-  const dom = new JSDOM(html, { url: "chrome-extension://test/drill.html", runScripts: "outside-only" });
-  const w = dom.window;
-  const stored = {};
-  w.chrome = { storage: { local: {
-    get: async (key) => (key in stored ? { [key]: structuredClone(stored[key]) } : {}),
-    set: async (items) => { Object.assign(stored, structuredClone(items)); },
-  } } };
-  Object.defineProperty(w, "crypto", { value: webcrypto });
-  w.eval(fs.readFileSync(path.join(EXT, "build", "drill.js"), "utf8"));
+  const { w, stored } = load({ html: "drill.html", url: "chrome-extension://test/drill.html", script: "drill.js" });
   const click = (label) => {
     const b = [...w.document.querySelectorAll("button")].find((x) => x.textContent.startsWith(label));
     assert.ok(b, `no button starting "${label}"`);
@@ -53,4 +41,19 @@ test("a drill asks for your answer first, records each case and reports what you
   assert.equal(drills.length, CASES.length);
   assert.deepEqual(drills.map((d) => d.case), CASES.map((c) => c.id));
   assert.ok(drills.every((d) => d.said_flawed === true && d.take === "my own answer"));
+});
+
+test("a quick second click saves a case once", async () => {
+  const p = page();
+  p.click("Start the statistics drill");
+  p.w.document.getElementById("take").value = "my own answer";
+  p.click("Show the AI's answer");
+  const local = p.w.chrome.storage.local;
+  const set = local.set;
+  let saves = 0;
+  local.set = (items) => { saves++; return set(items); };
+  p.click("It looks sound");
+  p.click("It looks sound");
+  await tick();
+  assert.equal(saves, 1, "the second click must not save or count the case again");
 });

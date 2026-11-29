@@ -57,12 +57,12 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd in ("install", "init"):
         project = Path.cwd() / ".claude" / "settings.json"
         if not args and _interactive():
-            return welcome.interactive(claude_settings_path(), project, install_hook)
+            return welcome.interactive(claude_settings_path(), project, install_hook, read_key=welcome.read_key)
         path = project if "--project" in args else claude_settings_path()
         return print(welcome.message(path, install_hook(path), _color()))
     if cmd == "final" and len(args) == 2:
         ledger.record_final(*args)
-        return print(welcome.done("Saved", FINAL_SAID[args[1]], _color()))
+        return print(welcome.done("Saved", home.SAID[args[1]], _color()))
     if cmd in ("drill", "summary", "team"):
         return _team_command(cmd, args)
     _unknown(cmd)
@@ -153,17 +153,11 @@ def print_stats(s: dict) -> None:
         rows.append(("Planted mistakes caught", pct(d["caught_pct"]), "in drills"))
     title = welcome.BOLD + "Sententia" + welcome.RESET if _color() else "Sententia"
     print(f"\n  {title}" + ("" if store.enabled() else "  (off, turn on with: sen on)") + "\n")
-    _rows(rows)
+    for label, value, note in rows:
+        print(f"  {label:<24}{value!s:<7}{note}".rstrip())
     print()
 
 
-def _rows(rows: list[tuple]) -> None:
-    for label, value, note in rows:
-        print(f"  {label:<24}{value!s:<7}{note}".rstrip())
-
-
-FINAL_SAID = {"kept": "You kept your view.", "partway": "You moved partway towards the AI.",
-              "switched": "You switched to the AI's view."}
 HOOK_COMMAND = "sententia-hook"
 
 
@@ -186,7 +180,7 @@ def install_hook(path: Path) -> bool:
     hooks = settings.setdefault("hooks", {}) if isinstance(settings, dict) else None
     if not isinstance(hooks, dict):
         raise SystemExit(f"{path}: unexpected shape for hooks, add the hook by hand (see README)")
-    stale = _drop(hooks, path, (HOOK_COMMAND,), [e for e in hooks if e not in HOOK_EVENTS])  # events no longer used
+    stale = _drop(hooks, path, [e for e in hooks if e not in HOOK_EVENTS])  # events no longer used
     missing = [e for e in HOOK_EVENTS if not _has_hook(hooks.get(e, []), path, e)]
     for event in missing:
         hooks.setdefault(event, []).append({"hooks": [{"type": "command", "command": HOOK_COMMAND}]})
@@ -203,14 +197,14 @@ def uninstall_hook(path: Path) -> bool:
         return False
     settings = json.loads(path.read_text())
     hooks = settings.get("hooks") if isinstance(settings, dict) else None
-    if not isinstance(hooks, dict) or not _drop(hooks, path, (HOOK_COMMAND,), list(hooks)):
+    if not isinstance(hooks, dict) or not _drop(hooks, path, list(hooks)):
         return False
     _save(path, settings)
     return True
 
 
-def _drop(hooks: dict, path: Path, commands: tuple[str, ...], events: list[str]) -> bool:
-    """Remove hook entries running any of commands from events, leaving the user's own hooks in the same groups.
+def _drop(hooks: dict, path: Path, events: list[str]) -> bool:
+    """Remove hook entries running this tool from events, leaving the user's own hooks in the same groups.
     True if any were removed."""
     changed = False
     for event in events:
@@ -222,7 +216,7 @@ def _drop(hooks: dict, path: Path, commands: tuple[str, ...], events: list[str])
         kept = []
         for g in groups:
             if isinstance(g, dict) and isinstance(g.get("hooks"), list):
-                left = [h for h in g["hooks"] if not (isinstance(h, dict) and h.get("command") in commands)]
+                left = [h for h in g["hooks"] if not (isinstance(h, dict) and h.get("command") == HOOK_COMMAND)]
                 changed |= len(left) != len(g["hooks"])
                 if not left:
                     continue

@@ -1,17 +1,14 @@
 // Toolbar popup: your record, your decisions and what you did after each answer, per-site settings, and your data.
 import * as JG from "./core.ts";
-import { byId, el } from "./dom.ts";
+import { button, byId, chosenFile, el, plural } from "./dom.ts";
 
 const MAX_OPEN_SHOWN = 20;
 const MAX_IMPORT_BYTES = 20_000_000;
 const CONFIRM_REMOVE = "Click again to remove";
-const FINAL_ACTIONS: readonly [JG.Final, string][] = [["kept", "Kept my view"], ["partway", "Moved partway"],
-  ["switched", "Switched to the AI"]];
 const FINAL_SAID: Record<JG.Final, string> = { kept: "You kept your view.", partway: "You moved partway.",
   switched: "You switched to the AI." };
 
 const fmt = (v: number | null) => (v === null ? "–" : `${v}%`);
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function tile(label: string, value: string): HTMLElement {
   return el("div", { class: "tile" }, el("div", { class: "l", text: label }), el("div", { class: "v", text: value }));
@@ -41,23 +38,17 @@ function renderOpen(events: JG.LogEvent[]): void {
     const save = (event: JG.LogEvent) => () => { JG.append(event).then(refresh, showError); };
     // After a disagreement, say what you did with it; once noted, show it instead of the buttons.
     const buttons = r.final !== undefined ? [el("span", { class: "muted", text: FINAL_SAID[r.final] })]
-      : r.agrees === false ? FINAL_ACTIONS.map(([final, label]) => action(label, save(JG.finalEvent(r.id, final))))
+      : r.agrees === false ? JG.FINALS.map((f) => button(JG.FINAL_LABELS[f], save(JG.finalEvent(r.id, f))))
       : [];
     // Removing can't be undone here and sits next to the buttons used most, so it takes a second click.
-    const remove = action("Remove", () => {
+    const remove = button("Remove", () => {
       if (remove.textContent === CONFIRM_REMOVE) return save(JG.voidEvent(r.id))();
       remove.textContent = CONFIRM_REMOVE;
       remove.setAttribute("aria-label", `${CONFIRM_REMOVE}: ${r.take ?? ""}`);
-    }, `Remove this decision: ${r.take ?? ""}`);
+    }, "jg-secondary", `Remove this decision: ${r.take ?? ""}`);
     return el("li", {}, el("div", { class: "when", text: when }), el("div", { text: r.take ?? "" }),
       el("div", { class: "jg-actions" }, ...buttons, remove));
   }));
-}
-
-function action(label: string, onClick: () => void, ariaLabel = label): HTMLButtonElement {
-  const b = el("button", { type: "button", class: "jg-secondary", "aria-label": ariaLabel, text: label });
-  b.addEventListener("click", onClick);
-  return b;
 }
 
 async function renderSites(): Promise<void> {
@@ -88,30 +79,26 @@ async function refresh(): Promise<void> {
   renderOpen(events);
 }
 
-async function exportLog(): Promise<void> {
-  const blob = new Blob([JG.toJsonl(await JG.loadEvents())], { type: "application/x-ndjson" });
-  const link = el("a", { href: URL.createObjectURL(blob), download: "sententia-log.jsonl" });
+// Hands the viewer a file to save.
+function download(text: string, type: string, filename: string): void {
+  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type })), download: filename });
   link.click();
-  URL.revokeObjectURL(link.href);
+  setTimeout(() => URL.revokeObjectURL(link.href)); // revoking at once can cancel the download in Firefox
+}
+
+async function exportLog(): Promise<void> {
+  download(JG.toJsonl(await JG.loadEvents()), "application/x-ndjson", "sententia-log.jsonl");
 }
 
 // Monthly counts and a random id, for a team report: sen team combines five or more people's.
 async function exportSummary(): Promise<void> {
   const text = JSON.stringify({ ...JG.summary(await JG.loadEvents()), person: await JG.personId() }, null, 2) + "\n";
-  const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })),
-    download: "sententia-summary.json" });
-  link.click();
-  URL.revokeObjectURL(link.href);
+  download(text, "application/json", "sententia-summary.json");
 }
 
 async function importLog(input: HTMLInputElement): Promise<void> {
-  const file = input.files?.[0];
-  input.value = ""; // so choosing the same file again still fires
+  const file = chosenFile(input, MAX_IMPORT_BYTES, "a Sententia log");
   if (!file) return;
-  if (file.size > MAX_IMPORT_BYTES) {
-    status("That file is too large to be a Sententia log.", true);
-    return;
-  }
   const added = await JG.importEvents(await file.text());
   status(added ? `Added ${plural(added, "event")} from ${file.name}.` : `Nothing new in ${file.name}.`);
   await refresh();
@@ -146,7 +133,7 @@ async function init(): Promise<void> {
   file.addEventListener("change", () => {
     importLog(file).catch((e: unknown) => {
       console.error("Sententia:", e);
-      status("Could not read that file.", true);
+      status(e instanceof Error && e.message.startsWith("That file") ? e.message : "Could not read that file.", true);
     });
   });
   wireClear();

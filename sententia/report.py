@@ -49,10 +49,14 @@ def _chart(points: list[tuple[str, float, int]]) -> str:
     )
 
 
+def _fmt(v) -> str:
+    """A count as it is, a percentage with %, or a dash when there is nothing to show."""
+    return "–" if v is None else (f"{v:g}%" if isinstance(v, float) else str(v))
+
+
 def _tile(label: str, value, note: str = "", lead: bool = False) -> str:
-    v = "–" if value is None else (f"{value:g}%" if isinstance(value, float) else str(value))
     return (f'<div class="tile{" lead" * lead}"><div class="label">{label}</div>'
-            f'<div class="value">{v}</div><div class="note">{note}</div></div>')
+            f'<div class="value">{_fmt(value)}</div><div class="note">{note}</div></div>')
 
 
 # Monochrome, like the website: disagreeing and switching stand out, agreeing stays quiet.
@@ -213,13 +217,14 @@ TEAM_MEANING = (
     "requires high-risk AI systems to be designed so that the people overseeing them can remain aware of the tendency "
     "to rely too much on their output; figures like these may form part of the evidence an organisation uses to show "
     "that oversight, though the Act does not require any particular measure. Each person's summary holds monthly counts and a random id, "
-    f"with no takes, questions or answers, and a team report needs at least {team.MIN_GROUP} people."
+    f"with no takes, questions or answers, and a team report needs at least {team.MIN_GROUP} people. The person who "
+    "combines the summaries receives each file, so send yours only to someone you trust with your counts."
 )
 
 
 def _team_row(month: str, f: dict) -> str:
     cells = [f["decisions"], f["agreed_pct"], f["switched_pct"], f["skip_pct"], f["caught_pct"]]
-    shown = "".join(f"<td>{'–' if v is None else (f'{v:g}%' if isinstance(v, float) else v)}</td>" for v in cells)
+    shown = "".join(f"<td>{_fmt(v)}</td>" for v in cells)
     return f'<tr><td class="date">{month}</td>{shown}</tr>'
 
 

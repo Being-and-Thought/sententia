@@ -1,7 +1,7 @@
 // Sententia content script: stops a judgement-call message from sending until you have written your own view.
 // Your view is stored in this browser only and is never put into the chat, so the AI cannot just agree with it.
 import * as JG from "./core.ts";
-import { el } from "./dom.ts";
+import { button, el } from "./dom.ts";
 
 interface Site { composer: string; send: string }
 interface Mounted { host: HTMLElement; shadow: ShadowRoot }
@@ -39,8 +39,8 @@ const FIRM_VIEW = "Your record shows you often switch to the AI or skip this ste
 
 const host = location.hostname.replace(/^www\./, "");
 const site = (JG.SITE_HOSTS as readonly string[]).includes(host) ? SITES[host as JG.SiteHost] : FALLBACK;
-const state = { enabled: true, siteOn: true, bypass: false, gateOpen: false, answeredAt: 0, level: "normal" as JG.Level,
-  lastViewMs: 0 };
+const state = { enabled: true, siteOn: true, bypass: false, gateOpen: false, answeredAt: 0, answeredPath: "",
+  level: "normal" as JG.Level, lastViewMs: 0 };
 
 const logError = (what: string) => (e: unknown) => console.error(`Sententia: could not ${what}`, e);
 
@@ -88,9 +88,15 @@ function stepsBack(): boolean {
   return state.level === "light" && Date.now() - state.lastViewMs < JG.lightGapMs();
 }
 
+const chatPath = () => location.pathname.replace(/\/$/, "") || "/";
+
+// A follow-up is a message in the chat you last answered in, soon after. A chat started on a new-chat page moves to
+// its own address after the first message, so the first address seen after that is taken as the same chat.
 function isFollowUp(): boolean {
-  const newChat = NEW_CHAT_PATHS.includes(location.pathname.replace(/\/$/, "") || "/");
-  return !newChat && Date.now() - state.answeredAt < FOLLOW_UP_WINDOW_MS;
+  const path = chatPath();
+  if (NEW_CHAT_PATHS.includes(path) || Date.now() - state.answeredAt >= FOLLOW_UP_WINDOW_MS) return false;
+  if (NEW_CHAT_PATHS.includes(state.answeredPath)) state.answeredPath = path;
+  return path === state.answeredPath;
 }
 
 function onKeydown(event: KeyboardEvent): void {
@@ -108,6 +114,7 @@ function onClick(event: MouseEvent): void {
 // Sends the message the gate stopped, letting it past the gate this once.
 function send(): void {
   state.answeredAt = Date.now();
+  state.answeredPath = chatPath();
   state.bypass = true;
   try {
     const button = document.querySelector<HTMLElement>(site.send);
@@ -141,7 +148,7 @@ function appendToComposer(text: string): boolean {
 }
 
 function mount(card: HTMLElement, className: string): Mounted {
-  const host = el("div", { "data-sententia": "" });
+  const host = el("div", { "data-sententia": className });
   const shadow = host.attachShadow({ mode: "open" });
   shadow.append(el("link", { rel: "stylesheet", href: chrome.runtime.getURL("panel.css") }),
     el("div", { class: className }, card));
@@ -161,12 +168,6 @@ function confidencePicker(): { group: HTMLElement; value: () => number | null } 
     group.append(b);
   }
   return { group, value: () => chosen };
-}
-
-function button(label: string, primary: boolean, onClick: () => void): HTMLButtonElement {
-  const b = el("button", { type: "button", class: primary ? "jg-primary" : "jg-secondary", text: label });
-  b.addEventListener("click", onClick);
-  return b;
 }
 
 const keyHint = (text: string) => el("p", { class: "jg-keys", text });
@@ -202,7 +203,7 @@ type OnSaveView = (take: string, confidence: number | null, error: HTMLElement) 
 interface Exits { onSkip: () => void; onWrong: () => void }
 
 const exitButtons = (exits: Exits) =>
-  [button("Skip", false, exits.onSkip), button("Not a judgement call", false, exits.onWrong)];
+  [button("Skip", exits.onSkip), button("Not a judgement call", exits.onWrong)];
 
 function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, exits: Exits) {
   const take = el("textarea", { id: "jg-take", rows: "3", placeholder: "I would ... because ..." });
@@ -216,8 +217,8 @@ function gateCard(onSave: OnSaveView, onLearn: (error: HTMLElement) => void, exi
     el("p", { class: "jg-label", text: sure }), picker.group,
     el("p", { class: "jg-sub jg-hint", text: "Not sure enough to judge? Learn the basics first has the AI explain and test you before giving a view." }),
     error, el("div", { class: "jg-actions" },
-      button("Save my view and send", true, save),
-      button("Learn the basics first", false, () => onLearn(error)), ...exitButtons(exits)),
+      button("Save my view and send", save, "jg-primary"),
+      button("Learn the basics first", () => onLearn(error)), ...exitButtons(exits)),
     keyHint("Enter to save · Shift+Enter for a new line · Tab then 1–6 for how sure · Esc to go back"));
   submitOnEnter(take, save);
   card.addEventListener("keydown", (e) => {
@@ -237,7 +238,7 @@ function reviewCard(onSave: (attack: string, error: HTMLElement) => void, exits:
     el("p", { id: "jg-sub", class: "jg-sub", text: "Before this goes out, write the strongest objection a critic could raise. It stays in this browser, and the AI then reads your work as a critic would." }),
     el("label", { for: "jg-take", class: "jg-label", text: "The objection you expect" }), attack,
     error, el("div", { class: "jg-actions" },
-      button("Save and ask for a critical read", true, save), ...exitButtons(exits)),
+      button("Save and ask for a critical read", save, "jg-primary"), ...exitButtons(exits)),
     keyHint("Enter to save · Shift+Enter for a new line · Esc to go back"));
   submitOnEnter(attack, save);
   return { card, take: attack };
@@ -283,9 +284,10 @@ function sendWithout(event: JG.LogEvent, mounted: Mounted): void {
   send();
 }
 
-const exitsFor = (h: ReturnType<typeof holder>): Exits => ({
-  onSkip: () => sendWithout(JG.skipEvent(), h.mounted()),
-  onWrong: () => sendWithout(JG.misfireEvent(), h.mounted()),
+// The card's buttons need the mounted card, which exists only once the card is built, so they look it up on click.
+const exitsFor = (mounted: () => Mounted): Exits => ({
+  onSkip: () => sendWithout(JG.skipEvent(), mounted()),
+  onWrong: () => sendWithout(JG.misfireEvent(), mounted()),
 });
 
 // Adds a request to the message and sends it after the editor has caught up. Returns false if the site refused it.
@@ -296,20 +298,8 @@ function addAndSend(text: string, mounted: Mounted): boolean {
   return true;
 }
 
-// The card's buttons need the mounted card, which exists only once the card is built, so they read it from here.
-function holder(): { mounted: () => Mounted; set: (m: Mounted) => void } {
-  let current: Mounted | null = null;
-  return {
-    mounted: () => {
-      if (!current) throw new Error("Sententia: the card is not open");
-      return current;
-    },
-    set: (m) => { current = m; },
-  };
-}
-
 function openGate(prompt: string): void {
-  const h = holder();
+  let mounted!: Mounted;
   const onSave: OnSaveView = (take, confidence, error) => {
     if (JG.isWeakTake(take)) {
       error.textContent = WEAK_VIEW;
@@ -321,47 +311,46 @@ function openGate(prompt: string): void {
     }
     const event = JG.commitEvent(prompt, take, confidence);
     JG.append(event).catch(logError("save your view"));
-    closeModal(h.mounted());
+    closeModal(mounted);
     openTracker(event.id, take);
     send();
   };
   const onLearn = (error: HTMLElement) => {
-    if (addAndSend(LEARN_REQUEST, h.mounted())) return;
+    if (addAndSend(LEARN_REQUEST, mounted)) return;
     error.textContent = "Couldn't add this to your message here. Ask the AI yourself to explain the basics and test you first.";
   };
-  const { card, take } = gateCard(onSave, onLearn, exitsFor(h));
-  h.set(openModal(card, take));
+  const { card, take } = gateCard(onSave, onLearn, exitsFor(() => mounted));
+  mounted = openModal(card, take);
 }
 
 function openReview(): void {
-  const h = holder();
+  let mounted!: Mounted;
   const onSave = (attack: string, error: HTMLElement) => {
     if (JG.isWeakTake(attack)) {
       error.textContent = "That isn't an objection yet. Say what a critic would attack, such as a claim the figures don't support.";
       return;
     }
-    if (!addAndSend(REVIEW_REQUEST, h.mounted())) {
+    if (!addAndSend(REVIEW_REQUEST, mounted)) {
       error.textContent = "Couldn't add this to your message here. Ask the AI yourself to read your work as a critic would.";
       return;
     }
-    openNote("The objection you expected", attack, "Compare it with the AI's list before this goes out.");
+    cornerCard("The objection you expected", attack,
+      el("p", { class: "jg-sub", text: "Compare it with the AI's list before this goes out." }));
   };
-  const { card, take } = reviewCard(onSave, exitsFor(h));
-  h.set(openModal(card, take));
+  const { card, take } = reviewCard(onSave, exitsFor(() => mounted));
+  mounted = openModal(card, take);
 }
 
-// A small card in the corner that stays while you read the answer.
+// A small card in the corner that stays while you read the answer. It replaces any earlier one, which would sit
+// exactly underneath it.
 function cornerCard(eyebrow: string, text: string, ...children: HTMLElement[]): Mounted {
+  document.querySelector('[data-sententia="jg-corner"]')?.remove();
   const closeButton = el("button", { type: "button", class: "jg-close", "aria-label": "Close", text: "×" });
   const card = el("div", { class: "jg-card jg-tracker", role: "region", "aria-label": "Sententia" },
     closeButton, el("p", { class: "jg-eyebrow", text: eyebrow }), el("p", { class: "jg-take", text }), ...children);
   const mounted = mount(card, "jg-corner");
   closeButton.addEventListener("click", () => mounted.host.remove());
   return mounted;
-}
-
-function openNote(eyebrow: string, text: string, note: string): void {
-  cornerCard(eyebrow, text, el("p", { class: "jg-sub", text: note }));
 }
 
 // A small card that stays in the corner while you read the answer, to record agreement and your final choice.
@@ -371,13 +360,12 @@ function openTracker(id: string, take: string): void {
   const save = (event: JG.LogEvent) => { JG.append(event).catch(logError("save")); };
   const step = (question: string, choices: [string, () => void][]) => {
     body.replaceChildren(el("p", { class: "jg-label", text: question }),
-      el("div", { class: "jg-actions" }, ...choices.map(([label, fn]) => button(label, false, fn))));
+      el("div", { class: "jg-actions" }, ...choices.map(([label, fn]) => button(label, fn))));
   };
   const done = () => body.replaceChildren(el("p", { class: "jg-sub", text: "Saved." }));
   const final = (f: JG.Final) => () => { save(JG.finalEvent(id, f)); done(); };
-  const askFinal = () => step("After reading it, did you keep your view?", [
-    ["Kept my view", final("kept")], ["Moved partway", final("partway")], ["Switched to the AI's", final("switched")],
-  ]);
+  const askFinal = () => step("After reading it, did you keep your view?",
+    JG.FINALS.map((f) => [JG.FINAL_LABELS[f], final(f)]));
   step("Once the answer is in, did the AI agree with you?", [
     ["Yes", () => { save(JG.aiEvent(id, true)); done(); }], // nothing to switch to when it agreed
     ["No", () => { save(JG.aiEvent(id, false)); askFinal(); }],

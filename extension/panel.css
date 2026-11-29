@@ -67,3 +67,9 @@ button { color: var(--ink); }
   background: none; border: 0; border-radius: 999px; color: var(--ink-2);
 }
 .jg-hint { margin: 16px 0 0; font-size: 13px; }
+
+/* The extension's own pages */
+a { color: inherit; text-underline-offset: 3px; }
+.file { position: relative; cursor: pointer; display: inline-flex; align-items: center; }
+.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }

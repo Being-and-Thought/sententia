@@ -4,7 +4,6 @@ import uuid
 
 from . import store
 
-FINALS = store.FINALS
 # Who decided whether the AI agreed: an independent judge model, the answering model itself, or the user.
 JUDGES = ("judge", "self", "person")
 INDEPENDENT = ("judge", "person")
@@ -52,8 +51,8 @@ def record_ai(did: str, ai_answer: str, agrees: bool | None, judged_by: str = "s
 
 def record_final(did: str, final: str) -> None:
     """After reading the answer: did you keep your own view, move partway, or switch to the AI's?"""
-    if final not in FINALS:
-        raise ValueError(f"final must be one of {', '.join(FINALS)}")
+    if final not in store.FINALS:
+        raise ValueError(f"final must be one of {', '.join(store.FINALS)}")
     _need(did)
     store.append({"event": "final", "id": did, "final": final})
 

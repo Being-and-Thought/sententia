@@ -8,12 +8,16 @@ A drills file is a JSON list of cases:
   {"id": "...", "question": "...", "ai_answer": "...", "flawed": true, "explanation": "..."}
 """
 import json
+import re
 from pathlib import Path
 
 from . import ledger
 
 MAX_CASES = 50
 MAX_FIELD_CHARS = 4000
+MAX_FILE_BYTES = 1_000_000
+# A drills file can come from someone else, so control characters that could rewrite the terminal are removed.
+CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 MAX_ASKS = 3  # attempts at a valid y/n before the case is skipped
 TEXT_FIELDS = ("id", "question", "ai_answer", "explanation")
 
@@ -21,6 +25,8 @@ TEXT_FIELDS = ("id", "question", "ai_answer", "explanation")
 def load(path: Path) -> list[dict]:
     """The cases in a drills file, checked. Raises ValueError naming the first problem."""
     try:
+        if path.stat().st_size > MAX_FILE_BYTES:
+            raise ValueError(f"{path} is too large to be a drills file")
         cases = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError) as e:
         raise ValueError(f"could not read drills from {path}: {e}") from e
@@ -33,7 +39,7 @@ def load(path: Path) -> list[dict]:
                or not case[f].strip() or len(case[f]) > MAX_FIELD_CHARS]
         if bad or not isinstance(case.get("flawed"), bool):
             raise ValueError(f"case {n} in {path} needs text for {', '.join(TEXT_FIELDS)} and true or false for flawed")
-    return cases
+    return [{**c, **{f: CONTROL.sub("", c[f]) for f in TEXT_FIELDS}} for c in cases]
 
 
 def run(cases: list[dict], ask=input, say=print) -> dict:

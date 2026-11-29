@@ -64,8 +64,7 @@ def _route(prompt: str, session: str | None) -> dict | None:
     if status == "has_attack":
         return _context(prompts.review(text))
     if status == "needs_take":
-        return None if _steps_back(session) else _block(
-            prompts.GATE_MESSAGE + prompts.WAYS_OUT, ways_out=False)
+        return None if _steps_back(session) else _block(prompts.GATE_MESSAGE)
     if status == "weak_take":
         return _block(prompts.WEAK_TAKE)
     if status == "has_take":

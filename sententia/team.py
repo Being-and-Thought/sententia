@@ -2,7 +2,8 @@
 
 A summary holds monthly counts and a random id made once per record, and nothing else, so no takes, tasks, answers
 or decision ids leave anyone's machine. The id only lets a team report keep one summary per person. A team report
-refuses to combine summaries from fewer than MIN_GROUP people, so no one's figures can be picked out.
+refuses to combine summaries from fewer than MIN_GROUP people, so no one's figures can be picked out of the report.
+The person who combines the summaries receives each file and can read each person's counts.
 """
 import json
 import re
@@ -21,6 +22,8 @@ PERSON = re.compile(r"[0-9a-f]{32}")
 PERSON_FILE = "summary-id"
 MAX_SUMMARIES = 10000
 MAX_MONTHS = 120
+MAX_COUNT = 1_000_000  # per month; far above one person's use, and keeps a bad file from swamping the totals
+MAX_SUMMARY_BYTES = 1_000_000
 COUNTS = ("decisions", "compared", "agreed", "independently_judged", "finals_after_disagreeing", "switched",
           "partway", "skips", "drill_flawed", "drill_caught", "drill_sound", "drill_false_alarm")
 # Summaries made before outcomes were dropped also hold "scored" and "brier_sum"; those are ignored.
@@ -82,6 +85,8 @@ def load(paths: list[Path]) -> list[dict]:
     out = []
     for p in paths:
         try:
+            if Path(p).stat().st_size > MAX_SUMMARY_BYTES:
+                raise ValueError(f"{p} is too large to be a Sententia summary")
             s = json.loads(Path(p).read_text())
         except (OSError, json.JSONDecodeError) as e:
             raise ValueError(f"could not read {p}: {e}") from e
@@ -97,10 +102,17 @@ def _valid(s) -> bool:
     if len(s["months"]) > MAX_MONTHS or "person" in s and not (isinstance(s["person"], str)
                                                                and PERSON.fullmatch(s["person"])):
         return False
-    return all(isinstance(k, str) and MONTH.fullmatch(k) and isinstance(m, dict)
-               and all(isinstance(m.get(c), (int, float)) and not isinstance(m.get(c), bool) and m[c] >= 0
-                       for c in COUNTS)
-               for k, m in s["months"].items())
+    return all(isinstance(k, str) and MONTH.fullmatch(k) and _valid_month(m) for k, m in s["months"].items())
+
+
+def _valid_month(m) -> bool:
+    """Whole counts in range that fit together, so one file can't produce impossible or runaway figures."""
+    if not isinstance(m, dict) or not all(type(m.get(c)) is int and 0 <= m[c] <= MAX_COUNT for c in COUNTS):
+        return False
+    return (m["agreed"] <= m["compared"] and m["independently_judged"] <= m["compared"]
+            and m["finals_after_disagreeing"] <= m["compared"] <= m["decisions"]
+            and m["switched"] + m["partway"] <= m["finals_after_disagreeing"]
+            and m["drill_caught"] <= m["drill_flawed"] and m["drill_false_alarm"] <= m["drill_sound"])
 
 
 def one_per_person(summaries: list[dict]) -> list[dict]:
@@ -123,13 +135,16 @@ def combine(summaries: list[dict]) -> dict[str, dict]:
     anonymous."""
     if len(summaries) < MIN_GROUP:
         raise ValueError(f"a team report needs summaries from at least {MIN_GROUP} people, so that no one's "
-                         f"figures can be picked out (got {len(summaries)})")
-    months: dict[str, dict] = defaultdict(lambda: dict.fromkeys(COUNTS, 0))
+                         f"figures can be picked out of it (got {len(summaries)})")
+    by_month: dict[str, list[dict]] = defaultdict(list)
     for s in summaries:
         for k, m in s["months"].items():
-            for c in COUNTS:
-                months[k][c] += m[c]
-    return dict(sorted(months.items()))
+            by_month[k].append(m)
+    return {k: _sum(by_month[k]) for k in sorted(by_month)}
+
+
+def _sum(months) -> dict:
+    return {c: sum(m[c] for m in months) for c in COUNTS}
 
 
 def figures(m: dict) -> dict:
@@ -149,8 +164,4 @@ def figures(m: dict) -> dict:
 
 
 def total(months: dict[str, dict]) -> dict:
-    out = dict.fromkeys(COUNTS, 0)
-    for m in months.values():
-        for c in COUNTS:
-            out[c] += m[c]
-    return out
+    return _sum(months.values())

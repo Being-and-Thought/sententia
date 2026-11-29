@@ -29,7 +29,7 @@ MAX_KEYS = 500  # keypresses read by one menu before it settles on the current c
 MAX_TRIES = 2  # attempts at an answer in the demo
 
 TAGLINE = "Think it through yourself, then ask the AI."
-INTRO = ("Before Claude answers a judgement call, this asks what you think, then records whether you kept your view.",)
+INTRO = "Before Claude answers a judgement call, this asks what you think, then records whether you kept your view."
 LINE_S = 0.05  # pause between lines, so text arrives line by line rather than as one block
 WHERE = ("Every Claude Code session", "Only this folder", "Not now")
 QUESTION = "Should I take the job offer, or stay where I am?"
@@ -92,11 +92,9 @@ def _header(out) -> None:
 
 def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, read_key=None, ask=input) -> None:
     """Guided setup. install(path) adds the hooks and returns whether anything changed."""
-    read_key = read_key or read_key
     _header(out)
-    for paragraph in INTRO:
-        _say(out, paragraph)
-        out.write("\n")
+    _say(out, INTRO)
+    out.write("\n")
     choice = choose("Where should it run?", WHERE, out, read_key)
     if choice is None or choice == 2:
         out.write("\n")
