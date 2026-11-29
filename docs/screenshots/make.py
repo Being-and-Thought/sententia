@@ -53,9 +53,27 @@ SHOTS = [
     ("panel", "panel.html", (1100, 860), False),
     ("popup", "popup.html", (380, 1100), True),
     ("welcome", "welcome.html", (1000, 900), False),
-    ("report", "report.html", (1200, 2200), False),
+    ("report", "report.html", (1200, 1500), False),
+    ("team-report", "team-report.html", (1200, 1500), False),
     ("website", "site/index.html", (1200, 1800), False),
 ]
+
+
+TEAM_SIZE = 7
+
+
+def sample_team() -> dict[str, dict]:
+    """Made-up monthly totals for a team of TEAM_SIZE, in the shape team.combine() returns."""
+    rows = {  # month: decisions, compared, agreed, finals after disagreeing, switched, partway, skips, drill cases
+        "2026-08": (120, 113, 90, 23, 5, 3, 28, 30), "2026-09": (116, 109, 74, 33, 10, 4, 20, 30),
+        "2026-10": (99, 93, 65, 28, 6, 4, 31, 33), "2026-11": (106, 100, 66, 34, 9, 5, 21, 33),
+    }
+    months = {}
+    for month, (d, c, a, f, s, p, sk, fl) in rows.items():
+        months[month] = {"decisions": d, "compared": c, "agreed": a, "independently_judged": c // 2,
+                         "finals_after_disagreeing": f, "switched": s, "partway": p, "skips": sk,
+                         "drill_flawed": fl, "drill_caught": round(fl * .62), "drill_sound": 28, "drill_false_alarm": 3}
+    return months
 
 
 def sample_events() -> list[dict]:
@@ -206,6 +224,7 @@ def build_pages(work: Path) -> None:
     terminal_pages(work)
     browser_pages(work, events)
     report.write(work / "report.html")
+    report.write(work / "team-report.html", report.render_team(sample_team(), TEAM_SIZE))
     build.OUT = work / "site"
     build.build()
 

@@ -21,6 +21,13 @@ For work about to be sent or published, Sententia instead asks what a critical r
 
 Coding prompts are not held. `!skip` sends a prompt without the step, and `sen off` turns Sententia off.
 
+`sen report` opens your record as a page, and `sen team` combines five or more people's counts into a team report. Both are shown here with made-up records.
+
+<p>
+  <img src="https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/report.png" alt="A personal report: the share of views written first, how often the view was kept when the AI disagreed, a weekly chart and the list of decisions" width="49%">
+  <img src="https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/team-report.png" alt="A team report combining seven people's monthly counts: planted mistakes caught, switch and skip rates, and a month-by-month table" width="49%">
+</p>
+
 ## Installation
 
 Sententia is not yet published on PyPI or the extension stores.

@@ -78,6 +78,7 @@ th { font-family: var(--sans); font-size: 13px; color: var(--muted); font-weight
 .gloss[open] .gloss-body { animation: reveal .5s ease both; }
 @keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
 .entry figcaption { margin-top: 14px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.caption { margin-top: -4px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
 
 .colophon { margin-top: 48px; font-family: var(--sans); font-size: 13px; color: var(--muted); }
 .colophon a { color: inherit; }

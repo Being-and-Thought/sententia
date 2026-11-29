@@ -136,9 +136,10 @@ code { font-family:var(--mono); font-size:.82em; background:var(--panel); paddin
 """
 
 WHY = (
-    "Warnings and \"are you sure?\" screens shown after an AI answers barely change what people choose, because by "
-    "then they are anchored on the answer. Asking for your own view first is the approach with the best evidence "
-    "behind it, and the record shows whether you are still using your own judgement or handing it to the AI. "
+    "In recent experiments, checks shown after an AI answered, such as a prompt to reconsider or a disclosure that "
+    "the adviser had a conflict of interest, made little difference to what people chose. Asking people for their own "
+    "judgement before they see the AI's has reduced over-reliance in experiments, and the record shows whether you are "
+    "still using your own judgement or handing it to the AI. "
     f'The studies behind this are summarised in <a href="{RESEARCH_URL}">RESEARCH.md</a>.'
 )
 
@@ -208,9 +209,10 @@ def render() -> str:
 TEAM_MEANING = (
     "A high agreement rate on its own can mean the AI is good or that nobody is checking it, so it is not evidence "
     "of oversight either way. The share of planted mistakes caught in error drills is the direct measure, and the "
-    "switch rate shows how often people abandon their own view when the AI disagrees. Together these are the kind "
-    "of evidence Article 14 of the EU AI Act asks for when it requires that the people overseeing a high-risk system "
-    "stay aware of the tendency to rely too much on it. Each person's summary holds monthly counts and a random id, "
+    "switch rate shows how often people abandon their own view when the AI disagrees. Article 14 of the EU AI Act "
+    "requires high-risk AI systems to be designed so that the people overseeing them can remain aware of the tendency "
+    "to rely too much on their output; figures like these may form part of the evidence an organisation uses to show "
+    "that oversight, though the Act does not require any particular measure. Each person's summary holds monthly counts and a random id, "
     f"with no takes, questions or answers, and a team report needs at least {team.MIN_GROUP} people."
 )
 
