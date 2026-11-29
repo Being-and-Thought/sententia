@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use Sententia in research, please cite it as below."
+title: "Sententia"
+abstract: "Asks for your own view before an AI answers a judgement call, then records whether you kept that view after reading the answer."
+type: software
+authors:
+  - name: "Being and Thought"
+version: "0.6.2"
+date-released: "2026-11-29"
+license: Apache-2.0
+repository-code: "https://github.com/Being-and-Thought/sententia"
+url: "https://being-and-thought.github.io/sententia/"
+keywords:
+  - automation bias
+  - human oversight
+  - decision-making
+  - large language models
