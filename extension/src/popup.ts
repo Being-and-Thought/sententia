@@ -95,9 +95,9 @@ async function exportLog(): Promise<void> {
   URL.revokeObjectURL(link.href);
 }
 
-// Monthly counts only, for a team report: sen team combines five or more of these.
+// Monthly counts and a random id, for a team report: sen team combines five or more people's.
 async function exportSummary(): Promise<void> {
-  const text = JSON.stringify(JG.summary(await JG.loadEvents()), null, 2) + "\n";
+  const text = JSON.stringify({ ...JG.summary(await JG.loadEvents()), person: await JG.personId() }, null, 2) + "\n";
   const link = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })),
     download: "sententia-summary.json" });
   link.click();

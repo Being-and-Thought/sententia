@@ -109,15 +109,16 @@ def _team_command(cmd: str, args: list[str]) -> None:
                                   f"Flagged {t['false_alarms']} of {t['cases'] - t['flawed']} sound answers by mistake.",
                                   _color()))
     if cmd == "summary" and len(args) <= 1:
-        text = json.dumps(team.summary(), indent=2)
+        text = json.dumps(team.export(), indent=2)
         if not args:
             return print(text)
         Path(args[0]).write_text(text + "\n")
-        return print(welcome.done(f"Wrote {args[0]}", "Monthly counts only, with no takes, questions or answers.",
+        return print(welcome.done(f"Wrote {args[0]}", "Monthly counts and a random id, with no takes, questions or answers.",
                                   _color()))
     if cmd == "team" and args:
-        months = team.combine(team.load([Path(a) for a in args]))
-        path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(args)))
+        summaries = team.one_per_person(team.load([Path(a) for a in args]))
+        months = team.combine(summaries)
+        path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(summaries)))
         print(welcome.done("Team report opened in your browser", str(path), _color()))
         return webbrowser.open(path.as_uri())
     _unknown(cmd)

@@ -13,7 +13,7 @@ HOME_DIR = Path.home() / ".sententia"
 MAX_LOG_BYTES = 5_000_000  # past this the oldest events are dropped, like the extension's 5,000-event cap
 MAX_IMPORT_BYTES = 20_000_000
 # Files Sententia writes next to the log, removed by clear(). The on/off flag is a setting, so it stays.
-OWN_FILES = ("held.json", "report.html", "team-report.html")
+OWN_FILES = ("held.json", "report.html", "team-report.html", "summary-id")
 
 
 def path() -> Path:

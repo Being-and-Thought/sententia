@@ -12,6 +12,7 @@ Sententia stores everything on your own computer. It has no server, no accounts 
 - The browser extension makes no network requests, and your view is not added to your message.
 - In Claude Code your view is part of the prompt you send, so the model sees it.
 - The API proxy and the independent judge run only if you configure them, and contact only the AI service you specify.
+- A team summary, which you make and send yourself, holds monthly counts and a random id. The id is made once for your record and says nothing about you; it lets a team report count you once if you send a newer summary later.
 
 ## Deleting your data
 

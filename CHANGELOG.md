@@ -14,6 +14,7 @@
 - Your log, reports and held question are saved so that only your user account can read them.
 - Decisions where the AI agreed no longer wait for you to say what you did, and removing a decision in the popup takes a second click.
 - A decision whose view was trimmed from an old log is no longer counted, the same as in the extension.
+- Team summaries carry a random id, so a team report counts each person once even if they send a newer summary.
 
 - `sen import` and the extension's "Import a log" bring the browser and terminal records together.
 - `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.

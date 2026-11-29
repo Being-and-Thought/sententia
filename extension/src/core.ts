@@ -10,6 +10,7 @@ export const FINALS: readonly Final[] = ["kept", "partway", "switched"];
 export const EVENTS_KEY = "events";
 export const ENABLED_KEY = "enabled";
 export const SITES_KEY = "sites"; // per-site on/off, by hostname. A site missing from it is on.
+const PERSON_KEY = "person"; // the random id in team summaries, like team.person_id() in Python
 export const SITE_HOSTS = ["chatgpt.com", "claude.ai"] as const; // must match manifest.json's matches
 export type SiteHost = (typeof SITE_HOSTS)[number];
 export const REVIEW_MARKER = RULES.review_marker;
@@ -334,7 +335,17 @@ export async function importEvents(text: string): Promise<number> {
 }
 
 export async function clearEvents(): Promise<void> {
-  await chrome.storage.local.remove(EVENTS_KEY);
+  await chrome.storage.local.remove([EVENTS_KEY, PERSON_KEY]);
+}
+
+// A random id for this browser's record, made on first use, so a team report counts a newer summary only once.
+export async function personId(): Promise<string> {
+  const got = await chrome.storage.local.get(PERSON_KEY);
+  const stored: unknown = got[PERSON_KEY];
+  if (typeof stored === "string" && /^[0-9a-f]{32}$/.test(stored)) return stored;
+  const id = crypto.randomUUID().replace(/-/g, "");
+  await chrome.storage.local.set({ [PERSON_KEY]: id });
+  return id;
 }
 
 export async function siteSettings(): Promise<Record<string, boolean>> {

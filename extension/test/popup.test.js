@@ -20,7 +20,7 @@ async function popup(events) {
     storage: { local: {
       get: async (key) => (key in stored ? { [key]: structuredClone(stored[key]) } : {}),
       set: async (items) => { Object.assign(stored, structuredClone(items)); },
-      remove: async (key) => { delete stored[key]; },
+      remove: async (keys) => { for (const k of [keys].flat()) delete stored[k]; },
     } },
     runtime: { getManifest: () => ({ version: "9.9.9" }) },
   };

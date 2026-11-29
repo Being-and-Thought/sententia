@@ -207,6 +207,12 @@ def test_team_summary_and_report():
     assert f["skip_pct"] == 50.0 and "brier" not in f
     html = report.render_team(months, team.MIN_GROUP)
     assert "Article 14" in html and "Planted mistakes caught" in html
+    mine = json.loads(text)
+    assert team.PERSON.fullmatch(mine["person"]) and team.export()["person"] == mine["person"], "one id per record"
+    _decision(final="kept")
+    newer, others = team.export(), [{**s, "person": f"{n:032x}"} for n, s in enumerate(summaries[1:])]
+    kept = team.one_per_person([mine, newer, *others])
+    assert len(kept) == team.MIN_GROUP and newer in kept and mine not in kept, "a newer summary replaces the older"
     bad = Path(tempfile.mkdtemp()) / "bad.json"
     bad.write_text(json.dumps({"sententia_summary": 1, "months": {"2026-11": {"decisions": -1}}}))
     try:
