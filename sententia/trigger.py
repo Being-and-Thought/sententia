@@ -19,11 +19,12 @@ CODE_WORDS = re.compile(
     r"array|script|module|import|deploy|build|CSS|HTML|SQL|API)\b",
     re.I,
 )
-TAKE = re.compile(r"^\s*(?:my\s+)?take\s*:\s*(.+)$", re.I | re.M)
+# Spaces and tabs only, never \s: \s also matches line breaks, and a long blank run would then take minutes to scan.
+TAKE = re.compile(r"^[ \t]*(?:my[ \t]+)?take[ \t]*:[ \t]*(\S.*)$", re.I | re.M)
 # A take that hands the decision back to the AI is not a take.
 DEFERRAL = re.compile(r"\b(idk|dunno|no idea|not sure|don'?t know|up to you|you decide|whatever you)\b", re.I)
 # Optional confidence at the end of a take, e.g. "take: the tracker because fees are low (70%)".
-CONFIDENCE = re.compile(r"\s*\(\s*(\d{1,3})\s*%\s*\)\s*$")
+CONFIDENCE = re.compile(r"\([ \t]*(\d{1,3})[ \t]*%[ \t]*\)\s*$")
 SKIP = "!skip"
 WRONG = "!wrong"  # not a judgement call: sent like a skip, but logged as the gate getting it wrong
 OTHER = "!other"  # ask for an other-side run (a second, opposite-assumption answer)
@@ -31,7 +32,7 @@ LEARN = "!learn"  # explain the basics and test the user before giving a view
 REVIEW = "!review"  # read the user's work as a critic would before it goes out
 # Work about to go out is reviewed even when it doesn't look like a decision.
 REVIEW_CUES = re.compile(r"\b(before|about to|ready to) (i |we )?(send|publish|submit|post|share)\b", re.I)
-ATTACK = re.compile(r"^\s*(?:attack|critic|objection)\s*:\s*(.+)$", re.I | re.M)
+ATTACK = re.compile(r"^[ \t]*(?:attack|critic|objection)[ \t]*:[ \t]*(\S.*)$", re.I | re.M)
 MIN_PROMPT_WORDS = 5
 MIN_TAKE_WORDS = 5
 

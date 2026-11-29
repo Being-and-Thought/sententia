@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A message with a very long run of blank lines or spaces no longer takes minutes to check, which could hold up the API proxy.
+
 ## 0.6.2
 
 - The package lists its author, licence, supported Python versions and keywords on PyPI, and the repository has a citation file.

@@ -47,6 +47,18 @@ def test_trigger():
         assert check(prompt)[0] == want, (prompt, check(prompt))
 
 
+
+def test_long_blank_input_is_quick():
+    """A long run of blank lines or spaces once took minutes to scan; it must stay quick."""
+    import time
+    from sententia.trigger import has_marker, split_confidence, strip_markers
+    for s in ("\n" * 200_000 + "x", "take:" + " " * 200_000, " " * 200_000 + "(x"):
+        start = time.perf_counter()
+        check(s), has_marker(s), strip_markers(s), split_confidence(s)
+        assert time.perf_counter() - start < 2, "the take and confidence patterns must not backtrack"
+
+
 if __name__ == "__main__":
     test_trigger()
+    test_long_blank_input_is_quick()
     print("ok")
