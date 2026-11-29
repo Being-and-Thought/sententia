@@ -30,15 +30,12 @@ Coding prompts are not held. `!skip` sends a prompt without the step, and `sen o
 
 ## Installation
 
-Sententia is not yet published on PyPI or the extension stores.
-
 ```sh
-git clone https://github.com/Being-and-Thought/sententia
-pip install -e "./sententia[mcp]"
+pip install "sententia-ai[mcp]"
 sen install          # adds the Claude Code hooks
 ```
 
-- Browser extension (ChatGPT and Claude): run `cd sententia/extension && npm ci && npm run build`, then load the `extension` folder as an unpacked extension in Chrome.
+- Browser extension (ChatGPT and Claude): it is not yet in the extension stores. Download `sententia-chrome` or `sententia-firefox` from the [latest release](https://github.com/Being-and-Thought/sententia/releases/latest). In Chrome or Edge, unzip it and load the folder as an unpacked extension; in Firefox, load the zip as a temporary add-on from `about:debugging`.
 - Any application: run `SENTENTIA_UPSTREAM=https://api.openai.com sententia-proxy` and set the application's API base URL to `http://127.0.0.1:8787/v1`.
 - MCP clients: `claude mcp add sententia -- sententia-mcp`.
 
