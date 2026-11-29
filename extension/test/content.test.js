@@ -166,15 +166,14 @@ test("if the site's editor rejects the request, nothing is sent and you are told
 const DRAFT = "about to publish my report on clinic wait times, can you tidy the intro";
 const day = 24 * 3600;
 
-// A record of n decisions, each resolved, for seeding the gate level.
-function history(n, { final, agrees = false, winner, confidence, ageS = 0 }) {
+// A record of n answered decisions, for seeding the gate level.
+function history(n, { final, agrees = false, confidence, ageS = 0 }) {
   const ts = Date.now() / 1000 - ageS;
   return Array.from({ length: n }, (_, i) => [
     { event: "commit", id: `h${i}`, ts, task: "t", take: "a take of several words", source: "browser",
       ...(confidence ? { confidence } : {}) },
     { event: "ai", id: `h${i}`, ts, ai_answer: "", agrees, judged_by: "person" },
     ...(final ? [{ event: "final", id: `h${i}`, ts, final }] : []),
-    ...(winner ? [{ event: "resolve", id: `h${i}`, ts, winner }] : []),
   ]).flat();
 }
 
@@ -229,13 +228,13 @@ test("a record of often switching to the AI makes how sure you are required", as
   assert.deepEqual(p.sent, ["click"]);
 });
 
-test("a long, well-calibrated record means the gate asks at most once a day", async () => {
-  const calibrated = { agrees: true, winner: "me", confidence: 90 };
-  const stale = page(GATED, "/", history(20, { ...calibrated, ageS: 3 * day }));
+test("a long record of standing by your own view means the gate asks at most once a day", async () => {
+  const steady = { agrees: false, final: "kept" };
+  const stale = page(GATED, "/", history(20, { ...steady, ageS: 3 * day }));
   await tick();
   stale.send();
   assert.ok(stale.shadow(), "no view given today, so the gate still asks");
-  const today = page(GATED, "/", history(20, { ...calibrated, ageS: 60 }));
+  const today = page(GATED, "/", history(20, { ...steady, ageS: 60 }));
   await tick();
   today.send();
   assert.deepEqual(today.sent, ["click"]);

@@ -25,24 +25,24 @@ CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacO
 CHROME_TIMEOUT_S = 60
 COLS = 66  # terminal width the screens are drawn at
 GREY = "\033[38;2;139;148;158m"  # stands in for "dim", which the terminal emulator doesn't track
-BG, FG = "#11161c", "#e6e1d6"
+BG, FG = "#000000", "#f5f5f5"
 NAMED = {"default": None, "black": BG, "white": FG}
 CROP_MARGIN = 56
 DAY = 86400
 QUESTION = "Should I accept the startup's offer, or stay where I am?"
 VIEW = "Stay, because the startup only has six months of runway and I'd be giving up the pension match."
-SAMPLE = [  # question, view, how sure, AI agreed, final choice, outcome, days ago
-    ("should I accept the startup's offer or stay where I am", "stay, because the startup only has six months of runway", 70, False, "kept", "me", 41),
-    ("which of these two flats should we rent", "the cheaper one, because the commute difference is only ten minutes", 80, True, "kept", "both", 38),
-    ("should we launch the pricing change in March or wait for Q2", "wait, because support can't absorb it before the hire starts", 60, False, "switched", "ai", 33),
-    ("is this survey sample big enough to report the regional split", "no, because two regions have fewer than 40 responses", 85, True, "kept", "me", 29),
-    ("should I refinance now or wait for the rate decision", "wait, because the fee eats most of the saving", 55, False, "partway", "neither", 26),
-    ("which candidate should we hire for the analyst role", "Priya, because her case study caught the seasonality", 75, True, "kept", "me", 21),
-    ("should I sell the car or keep it another year", "keep it, because it's paid off and reliable", 90, True, "kept", "both", 17),
-    ("should we move the team offsite to the spring", "yes, because half the team is away in January", 65, False, "kept", "me", 12),
-    ("is the drop in sign-ups a real trend or noise", "noise, because it is within last year's weekly range", 50, False, "switched", None, 6),
-    ("should I take the part-time course this term", "not this term, because the deadline overlaps with the audit", 70, True, None, None, 3),
-    ("which supplier should we renew with", "the current one, because switching costs outweigh the 4% saving", 60, None, None, None, 1),
+SAMPLE = [  # question, view, how sure, AI agreed, final choice, days ago
+    ("should I accept the startup's offer or stay where I am", "stay, because the startup only has six months of runway", 70, False, "kept", 41),
+    ("which of these two flats should we rent", "the cheaper one, because the commute difference is only ten minutes", 80, True, "kept", 38),
+    ("should we launch the pricing change in March or wait for Q2", "wait, because support can't absorb it before the hire starts", 60, False, "switched", 33),
+    ("is this survey sample big enough to report the regional split", "no, because two regions have fewer than 40 responses", 85, True, "kept", 29),
+    ("should I refinance now or wait for the rate decision", "wait, because the fee eats most of the saving", 55, False, "partway", 26),
+    ("which candidate should we hire for the analyst role", "Priya, because her case study caught the seasonality", 75, True, "kept", 21),
+    ("should I sell the car or keep it another year", "keep it, because it's paid off and reliable", 90, True, "kept", 17),
+    ("should we move the team offsite to the spring", "yes, because half the team is away in January", 65, False, "kept", 12),
+    ("is the drop in sign-ups a trend or noise", "noise, because it is within last year's weekly range", 50, False, "switched", 6),
+    ("should I take the part-time course this term", "not this term, because the deadline overlaps with the audit", 70, True, None, 3),
+    ("which supplier should we renew with", "the current one, because switching costs outweigh the 4% saving", 60, None, None, 1),
 ]
 # name, page, window size in CSS pixels, whether to trim the empty space around it
 SHOTS = [
@@ -53,14 +53,32 @@ SHOTS = [
     ("panel", "panel.html", (1100, 860), False),
     ("popup", "popup.html", (380, 1100), True),
     ("welcome", "welcome.html", (1000, 900), False),
-    ("report", "report.html", (1200, 2200), False),
+    ("report", "report.html", (1200, 1500), False),
+    ("team-report", "team-report.html", (1200, 1500), False),
     ("website", "site/index.html", (1200, 1800), False),
 ]
 
 
+TEAM_SIZE = 7
+
+
+def sample_team() -> dict[str, dict]:
+    """Made-up monthly totals for a team of TEAM_SIZE, in the shape team.combine() returns."""
+    rows = {  # month: decisions, compared, agreed, finals after disagreeing, switched, partway, skips, drill cases
+        "2026-08": (120, 113, 90, 23, 5, 3, 28, 30), "2026-09": (116, 109, 74, 33, 10, 4, 20, 30),
+        "2026-10": (99, 93, 65, 28, 6, 4, 31, 33), "2026-11": (106, 100, 66, 34, 9, 5, 21, 33),
+    }
+    months = {}
+    for month, (d, c, a, f, s, p, sk, fl) in rows.items():
+        months[month] = {"decisions": d, "compared": c, "agreed": a, "independently_judged": c // 2,
+                         "finals_after_disagreeing": f, "switched": s, "partway": p, "skips": sk,
+                         "drill_flawed": fl, "drill_caught": round(fl * .62), "drill_sound": 28, "drill_false_alarm": 3}
+    return months
+
+
 def sample_events() -> list[dict]:
     now, events = time.time(), []
-    for i, (task, take, sure, agrees, final, winner, ago) in enumerate(SAMPLE):
+    for i, (task, take, sure, agrees, final, ago) in enumerate(SAMPLE):
         did, ts = f"d{i:07d}", now - ago * DAY
         events.append({"event": "commit", "id": did, "ts": ts, "task": task, "take": take, "source": "claude-code",
                        "confidence": sure})
@@ -68,8 +86,6 @@ def sample_events() -> list[dict]:
             events.append({"event": "ai", "id": did, "ts": ts + 60, "ai_answer": "", "agrees": agrees, "judged_by": "self"})
         if final:
             events.append({"event": "final", "id": did, "ts": ts + 300, "final": final})
-        if winner:
-            events.append({"event": "resolve", "id": did, "ts": ts + 9 * DAY, "winner": winner})
     return events + [{"event": "skip", "id": f"s{i}", "ts": now - i * DAY, "source": "claude-code"} for i in range(3)]
 
 
@@ -91,10 +107,10 @@ def terminal_page(ansi: str, path: Path) -> None:
             spans.append(f'<span style="{style}">{html.escape(c.data or " ")}</span>')
         lines.append("".join(spans))
     path.write_text(
-        "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#0b0f13}"
-        f".win{{margin:28px;background:{BG};border-radius:12px;box-shadow:0 10px 40px #0008;display:inline-block}}"
+        "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#ffffff}"
+        f".win{{margin:28px;background:{BG};border-radius:10px;border:1px solid #d0d0d0;display:inline-block}}"
         ".bar{height:30px;display:flex;gap:8px;align-items:center;padding-left:14px}"
-        ".bar i{width:12px;height:12px;border-radius:50%;background:#3a4048}"
+        ".bar i{width:12px;height:12px;border-radius:50%;background:#333333}"
         f"pre{{margin:0;padding:6px 22px 20px;font:15px/1.45 Menlo,monospace;color:{FG}}}</style>"
         f"<div class=win><div class=bar><i></i><i></i><i></i></div><pre>{chr(10).join(lines)}</pre></div>")
 
@@ -137,7 +153,7 @@ def fake_chrome(events: list[dict]) -> str:
             "get: async (k) => (k in stored ? {[k]: structuredClone(stored[k])} : {}),"
             "set: async (items) => Object.assign(stored, items), remove: async (k) => { delete stored[k]; }},"
             "onChanged: {addListener: () => {}}},"
-            "runtime: {getURL: (p) => p, getManifest: () => ({version: '0.5.0'})}};</script>")
+            "runtime: {getURL: (p) => p, getManifest: () => ({version: '0.6.0'})}};</script>")
 
 
 def browser_pages(work: Path, events: list[dict]) -> None:
@@ -208,6 +224,7 @@ def build_pages(work: Path) -> None:
     terminal_pages(work)
     browser_pages(work, events)
     report.write(work / "report.html")
+    report.write(work / "team-report.html", report.render_team(sample_team(), TEAM_SIZE))
     build.OUT = work / "site"
     build.build()
 

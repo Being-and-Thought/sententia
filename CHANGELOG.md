@@ -1,11 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
+- Outcomes are gone. Sententia no longer asks or records who turned out right, and the reports have no calibration or Brier score; the record is about whether you used your own judgement. `sen resolve` and the MCP tool `resolve_decision` are removed, `calibration_stats` is now `record_stats`, and older logs with outcomes still load.
+- The gate now asks for how sure you are when you often switch to the AI or often skip it, and steps back to once a day after a long record of writing your view first and mostly standing by it.
+- `sen` and the extension's popup ask what you did after an answer (kept, partway or switched) instead of who was right.
+- The website has a new design, and the docs have been rewritten to be shorter and plainer.
 - Error drills in the browser extension, from the popup's "Practise spotting the AI's mistakes", with the statistics drill built in or your own drills file.
 - "Download team summary" in the extension makes the same counts-only file as `sen summary`, so browser users can join a team report.
 - The website is published to GitHub Pages, and the screenshots now show on the guide page.
 - CONTRIBUTING.md and a code of conduct.
+- The proxy refuses requests from web pages on other sites, so a page open in your browser can't use it.
+- Your log, reports and held question are saved so that only your user account can read them.
+- Decisions where the AI agreed no longer wait for you to say what you did, and removing a decision in the popup takes a second click.
+- A decision whose view was trimmed from an old log is no longer counted, the same as in the extension.
+- Team summaries carry a random id, so a team report counts each person once even if they send a newer summary.
 
 - `sen import` and the extension's "Import a log" bring the browser and terminal records together.
 - `sen delete`, `sen clear`, and "Remove" and "Delete all data" in the extension.

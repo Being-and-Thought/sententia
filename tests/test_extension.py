@@ -40,10 +40,10 @@ def rules_ts() -> str:
         "review_cues": _spec(trigger.REVIEW_CUES),
         "review_marker": trigger.REVIEW,
         "empty": {"title": prompts.EMPTY[0], "note": prompts.EMPTY[1]},
-        "min_band_cases": ledger.MIN_BAND_CASES,
-        "levels": {"min_finals": ledger.MIN_LEVEL_FINALS, "min_scored": ledger.MIN_LEVEL_SCORED,
-                   "firm_switch_pct": ledger.FIRM_SWITCH_PCT, "firm_brier": ledger.FIRM_BRIER,
-                   "light_brier": ledger.LIGHT_BRIER, "light_gap_s": ledger.LIGHT_GAP_S},
+        "levels": {"min_finals": ledger.MIN_LEVEL_FINALS, "min_gated": ledger.MIN_LEVEL_GATED,
+                   "firm_switch_pct": ledger.FIRM_SWITCH_PCT, "firm_skip_pct": ledger.FIRM_SKIP_PCT,
+                   "light_decisions": ledger.LIGHT_DECISIONS, "light_switch_pct": ledger.LIGHT_SWITCH_PCT,
+                   "light_thought_first_pct": ledger.LIGHT_THOUGHT_FIRST_PCT, "light_gap_s": ledger.LIGHT_GAP_S},
     }
     return ("// Generated from sententia/trigger.py by: python3 -m tests.test_extension --write\n"
             f"export const RULES = {json.dumps(rules, indent=2)};\n")
@@ -80,10 +80,9 @@ def test_stats_parity():
     a = ledger.commit("t", "keep renting because rates will fall", confidence=80)
     ledger.record_ai(a, "", False)
     ledger.record_final(a, "switched")
-    ledger.resolve(a, "ai")
+    store.append({"event": "resolve", "id": a, "winner": "ai"})  # from an older log; both sides must ignore it
     b = ledger.commit("t", "buy the flat because rent keeps rising", confidence=65)
     ledger.record_ai(b, "", True)
-    ledger.resolve(b, "me")
     c = ledger.commit("t", "take the job because the team is strong")
     ledger.record_ai(c, "", False, judged_by="person")
     ledger.record_final(c, "partway")

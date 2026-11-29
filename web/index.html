@@ -1,49 +1,31 @@
-<p class="eyebrow">Open source · Apache 2.0</p>
 <h1>Write down your own view before the AI answers</h1>
-<p class="sub">Sententia holds back a decision question until you have said what you think and why. It then keeps a record of whether the AI agreed, whether you kept your view, and which of you turned out to be right, so you can see over time whether you are judging the AI's advice or simply approving it.</p>
+<p class="lede">Sententia asks for your view before an AI answers a judgement call, then records whether you kept it after reading the answer.</p>
 
-<section class="hero">
-  <p>Ask a judgement call and the gate asks for your take first, on a line of its own.</p>
-  <pre><code>should I accept the startup's offer or stay where I am?
-take: stay, because the startup only has six months of runway (70%)</code></pre>
-</section>
+<figure class="entry" aria-labelledby="entry-caption">
+  <p class="question">Should we launch the new pricing in March, or wait until the extra support hire starts in April?</p>
+  <span class="label">Your view, written first</span>
+  <p class="view">Wait until April. Support is already answering tickets two days late, and a price change will add to them.<span class="sure">70% sure</span></p>
+  <details class="gloss">
+    <summary><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2.5 10.5 8 5 13.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Open the AI's answer</summary>
+    <div class="gloss-body">
+      <p><span class="label">The AI, answering second</span>Launch in March. A month of the new prices brings in more than the cost of slower support, and a pricing FAQ would head off most tickets. It disagrees with you.</p>
+      <p><span class="label">What you did</span>Moved partway: launch for new customers in March, and for existing customers in April.</p>
+    </div>
+  </details>
+  <figcaption id="entry-caption">An invented example of one entry in the record.</figcaption>
+</figure>
 
-<section class="section">
-  <h2>Why your view comes first</h2>
-  <p>Warnings that arrive after an AI has answered barely change what people choose. In a 2026 Behavioural Insights Team trial, an AI recommending an unsuitable fund took the share of people choosing it from 21% to 47%, and an "are you sure?" screen made little difference. Newer models flatter less, but the larger problem was never only the model. People defer more as models improve, and the rarer mistakes of a good model are easier to miss. Once someone has read the answer they are anchored on it, so the gate gets their own judgement down before they see it.</p>
-  <p>The same happens with work that doesn't look like a decision. Asking an AI to help phrase a report can feel like a check on the report, when the AI was only ever helping to finish it. When work is about to be sent or published, the gate asks what a critical reader would attack, and then has the AI read it as that reader would.</p>
-</section>
+<h2>Why</h2>
+<p>Studies find that people move their decisions towards AI recommendations, including incorrect ones. In one 2026 trial, an AI recommending an unsuitable fund raised the share of people choosing it from 21% to 47%, and a prompt asking people to reconsider made little measurable difference. Asking people to decide before they see the recommendation reduces this effect. The <a href="research.html">research page</a> sets out the evidence.</p>
 
-<section class="section">
-  <h2>Where it runs</h2>
-  <div class="cards">
-    <div class="card"><p class="eyebrow">Browser</p><h3>ChatGPT and Claude</h3><p>An extension that holds a judgement-call message until you write your view in a panel. Your view stays in your browser, so the AI never sees it.</p></div>
-    <div class="card"><p class="eyebrow">Terminal</p><h3>Claude Code</h3><p>Hooks that ask for a take before a decision prompt, remind you of open decisions, and note whether each answer agreed with you.</p></div>
-    <div class="card"><p class="eyebrow">Any app</p><h3>API proxy</h3><p>Sits between an app and an OpenAI or Anthropic-format API, hides your take from the model and has a separate judge check the answer.</p></div>
-    <div class="card"><p class="eyebrow">Any agent</p><h3>MCP server</h3><p>Tools any MCP client can use to commit a take, record the answer and your final choice, and resolve outcomes.</p></div>
-  </div>
-</section>
+<h2>What it records</h2>
+<p>For each judgement call: whether you wrote a view first, whether the AI agreed, and whether you kept your view, moved partway or switched. It does not score who turned out right. Everything stays on your computer.</p>
+<p><img src="screenshots/report.png" alt="A personal report: the share of views written first, how often the view was kept when the AI disagreed, a weekly chart and the list of decisions" width="1200" height="1500" loading="lazy">
+<img src="screenshots/team-report.png" alt="A team report combining seven people's monthly counts: planted mistakes caught, switch and skip rates, and a month-by-month table" width="1200" height="1500" loading="lazy"></p>
+<p class="caption">Your own report (<code>sen report</code>) and a team report combining seven people's counts (<code>sen team</code>), both from made-up records.</p>
 
-<section class="section">
-  <h2>Install</h2>
-  <p class="sub">It needs Python 3.11 or later and has no other dependencies.</p>
-  <ol class="steps">
-    <li>Install the commands from the source folder.
-      <pre><code>pip install -e ~/Code-Projects/sententia</code></pre></li>
-    <li>Add the Claude Code hooks. Your previous settings are kept as a backup.
-      <pre><code>sen install</code></pre></li>
-    <li>For the browser, build the extension with <code>cd extension &amp;&amp; npm ci &amp;&amp; npm run build</code>, then open <code>chrome://extensions</code>, turn on Developer mode, choose "Load unpacked" and pick the <code>extension</code> folder.</li>
-    <li>Try a practice drill, where you answer first and then spot the AI answers with a planted mistake.
-      <pre><code>sen drill drills/statistics.json</code></pre></li>
-  </ol>
-  <p class="note">The <a href="guide.html">guide</a> covers the proxy, the MCP server, the independent judge and the team view.</p>
-</section>
-
-<section class="section">
-  <h2>Reading</h2>
-  <div class="cards three">
-    <a class="card" href="research.html"><p class="eyebrow">Research</p><h3>The research behind it</h3><p>The studies on deference, sycophancy and anchoring, including those with current models, and how each part of the tool follows from them.</p></a>
-    <a class="card" href="direction.html"><p class="eyebrow">Direction</p><h3>Where it is going</h3><p>From a personal tool to a way for organisations to measure whether human oversight of AI is real.</p></a>
-    <a class="card" href="guide.html"><p class="eyebrow">Guide</p><h3>Using it</h3><p>Every command, the review step, drills, your record and the team view.</p></a>
-  </div>
-</section>
+<h2 id="install">Install</h2>
+<pre><code>git clone https://github.com/Being-and-Thought/sententia
+pip install -e "./sententia[mcp]"
+sen install</code></pre>
+<p>Sententia works in Claude Code, in ChatGPT and Claude through a browser extension, in other applications through an API proxy, and as an MCP server. The <a href="guide.html">guide</a> covers each.</p>

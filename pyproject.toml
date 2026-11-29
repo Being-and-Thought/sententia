@@ -1,7 +1,7 @@
 [project]
 name = "sententia-ai"
-version = "0.5.0"
-description = "Commit your own take before the AI answers, then track who was right."
+version = "0.6.0"
+description = "Write your own view before the AI answers, and see whether you keep it."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.11"

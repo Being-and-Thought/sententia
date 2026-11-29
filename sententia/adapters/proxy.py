@@ -13,6 +13,7 @@ import json
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -26,6 +27,12 @@ MAX_UPSTREAM_BYTES = 20 * 1024 * 1024
 UPSTREAM_TIMEOUT_S = 600
 EXTRA_MAX_TOKENS = 1024  # Anthropic requires max_tokens on the judge and other-side calls
 RELAY_CHUNK = 8192
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+
+
+def _hostname(value: str) -> str:
+    """'localhost' from 'localhost:8787' or 'http://localhost:3000'."""
+    return urllib.parse.urlsplit(value if "//" in value else "//" + value).hostname or ""
 
 
 def api_format(path: str) -> str | None:
@@ -215,16 +222,28 @@ class Handler(BaseHTTPRequestHandler):
         except urllib.error.URLError as e:
             self._error(502, f"upstream {self.upstream} unreachable: {e.reason}")
 
+    def _local(self) -> bool:
+        """Only local apps may use the proxy. A web page can send requests to localhost too, so a request from a
+        browser tab on another site (its Origin) or through a hostname pointed at this machine (its Host) is refused."""
+        sources = [self.headers.get("Host", ""), *([self.headers["Origin"]] if "Origin" in self.headers else [])]
+        if any(_hostname(s) not in LOCAL_HOSTS for s in sources):
+            self._error(403, "only apps on this computer can use the proxy")
+            return False
+        return True
+
     def do_GET(self):
-        self._guarded(lambda: self._relay(self._call("GET", None)))
+        if self._local():
+            self._guarded(lambda: self._relay(self._call("GET", None)))
 
     def do_POST(self):
-        self._guarded(self._post)
+        if self._local():
+            self._guarded(self._post)
 
     def _post(self):
-        size = int(self.headers.get("Content-Length") or 0)
-        if size < 0:
+        length = self.headers.get("Content-Length") or "0"
+        if not length.isdigit():
             return self._error(400, "bad Content-Length")
+        size = int(length)
         if size > MAX_REQUEST_BYTES:
             return self._error(413, f"request over {MAX_REQUEST_BYTES} bytes")
         raw = self.rfile.read(size)

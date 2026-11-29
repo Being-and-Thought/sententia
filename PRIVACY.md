@@ -1,23 +1,19 @@
 # Privacy
 
-Sententia keeps everything on your own computer. It has no server, no accounts and no analytics, and nothing is ever sent to the people who make it.
+Sententia stores everything on your own computer. It has no server, no accounts and no analytics, and sends nothing to its developers.
 
 ## What is stored
 
-| Where | What |
-|---|---|
-| Browser extension | In the browser's own extension storage: the first 500 characters of each question it held, the view you wrote, how sure you were, whether the AI agreed, whether you kept your view, the outcome if you recorded one, and a count of skips. Nothing about a skipped question is kept. |
-| Terminal and Claude Code | In `~/.sententia/log.jsonl`: the same fields, plus the first 1,000 characters of the AI's answer. A question the gate is holding is kept in `~/.sententia/held.json` for 30 minutes. `sen report` writes `~/.sententia/report.html`. |
-| Claude Code settings | `sen install` adds the hook to `~/.claude/settings.json` and keeps your previous file as `settings.json.bak`. |
+- Browser extension: in the browser's extension storage, the first 500 characters of each question it held, the view you wrote, how sure you were, whether the AI agreed, what you did afterwards, and a count of skipped questions.
+- Terminal and Claude Code: the same fields in `~/.sententia/log.jsonl`, plus the first 1,000 characters of the AI's answer.
 
-## What is sent anywhere
+## What is sent
 
-- The browser extension makes no network requests. Your view is never added to your message. If you choose "Learn the basics first" or ask for a critical read, a fixed request is added to your message, which you can see before the AI answers.
-- In Claude Code, your take is part of the prompt you send, so Claude sees it.
-- The API proxy and the independent judge only run if you set them up, and they only talk to the AI service you configure.
+- The browser extension makes no network requests, and your view is not added to your message.
+- In Claude Code your view is part of the prompt you send, so the model sees it.
+- The API proxy and the independent judge run only if you configure them, and contact only the AI service you specify.
+- A team summary, which you make and send yourself, holds monthly counts and a random id. The id is made once for your record and says nothing about you; it lets a team report count you once if you send a newer summary later.
 
-## Removing your data
+## Deleting your data
 
-- Browser: "Delete all data" in the extension's settings, or uninstall the extension, which deletes its storage.
-- Terminal: `sen clear` deletes your record and the reports made from it, and `sen uninstall` removes the hook.
-- One decision: `sen delete <id>`, or "Remove" next to it in the extension.
+Run `sen clear` in the terminal, choose "Delete all data" in the extension's settings, or uninstall the extension. `sen delete <id>` removes a single decision.

@@ -63,9 +63,6 @@ def _run(cmd: str, args: list[str]) -> None:
     if cmd == "final" and len(args) == 2:
         ledger.record_final(*args)
         return print(welcome.done("Saved", FINAL_SAID[args[1]], _color()))
-    if cmd == "resolve" and len(args) == 2:
-        ledger.resolve(*args)
-        return print(welcome.done("Saved", WINNER_SAID[args[1]], _color()))
     if cmd in ("drill", "summary", "team"):
         return _team_command(cmd, args)
     _unknown(cmd)
@@ -112,15 +109,16 @@ def _team_command(cmd: str, args: list[str]) -> None:
                                   f"Flagged {t['false_alarms']} of {t['cases'] - t['flawed']} sound answers by mistake.",
                                   _color()))
     if cmd == "summary" and len(args) <= 1:
-        text = json.dumps(team.summary(), indent=2)
+        text = json.dumps(team.export(), indent=2)
         if not args:
             return print(text)
         Path(args[0]).write_text(text + "\n")
-        return print(welcome.done(f"Wrote {args[0]}", "Monthly counts only, with no takes, questions or answers.",
+        return print(welcome.done(f"Wrote {args[0]}", "Monthly counts and a random id, with no takes, questions or answers.",
                                   _color()))
     if cmd == "team" and args:
-        months = team.combine(team.load([Path(a) for a in args]))
-        path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(args)))
+        summaries = team.one_per_person(team.load([Path(a) for a in args]))
+        months = team.combine(summaries)
+        path = report.write(store.path().with_name("team-report.html"), report.render_team(months, len(summaries)))
         print(welcome.done("Team report opened in your browser", str(path), _color()))
         return webbrowser.open(path.as_uri())
     _unknown(cmd)
@@ -130,10 +128,9 @@ def print_list(records: dict[str, dict]) -> None:
     if not records:
         return print(welcome.done("No decisions yet", "They appear here once the gate has asked for your view.", _color(), "·"))
     agreed = {True: "agreed", False: "disagreed", None: "–"}
-    print(f"\n  {'Id':<10}{'AI':<11}{'You':<10}{'Who was right':<15}Your view")
+    print(f"\n  {'Id':<10}{'AI':<11}{'You':<10}Your view")
     for did, r in records.items():
-        print(f"  {did:<10}{agreed.get(r.get('agrees'), '–'):<11}{r.get('final', '–'):<10}"
-              f"{r.get('winner', '–'):<15}{str(r.get('take', ''))[:40]}")
+        print(f"  {did:<10}{agreed.get(r.get('agrees'), '–'):<11}{r.get('final', '–'):<10}{str(r.get('take', ''))[:50]}")
     return print()
 
 
@@ -157,13 +154,6 @@ def print_stats(s: dict) -> None:
     title = welcome.BOLD + "Sententia" + welcome.RESET if _color() else "Sententia"
     print(f"\n  {title}" + ("" if store.enabled() else "  (off, turn on with: sen on)") + "\n")
     _rows(rows)
-    if s["resolved_disagreements"] or s["brier_n"]:
-        print("\n  Outcomes you recorded")
-        _rows([("You were right", pct(s["you_right_when_disagreeing_pct"]), "when the AI disagreed"),
-               ("Calibration", "–" if s["brier"] is None else f"{s['brier']:.2f}", "0 is perfect")])
-        for b in (b for b in s["calibration"] if b["n"]):
-            few = "" if b["enough"] else ", too few yet"
-            _rows([(f"{b['band']} sure", pct(b["right_pct"]), f"right, of {b['n']}{few}")])
     print()
 
 
@@ -174,8 +164,6 @@ def _rows(rows: list[tuple]) -> None:
 
 FINAL_SAID = {"kept": "You kept your view.", "partway": "You moved partway towards the AI.",
               "switched": "You switched to the AI's view."}
-WINNER_SAID = {"me": "You were right.", "ai": "The AI was right.", "both": "You were both right.",
-               "neither": "Neither of you was right."}
 HOOK_COMMAND = "sententia-hook"
 
 
@@ -187,7 +175,7 @@ def claude_settings_path() -> Path:
     return Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "settings.json"
 
 
-# Gate prompts, remind about outcomes when a session starts, and send answers to the independent judge if set up.
+# Gate prompts, and send answers to the independent judge if one is set up.
 HOOK_EVENTS = ("UserPromptSubmit", "Stop")
 
 

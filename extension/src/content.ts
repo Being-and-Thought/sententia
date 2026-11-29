@@ -35,7 +35,7 @@ const REVIEW_REQUEST = "\n\nBefore this goes out, read it as a critical reader w
   + "serious first, including whether the evidence, statistics and sources support each claim as it is worded. For "
   + "each, say who would raise it and what would fix it, and say plainly if it isn't ready to go out.";
 const WEAK_VIEW = "That isn't a view yet. Say what you'd do and why, even as a guess.";
-const FIRM_VIEW = "Your record shows you often switch to the AI, so for now please pick how sure you are.";
+const FIRM_VIEW = "Your record shows you often switch to the AI or skip this step, so for now please pick how sure you are.";
 
 const host = location.hostname.replace(/^www\./, "");
 const site = (JG.SITE_HOSTS as readonly string[]).includes(host) ? SITES[host as JG.SiteHost] : FALLBACK;
@@ -83,7 +83,7 @@ function intercept(event: Event, text: string): void {
   else openGate(text);
 }
 
-// With a long, well-calibrated record the gate asks for a view at most once a day.
+// With a long record of writing your view first and mostly standing by it, the gate asks at most once a day.
 function stepsBack(): boolean {
   return state.level === "light" && Date.now() - state.lastViewMs < JG.lightGapMs();
 }

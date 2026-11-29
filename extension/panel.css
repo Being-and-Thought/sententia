@@ -1,67 +1,69 @@
-/* Shared by the in-page panel (inside a shadow root) and the toolbar popup. Same palette as the HTML report. */
+/* Shared by the in-page panel (inside a shadow root) and the extension's pages. Styled like the website
+   (web/site.css): Georgia for headings, the system sans for interface text, monochrome with hairlines, and a navy
+   accent in light mode. */
 :host, :root {
   color-scheme: light;
-  --bg: #fbf7e9; --card: #fffdf4; --ink: #1d1c19; --ink-2: #5b584f; --line: #1d1c194d; --rule: #1d1c1926;
-  --accent: #0e3b44; --accent-ink: #fbf7e9; --shadow: #1d1c19; --chosen: #e3d9ff; --error: #8a2e1c;
-  --bar: #e3d9ff; --bar-fill: #0e3b44;
-  --sans: Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --serif: Fraunces, Georgia, "Times New Roman", serif;
+  --bg: #fff; --card: #fff; --panel: #f6f6f6; --ink: #0a0a0a; --ink-2: #4a4a4a;
+  --line: #d0d0d0; --hairline: rgba(0, 0, 0, .08);
+  --accent: #192231; --accent-ink: #fff; --chosen: #e8eaee; --error: #0a0a0a;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --serif: Georgia, "Libre Baskerville", serif;
 }
 @media (prefers-color-scheme: dark) {
   :host, :root {
     color-scheme: dark;
-    --bg: #161512; --card: #201f1b; --ink: #f6f1e1; --ink-2: #b5b0a2; --line: #f6f1e140; --rule: #f6f1e11f;
-    --accent: #e3d9ff; --accent-ink: #161512; --shadow: #000; --chosen: #3a3355; --error: #ffb4a0;
-    --bar: #2c2a24; --bar-fill: #f4b04f;
+    --bg: #000; --card: #0f0f0f; --panel: #0f0f0f; --ink: #f5f5f5; --ink-2: #a8a8a8;
+    --line: rgba(255, 255, 255, .2); --hairline: rgba(255, 255, 255, .1);
+    --accent: #f5f5f5; --accent-ink: #000; --chosen: #202020; --error: #f5f5f5;
   }
 }
 * { box-sizing: border-box; }
 
 .jg-backdrop {
   position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; padding: 16px;
-  background: #1d1c1966; font: 15px/1.55 var(--sans);
+  background: rgba(0, 0, 0, .4); font: 15px/1.55 var(--sans);
 }
-.jg-backdrop.jg-anchored { place-items: end start; background: #1d1c1933; }
+.jg-backdrop.jg-anchored { place-items: end start; background: rgba(0, 0, 0, .2); }
 .jg-anchored .jg-card { max-width: calc(100vw - 32px); }
-.jg-keys { margin: 14px 0 0; font-size: 12px; color: var(--ink-2); }
+.jg-keys { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--ink-2); }
 .jg-corner { position: fixed; right: 16px; bottom: 16px; z-index: 2147483647; width: min(360px, calc(100vw - 32px)); font: 14px/1.5 var(--sans); }
 
 .jg-card {
   position: relative; width: min(520px, 100%); background: var(--card); color: var(--ink);
-  border: 2px solid var(--shadow); border-radius: 28px; padding: 28px 24px 24px; box-shadow: 4px 4px 0 0 var(--shadow);
+  border: 1px solid var(--line); border-radius: 10px; padding: 24px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .18);
 }
-.jg-tracker { padding: 20px; border-radius: 24px; }
-.jg-eyebrow { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-.jg-card h2 { margin: 8px 0 8px; font: 400 30px/1.1 var(--serif); letter-spacing: -0.02em; }
+.jg-tracker { padding: 20px; }
+.jg-eyebrow { margin: 0; font-size: 12px; letter-spacing: .04em; color: var(--ink-2); }
+.jg-card h2 { margin: 6px 0 8px; font: 400 26px/1.2 var(--serif); color: var(--ink); }
 .jg-sub { margin: 0 0 16px; color: var(--ink-2); }
-.jg-label { display: block; margin: 16px 0 8px; font-weight: 600; }
-.jg-take { margin: 6px 0 4px; font: italic 400 18px/1.35 var(--serif); }
+.jg-label { display: block; margin: 16px 0 8px; font-size: 13px; color: var(--ink-2); }
+.jg-take { margin: 6px 0 4px; font: 400 18px/1.45 var(--serif); }
 .jg-error { margin: 12px 0 0; color: var(--error); font-weight: 600; }
 .jg-error:empty { display: none; }
 
 textarea {
-  width: 100%; resize: vertical; min-height: 84px; padding: 12px 14px; font: inherit; color: var(--ink);
-  background: var(--bg); border: 2px solid var(--line); border-radius: 14px;
+  width: 100%; resize: vertical; min-height: 84px; padding: 12px 14px; font: 17px/1.5 var(--serif); color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
 }
-textarea:focus-visible, button:focus-visible { outline: 3px solid #2d62ff; outline-offset: 2px; }
+textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .jg-choices { display: flex; flex-wrap: wrap; gap: 8px; }
-.jg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.jg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .jg-steps .jg-actions { margin-top: 4px; }
-button, .jg-primary, .jg-secondary { font: inherit; font-weight: 700; cursor: pointer; }
+button, .jg-primary, .jg-secondary { font: inherit; font-size: 14px; cursor: pointer; }
 button { color: var(--ink); }
 .jg-choices button, .jg-secondary {
-  padding: 8px 14px; background: var(--bg); border: 2px solid var(--line); border-radius: 8px; line-height: 1.2;
+  padding: 7px 14px; background: transparent; border: 1px solid var(--line); border-radius: 999px; line-height: 1.2;
 }
-.jg-choices button[aria-checked="true"] { background: var(--chosen); border-color: var(--shadow); }
+.jg-choices button:hover, .jg-secondary:hover { border-color: var(--ink); }
+.jg-choices button[aria-checked="true"] { background: var(--chosen); border-color: var(--ink); }
 .jg-primary {
-  padding: 12px 18px; background: var(--accent); color: var(--accent-ink); border: 2px solid var(--shadow);
-  border-radius: 8px; box-shadow: 2px 2px 0 0 var(--shadow); line-height: 1.2;
+  padding: 8px 16px; background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent);
+  border-radius: 999px; line-height: 1.2;
 }
-.jg-primary:active { transform: translate(2px, 2px); box-shadow: none; }
 .jg-close {
   position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; padding: 0; font-size: 20px; line-height: 1;
-  background: none; border: 0; border-radius: 8px; color: var(--ink-2);
+  background: none; border: 0; border-radius: 999px; color: var(--ink-2);
 }
-@media (prefers-reduced-motion: reduce) { .jg-primary:active { transform: none; } }
 .jg-hint { margin: 16px 0 0; font-size: 13px; }

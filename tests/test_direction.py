@@ -26,7 +26,7 @@ def setup_module():
     fresh()
 
 
-def _decision(final=None, agrees=False, winner=None, confidence=None, created=None):
+def _decision(final=None, agrees=False, confidence=None, created=None):
     did = ledger.commit("t", "a take of several words", confidence=confidence)
     if created is not None:  # backdate by rewriting the commit's timestamp
         lines = store.path().read_text().splitlines()
@@ -36,8 +36,6 @@ def _decision(final=None, agrees=False, winner=None, confidence=None, created=No
     ledger.record_ai(did, "", agrees)
     if final:
         ledger.record_final(did, final)
-    if winner:
-        ledger.resolve(did, winner)
     return did
 
 
@@ -112,11 +110,19 @@ def test_firm_gate_asks_for_confidence():
     assert "additionalContext" in claude_code.decide({"prompt": GATED + TAKE + " (70%)"})["hookSpecificOutput"]
 
 
+def test_skipping_often_makes_the_gate_firm():
+    fresh()
+    _decision(final="kept")
+    for _ in range(ledger.MIN_LEVEL_GATED):
+        ledger.skip("browser")
+    assert ledger.gate_level() == "firm"
+
+
 def test_light_gate_steps_back_once_a_day():
     fresh()
     old = time.time() - 3 * 86400
-    for _ in range(ledger.MIN_LEVEL_SCORED):
-        _decision(agrees=True, winner="me", confidence=90, created=old)
+    for i in range(ledger.LIGHT_DECISIONS):  # a long record, with every disagreement met by keeping or moving partway
+        _decision(final="kept" if i % 2 else "partway", created=old)
     assert ledger.gate_level() == "light"
     assert claude_code.decide({"prompt": GATED})["decision"] == "block", "no view given today yet"
     ledger.commit("t", "a take of several words")
@@ -182,7 +188,7 @@ def test_drills():
 
 def test_team_summary_and_report():
     fresh()
-    _decision(final="switched", winner="ai", confidence=80)
+    _decision(final="switched", confidence=80)
     ledger.skip("browser")
     ledger.record_drill("c1", True, True, "secret take text", "secret objection")
     out = Path(tempfile.mkdtemp()) / "me.json"
@@ -198,9 +204,15 @@ def test_team_summary_and_report():
     months = team.combine(summaries)
     f = team.figures(team.total(months))
     assert f["decisions"] == team.MIN_GROUP and f["switched_pct"] == 100.0 and f["caught_pct"] == 100.0
-    assert f["skip_pct"] == 50.0 and f["brier"] == 0.64
+    assert f["skip_pct"] == 50.0 and "brier" not in f
     html = report.render_team(months, team.MIN_GROUP)
     assert "Article 14" in html and "Planted mistakes caught" in html
+    mine = json.loads(text)
+    assert team.PERSON.fullmatch(mine["person"]) and team.export()["person"] == mine["person"], "one id per record"
+    _decision(final="kept")
+    newer, others = team.export(), [{**s, "person": f"{n:032x}"} for n, s in enumerate(summaries[1:])]
+    kept = team.one_per_person([mine, newer, *others])
+    assert len(kept) == team.MIN_GROUP and newer in kept and mine not in kept, "a newer summary replaces the older"
     bad = Path(tempfile.mkdtemp()) / "bad.json"
     bad.write_text(json.dumps({"sententia_summary": 1, "months": {"2026-11": {"decisions": -1}}}))
     try:

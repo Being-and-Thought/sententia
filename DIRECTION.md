@@ -1,83 +1,38 @@
 # Where Sententia is going
 
-Sententia started as a personal tool for people who use AI every day and want to keep thinking for themselves. That version is useful, but it reaches the people who need it least. The people who already care about forming their own view are the ones who install a hook or a proxy, and they are also the ones Buçinca and colleagues found benefit most from friction. The people in the Behavioural Insights Team and Bayreuth studies, who moved their savings into an unsuitable fund because an AI suggested it, will never install a developer tool.
+## Summary
 
-## The larger problem
+Sententia currently runs as a personal tool. A second use is in organisations where staff review and approve recommendations made by AI systems. In that setting, the record Sententia keeps could help show whether reviewers form their own judgement or mainly approve what the AI proposes. This use depends on a trial that has not yet been run.
 
-The research describes a structural problem rather than a personal one. An organisation that puts a person in front of an AI's recommendation and calls it human oversight usually has no way of knowing whether that person is judging the recommendation or approving it.
+## The problem in organisations
 
-Sententia already records the things that would tell them. It knows how often a person agreed with the AI before seeing its answer, how often they switched when they disagreed, whether their stated confidence meant anything, and, once outcomes are known, who turned out right in which areas. Gathered across a team, those records become a measure of whether oversight is real. That measure is the larger product.
+Many organisations place a person between an AI recommendation and the final decision, for example in financial advice, lending, insurance claims, hiring and clinical decision support. An approval log records that the person signed off, but not how they reached the decision. A high rate of agreement with the AI is consistent both with an accurate AI and with a reviewer who is not checking it, and the log alone cannot distinguish the two.
 
-## Why organisations will need it
+## What the record measures
 
-Regulators are starting to ask for exactly this. Article 14 of the EU AI Act requires high-risk AI systems to be built so that the people overseeing them can remain aware of the tendency to rely too much on the system's output, and it names automation bias explicitly. High-risk uses include credit scoring, recruitment, education and access to essential services. The Digital Omnibus (Regulation (EU) 2026/1744) moved the deadline for these systems from August 2026 to 2 December 2027, and to August 2028 for AI built into regulated products such as medical devices, which leaves a year for firms to work out how they will show oversight works. In the UK, the FCA published guidance in October 2026 on good and poor practice with AI in financial services, which keeps firms responsible for customer outcomes under the Consumer Duty, and the Mills Review raised concerns about AI giving advice-like financial guidance.
+For each judgement call, Sententia records whether the reviewer wrote their own view before seeing the AI's answer, whether the AI agreed with that view, and whether the reviewer kept their view, moved partway or adopted the AI's after reading it. Error drills add a second measure: practice cases containing AI answers with known, planted mistakes, from which the share of mistakes caught can be calculated. Drills are run on practice cases only and never on live decisions.
 
-A firm that can show its staff form their own view before the AI answers, and can produce data on how often they catch the AI's mistakes, has evidence to put in front of a regulator. Approval logs alone do not settle the question, since a high agreement rate could mean the AI is very good or that nobody is checking. The only way to tell the two apart is to measure how often people catch errors that are known to be there, which is why error drills are part of the design below.
+## Regulatory context
 
-A search in November 2026 found academic proposals for measuring oversight, such as an Oversight Quality Index built on override rate, catch rate and calibration, and a good deal of consultancy guidance, but no product that measures it this way. That should be checked properly before any pitch.
+Article 14 of the EU AI Act requires high-risk AI systems to be designed so that the people overseeing them can remain aware of the tendency to rely too much on the system's output. According to law-firm summaries of the Digital Omnibus (Regulation (EU) 2026/1744), the obligations for most high-risk systems apply from 2 December 2027, from 2 August 2028 for AI built into regulated products, and from 2 August 2030 for systems used by public authorities. In the UK, the FCA's guidance of 19 October 2026 applies existing rules, including the Consumer Duty, to firms' use of AI, and states that firms remain responsible for AI services they outsource. A record of independent judgement and caught errors may form part of the evidence a firm uses to show oversight; the legislation does not require any particular tool. The wording of these requirements should be checked against the primary texts before it is relied on.
 
-## Who it is for
+## Privacy in a team setting
 
-The same core serves three groups, in this order.
+If reviewers believe their individual views are being monitored, they may write cautious views or skip the step, which would make the record less informative. Individual views therefore stay on each person's machine. A team report combines monthly counts only, contains no text, and requires at least five people.
 
-Individuals come first, through the tools that exist now, less as the end product than as the way to gather evidence and the way people first meet the idea.
+## Current state
 
-Organisations where a person signs off on an AI's recommendation are the main product. Financial advice and lending, clinical decision support, hiring, legal review and insurance claims are the obvious places, because the decisions matter, outcomes can eventually be checked, and regulation is pushing them to show oversight.
+The personal tools, error drills, counts-only team summaries and an independent judge exist in a first form. There is no hosted service, and no evidence yet that the approach improves decisions.
 
-Education is the third, where the evidence from Bastani and colleagues and from Shen and Tamkin makes answering first and learning first an obvious fit for AI tutors. Schools and universities also make good trial partners, because the tasks have right answers and the students are a willing population.
+## Next steps
 
-## How the design changes
+1. A trial with one partner, such as an advice team or a university course, comparing people working with and without Sententia. Outcome measures would include the share of planted errors caught, how often people keep their view when the AI disagrees, continued use after several weeks, and time per decision.
+2. If the trial shows a benefit and people continue to use it, a hosted version for organisations with accounts, a gateway in front of their AI provider and the team report.
 
-**Error drills.** An organisation can mix cases with known, planted AI mistakes into practice sessions, much as phishing simulations test whether staff spot a fake email. The share of planted errors that people catch is the most direct measure of oversight there is, and it is the one approval logs cannot give. Drills run on practice cases, never on live decisions, and staff are told they exist even if they are not told which cases they are.
+The main risk is that people find the extra step tiresome and stop using it. In a Behavioural Insights Team experiment, 94% of the control group finished, compared with 70% of those required to consult an AI and 65% of those required to use an AI that asked them to reflect rather than giving answers.
 
-**An oversight report for teams.** The team view shows agreement rate, switch rate after disagreeing, catch rate on drills, calibration, how often the gate is skipped, and how these change over months, since engagement tends to fade. It is written to be handed to a compliance team or a regulator, with the method explained in plain language, and it maps each measure to the requirement it supports, such as Article 14's awareness of automation bias.
+## Sources
 
-**Privacy built into the team view.** If people think their individual takes are being watched, they will write safe takes or skip the gate, and the measure stops meaning anything. So an individual's takes stay on their own machine or in their own account, the organisation sees only aggregated figures for groups above a minimum size, and anything more detailed needs the person's consent. This also keeps the tool on the right side of data protection law.
-
-**Hidden takes as the default.** The sycophancy research shows that a model which can see the user's view leans towards it, and leans further the more certain the user sounds. For organisations, the gate sits between staff and the model, the way the proxy does now, so the model never sees the take. The Claude Code hook, where the model can see the take, stays as the lightweight personal option.
-
-**A gate that adapts.** Buçinca and colleagues (2026) found that support adapted to each person's skill beat a fixed approach. The ledger already holds what is needed, so the gate can press harder in areas where a person's record shows they defer too readily or are poorly calibrated, and step back where they reliably judge well.
-
-**A third choice after reading the answer.** A person used to record only that they kept their view or switched. Research on advice shows that averaging the two views often beats picking one, so a "moved partway" option gives a more honest record and matches how the advice literature measures influence.
-
-**A check before work goes out.** Many important judgements sit inside ordinary requests, such as tidying the phrasing of a report that quotes statistics, which a gate that only fires on decisions misses. The review step, started with `!review` or when someone says they are about to send, publish or submit something, asks the person what a critical reader would attack and has them answer first, and then has the model read the work as an opponent would. In the proxy and the extension the model never sees the person's answer, so its critique is independent of it.
-
-**An independent judge.** Whether the AI agreed with the take used to be judged by a separate model call in the proxy only, while in the Claude Code path the answering model marked its own work. Any figure that goes in front of a regulator has to come from an independent judge, ideally from a different provider to the model being judged.
-
-**Outcomes that are honest about luck.** A good decision can turn out badly, so "who was right" is noisy and calibration needs a reasonable number of resolved decisions before it means anything. The report says when a figure rests on too few cases, and uses a proper scoring rule such as the Brier score rather than raw percentages.
-
-## What is built so far
-
-Each change above exists in a first form, without any hosted service.
-
-- **Error drills.** `sen drill` runs a file of practice cases with planted mistakes. Each person answers first, judges the AI's answer, and sees the explanation afterwards. An example set on reporting statistics is in `drills/`.
-- **The team view.** `sen summary` exports monthly counts with no text or ids, and `sen team` combines them into a report in the same design as the personal one. It refuses groups of fewer than five people and explains how the figures relate to Article 14.
-- **Hidden takes.** These are already the default in the proxy and the extension. The README now says plainly that the Claude Code hook is the weaker setup.
-- **The adaptive gate.** The gate asks for confidence with every take when a person's record shows they often switch or are poorly calibrated. It steps back to once a day for a long, well-calibrated record. It works the same way in every adapter and in the extension.
-- **"Moved partway".** This is a third choice everywhere a final choice is recorded.
-- **The review step.** This runs in the Claude Code hook, the proxy, the MCP instructions and the extension.
-- **The independent judge.** It works with any OpenAI-compatible endpoint, such as Gemini or OpenAI, and is used by the proxy and by a new Claude Code hook that runs when Claude finishes answering. Every verdict records who made it, and the report marks the ones the answering model made itself.
-- **Honest outcomes.** The personal and team reports show a Brier score and say when a band or score rests on too few decisions.
-
-What remains is everything that depends on the trial: a hosted gateway for organisations, accounts and consent flows beyond the counts-only summary. Drills and team summaries now work in the browser extension as well as the terminal.
-
-## What has to be true first
-
-None of this has evidence yet, and the biggest risk is that people will not put up with the friction, given that the reflective arm in BIT's study lost a third of its participants. So the order of work follows the evidence rather than the ambition.
-
-The first step is a trial with one partner, ideally a finance or advice team or a university course. It would compare people working with and without the gate, and measure how often they catch planted AI errors, how calibrated they become, how many keep using it after a few weeks, and how long decisions take. The Behavioural Insights Team would be a natural collaborator, since the trial tests the timing their own report recommends, and a good result is publishable in its own right.
-
-The second step is the team view and error drills, built as the things that trial needs rather than as a finished product, together with the independent judge and the privacy rules above.
-
-The third step, if the trial shows the gate works and people keep using it, is a hosted version for organisations, with accounts, a gateway that sits in front of their AI provider, the oversight report, and the security and data protection work a regulated customer will ask for.
-
-Until the trial reports, the personal tools stay as they are, apart from the design changes above that the trial itself needs.
-
-## Sources for this document
-
-- EU AI Act, Article 14 on human oversight, and the Digital Omnibus deadlines: [Gibson Dunn](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/), [Cooley](https://cdp.cooley.com/digital-ai-omnibus-delays-key-deadlines-introduces-new-rules/), and on automation bias in the Act, [arXiv 2502.10036](https://arxiv.org/abs/2502.10036)
-- FCA guidance on AI in financial services (October 2026) and the Mills Review: [Latham and Watkins](https://www.lw.com/en/insights/fca-issues-guidance-for-firms-on-their-use-of-ai), [Freeths](https://www.freeths.co.uk/insights-events/legal-articles/2026/fca-s-mills-review-agentic-ai-consumer-duty-and-the-future-of-financial-services/)
-- Measuring oversight and the limits of approval logs: [Oversight Quality Index preprint](https://www.alphaxiv.org/abs/2609.measuring-oversight-ai-decision-systems), [DLA Piper](https://www.dlapiper.com/en/insights/publications/law-in-tech/2026/human-oversight-in-automated-decision-making)
-- The studies behind the design changes are in [RESEARCH.md](RESEARCH.md).
-
-The regulatory summaries come from law-firm write-ups rather than the primary texts, so the exact wording should be checked against the regulation and the FCA's own pages before it is quoted to anyone.
+- EU AI Act and Digital Omnibus: [Gibson Dunn](https://www.gibsondunn.com/eu-ai-act-omnibus-agreement-postponed-high-risk-deadlines-and-other-key-changes/), [Cooley](https://cdp.cooley.com/digital-ai-omnibus-delays-key-deadlines-introduces-new-rules/)
+- FCA guidance: [Latham and Watkins](https://www.lw.com/en/insights/fca-issues-guidance-for-firms-on-their-use-of-ai)
+- Studies: [RESEARCH.md](RESEARCH.md)

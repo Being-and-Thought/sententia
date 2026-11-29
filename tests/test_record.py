@@ -34,7 +34,7 @@ def test_import_merges_in_time_order_once():
     assert store.merge(browser) == 2, "the unreadable line and the out-of-range confidence are skipped"
     assert store.merge(browser) == 0, "importing the same file twice adds nothing"
     assert [e["id"] for e in store.events()] == ["b1", "b1", mine]
-    assert store.records()["b1"]["winner"] == "me" and "bad" not in store.records()
+    assert "winner" not in store.records()["b1"] and "bad" not in store.records(), "older outcomes are ignored"
 
 
 def test_delete_hides_a_decision_and_needs_a_real_id():
@@ -83,6 +83,15 @@ def test_log_is_trimmed_to_its_newest_events():
     finally:
         store.MAX_LOG_BYTES = limit
     assert path.stat().st_size <= 4000 and ids[-1] in store.records() and ids[0] not in store.records()
+    if os.name == "posix":
+        assert path.stat().st_mode & 0o777 == 0o600, "the log is readable by its owner only"
+
+
+def test_a_decision_whose_view_was_trimmed_is_not_counted():
+    path = fresh()
+    path.write_text(json.dumps({"event": "ai", "id": "gone", "ts": 1.0, "agrees": False}) + "\n"
+                    + json.dumps({"event": "final", "id": "gone", "ts": 2.0, "final": "switched"}) + "\n")
+    assert store.records() == {} and ledger.stats()["decisions"] == 0
 
 
 def test_version_and_windows_keys():

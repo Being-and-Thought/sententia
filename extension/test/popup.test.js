@@ -20,7 +20,7 @@ async function popup(events) {
     storage: { local: {
       get: async (key) => (key in stored ? { [key]: structuredClone(stored[key]) } : {}),
       set: async (items) => { Object.assign(stored, structuredClone(items)); },
-      remove: async (key) => { delete stored[key]; },
+      remove: async (keys) => { for (const k of [keys].flat()) delete stored[k]; },
     } },
     runtime: { getManifest: () => ({ version: "9.9.9" }) },
   };
@@ -32,21 +32,34 @@ async function popup(events) {
   return { w, stored, button, text: () => w.document.body.textContent };
 }
 
-test("the popup leads with your record and lists decisions waiting for an outcome", async () => {
-  const p = await popup([commit("a1", 10, "stay, because of the runway"), { event: "skip", id: "s1", ts: 11 }]);
+test("the popup leads with your record and asks what you did after an answer", async () => {
+  const answered = { event: "ai", id: "a1", ts: 10.5, ai_answer: "", agrees: false, judged_by: "person" };
+  const p = await popup([commit("a1", 10, "stay, because of the runway"), answered, { event: "skip", id: "s1", ts: 11 }]);
   const tiles = [...p.w.document.querySelectorAll(".tile .l")].map((t) => t.textContent);
   assert.equal(tiles[0], "You thought first");
-  assert.match(p.text(), /1 waiting/);
+  assert.match(p.text(), /1 to note/);
+  p.button("Kept my view").click();
+  await tick();
+  await tick();
+  assert.equal(p.stored.events.at(-1).final, "kept");
+  assert.match(p.text(), /You kept your view\./);
   assert.match(p.text(), /Version 9\.9\.9/);
   assert.deepEqual([...p.w.document.querySelectorAll("#sites input")].map((i) => i.checked), [true, true]);
 });
 
 test("Remove hides a decision, and importing a log adds only what is new", async () => {
-  const p = await popup([commit("a1", 10, "stay, because of the runway")]);
+  const agreed = { event: "ai", id: "a1", ts: 10.5, ai_answer: "", agrees: true, judged_by: "person" };
+  const p = await popup([commit("a1", 10, "stay, because of the runway"), agreed]);
+  assert.match(p.text(), /stay, because of the runway/);
+  assert.doesNotMatch(p.text(), /to note/, "nothing to note when the AI agreed");
+  assert.equal(p.button("Kept my view"), undefined);
   p.button("Remove").click();
   await tick();
+  assert.match(p.text(), /stay, because of the runway/, "the first click only asks");
+  p.button("Click again to remove").click();
   await tick();
-  assert.match(p.text(), /0 waiting/);
+  await tick();
+  assert.doesNotMatch(p.text(), /stay, because of the runway/);
   assert.equal(p.stored.events.at(-1).event, "void");
 
   const body = [commit("b1", 5, "keep it, because it is paid off"), commit("a1", 10, "dup")]
@@ -57,7 +70,7 @@ test("Remove hides a decision, and importing a log adds only what is new", async
   input.dispatchEvent(new p.w.Event("change"));
   for (let i = 0; i < 5; i++) await tick();
   assert.match(p.w.document.getElementById("status").textContent, /Added 1 event/);
-  assert.deepEqual(p.stored.events.map((e) => e.id), ["b1", "a1", "a1"], "kept in time order");
+  assert.deepEqual(p.stored.events.map((e) => e.id), ["b1", "a1", "a1", "a1"], "kept in time order");
 });
 
 test("Delete all data needs a second click, and Cancel keeps everything", async () => {

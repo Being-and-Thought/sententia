@@ -1,22 +1,22 @@
-"""The home screen, shown by `sen` on its own: your record, and outcomes to record if you want to."""
+"""The home screen, shown by `sen` on its own: your record, and what you did after answers you have not noted yet."""
 import sys
 import textwrap
 from datetime import datetime
 
 from . import ledger, prompts, store, trigger, welcome
-from .welcome import BOLD, DIM, RESET, TEAL
+from .welcome import BOLD, DIM, RESET, GREEN
 
 MAX_SHOWN = 20  # decisions gone through in one sitting, oldest first
 MAX_KEYS = 20  # wrong keys tolerated on one decision before moving on
-OUTCOME_KEYS = {"m": "me", "a": "ai", "b": "both", "n": "neither"}
-SAID = {"me": "You were right.", "ai": "The AI was right.", "both": "You were both right.",
-        "neither": "Neither of you was right."}
+FINAL_KEYS = {"k": "kept", "p": "partway", "s": "switched"}
+SAID = {"kept": "You kept your view.", "partway": "You moved partway towards the AI.",
+        "switched": "You switched to the AI's view."}
 AI_SAID = {True: "the AI agreed with you", False: "the AI disagreed with you"}
 
 
 def waiting() -> list[dict]:
-    """Decisions without an outcome, oldest first."""
-    rs = [r for r in store.records().values() if "winner" not in r and "take" in r]
+    """Decisions where the AI disagreed and you have not said what you did afterwards, oldest first."""
+    rs = [r for r in store.records().values() if "final" not in r and r.get("agrees") is False]
     return sorted(rs, key=lambda r: r["created"])[:MAX_SHOWN]
 
 
@@ -38,36 +38,36 @@ def summary() -> str:
 
 
 def run(out=sys.stdout, read_key=welcome.read_key) -> None:
-    """Your record first. Recording outcomes is there if you want it, one key each."""
+    """Your record first. Noting what you did after an answer is there if you want it, one key each."""
     out.write(f"\n  {BOLD}Sententia{RESET}\n\n")
     for line in judgement(ledger.stats()):
         for part in textwrap.wrap(line, welcome.width() - 2):
             out.write(f"  {part}\n")
     rs = waiting()
     n = len(rs)
-    outcomes = f"  {DIM}o to record outcomes ({n} waiting){RESET}\n" if rs else ""
-    out.write(f"\n{outcomes}  {DIM}h for every command · q to quit{RESET}\n")
+    finals = f"  {DIM}a to note what you did after an answer ({n} waiting){RESET}\n" if rs else ""
+    out.write(f"\n{finals}  {DIM}h for every command · q to quit{RESET}\n")
     key = read_key()
     if key == "h":
         out.write(welcome.commands(True) + "\n")
         return
-    if key != "o" or not rs:
+    if key != "a" or not rs:
         out.write("\n")
         return
     recorded = 0
     for i, r in enumerate(rs, 1):
-        outcome = _ask(r, f"{i} of {n}", out, read_key)
-        if outcome == welcome.QUIT:
+        final = _ask(r, f"{i} of {n}", out, read_key)
+        if final == welcome.QUIT:
             break
-        if outcome:
-            ledger.resolve(r["id"], outcome)
+        if final:
+            ledger.record_final(r["id"], final)
             recorded += 1
-            out.write(f"  {TEAL}✓{RESET} {SAID[outcome]}\n")
-    out.write(welcome.done(f"Recorded {recorded} outcome{'s' * (recorded != 1)}", "", True) + "\n\n")
+            out.write(f"  {GREEN}✓{RESET} {SAID[final]}\n")
+    out.write(welcome.done(f"Noted {recorded} answer{'s' * (recorded != 1)}", "", True) + "\n\n")
 
 
 def _ask(r: dict, position: str, out, read_key) -> str | None:
-    """Show one decision and read its outcome. Returns a winner, None to leave it for later, or QUIT."""
+    """Show one decision and read what you did after the answer. Returns a final, None for later, or QUIT."""
     when = datetime.fromtimestamp(r["created"]).strftime("%-d %b")
     ai = AI_SAID.get(r.get("agrees"))
     out.write(f"\n  {DIM}{position} · {when}{' · ' + ai if ai else ''}{RESET}\n")
@@ -78,14 +78,14 @@ def _ask(r: dict, position: str, out, read_key) -> str | None:
             out.write(f"  {line}\n")
     sure = f" ({r['confidence']}%)" if isinstance(r.get("confidence"), int) else ""
     for line in textwrap.wrap(f"Your view: {r['take']}{sure}", welcome.width() - 2):
-        out.write(f"  {TEAL}{line}{RESET}\n")
-    out.write(f"\n  {BOLD}Who was right?{RESET}\n")
-    out.write(f"  {DIM}m me · a the AI · b both · n neither · s not yet · q quit{RESET}\n")
+        out.write(f"  {GREEN}{line}{RESET}\n")
+    out.write(f"\n  {BOLD}After reading the answer, did you keep your view?{RESET}\n")
+    out.write(f"  {DIM}k kept it · p moved partway · s switched to the AI · l later · q quit{RESET}\n")
     for _ in range(MAX_KEYS):
         key = read_key()
-        if key in OUTCOME_KEYS:
-            return OUTCOME_KEYS[key]
-        if key == "s":
+        if key in FINAL_KEYS:
+            return FINAL_KEYS[key]
+        if key == "l":
             out.write(f"  {DIM}Left for later.{RESET}\n")
             return None
         if key == welcome.QUIT:

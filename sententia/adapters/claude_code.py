@@ -123,12 +123,11 @@ def _hold(session: str | None, prompt: str | None) -> None:
     if prompt:
         held[session or ""] = {"prompt": prompt[:MAX_HELD_CHARS], "ts": time.time()}
     held = dict(list(held.items())[-MAX_HELD:])
-    _held_path().parent.mkdir(parents=True, exist_ok=True)
-    _held_path().write_text(json.dumps(held))
+    store.write_private(_held_path(), json.dumps(held))
 
 
 def _steps_back(session: str | None) -> bool:
-    """A follow-up in the same session, or a user with a long, well-calibrated record who gave a view today."""
+    """A follow-up in the same session, or a user with a long record of using their own view who gave one today."""
     if session and ledger.recent(FOLLOW_UP_WINDOW_S, session):
         return True
     return ledger.steps_back()
