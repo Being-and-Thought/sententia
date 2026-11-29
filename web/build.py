@@ -180,8 +180,8 @@ def build() -> Path:
     for src, (name, label) in PAGES.items():
         text = (ROOT / src).read_text()
         title = text.splitlines()[0].lstrip("# ").strip()
-        if src == "README.md":  # its title only repeats the name in the running head
-            text = text.split("\n", 1)[1]
+        if src == "README.md":  # its title only repeats the name in the running head, and badges are for GitHub
+            text = "\n".join(line for line in text.split("\n")[1:] if not line.startswith("[!["))
         body = f'<article class="prose">{contents(markdown(text))}</article>'
         (OUT / name).mkdir()
         (OUT / name / "index.html").write_text(page(f"{label} · Sententia", body, title, name))
