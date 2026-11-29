@@ -58,7 +58,7 @@ Everything is stored on your own computer. See [PRIVACY.md](PRIVACY.md).
 
 ## Limitations
 
-The browser extension has only been tested against a simulated page and may need changes when ChatGPT or Claude change their pages. Judgement calls are detected with keyword rules, which will sometimes be wrong. There is not yet any evidence that Sententia improves decisions; [DIRECTION.md](DIRECTION.md) describes the trial that would test this.
+Judgement calls are detected with keyword rules, which will sometimes be wrong. There is not yet any evidence that Sententia improves decisions; [DIRECTION.md](DIRECTION.md) describes the trial that would test this.
 
 ## Licence
 
