@@ -161,7 +161,7 @@ def test_last_answer_from_transcript():
 
 def test_drills():
     fresh()
-    cases = drill.load(Path(__file__).resolve().parent.parent / "drills" / "statistics.json")
+    cases = drill.load(drill.BUILTIN)  # the drill sen drill runs when given no file
     assert any(c["flawed"] for c in cases) and not all(c["flawed"] for c in cases)
     replies = []
     for c in cases:  # catch every planted mistake, and wrongly flag the first sound answer

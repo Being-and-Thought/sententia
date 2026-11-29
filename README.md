@@ -9,7 +9,7 @@ Sententia asks for your own view before an AI answers a judgement call, then rec
 
 ## Why
 
-Studies find that people move their decisions towards AI recommendations, including incorrect ones, and that checks shown after the recommendation, such as a prompt to reconsider, have little effect. Asking people to decide before they see the recommendation reduces this. The studies are summarised in [RESEARCH.md](RESEARCH.md).
+Studies find that people move their decisions towards AI recommendations, including incorrect ones, and that checks shown after the recommendation, such as a prompt to reconsider, have little effect. Asking people to decide before they see the recommendation reduces this. The studies are summarised in [RESEARCH.md](https://github.com/Being-and-Thought/sententia/blob/main/RESEARCH.md).
 
 ## How it works
 
@@ -35,7 +35,7 @@ pip install "sententia-ai[mcp]"
 sen install          # adds the Claude Code hooks
 ```
 
-- Browser extension (ChatGPT and Claude): it is not yet in the extension stores. Download `sententia-chrome` or `sententia-firefox` from the [latest release](https://github.com/Being-and-Thought/sententia/releases/latest). In Chrome or Edge, unzip it and load the folder as an unpacked extension; in Firefox, load the zip as a temporary add-on from `about:debugging`.
+- Browser extension (ChatGPT and Claude): download `sententia-chrome` or `sententia-firefox` from the [latest release](https://github.com/Being-and-Thought/sententia/releases/latest). In Chrome or Edge, unzip it and load the folder as an unpacked extension; in Firefox, load the zip as a temporary add-on from `about:debugging`.
 - Any application: run `SENTENTIA_UPSTREAM=https://api.openai.com sententia-proxy` and set the application's API base URL to `http://127.0.0.1:8787/v1`.
 - MCP clients: `claude mcp add sententia -- sententia-mcp`.
 
@@ -52,18 +52,18 @@ take: stay, because the startup only has six months of runway (70%)
 sen                                    # your record
 sen final <id> kept|partway|switched   # what you did after the answer
 sen report                             # your record as a web page
-sen drill drills/statistics.json       # practice cases with planted AI mistakes
+sen drill                              # practice cases with planted AI mistakes
 sen help                               # all commands
 ```
 
 ## Data
 
-Everything is stored on your own computer. See [PRIVACY.md](PRIVACY.md).
+Everything is stored on your own computer. See [PRIVACY.md](https://github.com/Being-and-Thought/sententia/blob/main/PRIVACY.md).
 
 ## Limitations
 
-Judgement calls are detected with keyword rules, which will sometimes be wrong. There is not yet any evidence that Sententia improves decisions; [DIRECTION.md](DIRECTION.md) describes the trial that would test this.
+Judgement calls are detected with keyword rules, which will sometimes be wrong. There is not yet any evidence that Sententia improves decisions; [DIRECTION.md](https://github.com/Being-and-Thought/sententia/blob/main/DIRECTION.md) describes the trial that would test this.
 
 ## Licence
 
-Apache License 2.0. Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Apache License 2.0. Contributions are welcome; see [CONTRIBUTING.md](https://github.com/Being-and-Thought/sententia/blob/main/CONTRIBUTING.md).

@@ -22,6 +22,8 @@ LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/b
                                                           "SECURITY.md": f"{REPO}/blob/main/SECURITY.md",
                                                           "CONTRIBUTING.md": f"{REPO}/blob/main/CONTRIBUTING.md",
                                                           "CODE_OF_CONDUCT.md": f"{REPO}/blob/main/CODE_OF_CONDUCT.md"}
+# The README links to pages by their full GitHub address, so the links also work on PyPI; on the site they stay local.
+LINKS |= {f"{REPO}/blob/main/{src}": page for src, (page, _) in PAGES.items()}
 
 SITE_CSS = (Path(__file__).parent / "site.css").read_text()  # styled like beingandthought.com
 

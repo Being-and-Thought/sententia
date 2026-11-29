@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sententia",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Asks for your own view before ChatGPT or Claude answers a judgement call, then records whether you kept your view.",
   "permissions": [
     "storage"

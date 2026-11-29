@@ -103,8 +103,8 @@ def _unknown(cmd: str) -> None:
 
 
 def _team_command(cmd: str, args: list[str]) -> None:
-    if cmd == "drill" and len(args) == 1:
-        t = drill.run(drill.load(Path(args[0])))
+    if cmd == "drill" and len(args) <= 1:
+        t = drill.run(drill.load(Path(args[0]) if args else drill.BUILTIN))
         return print(welcome.done(f"Caught {t['caught']} of {t['flawed']} planted mistakes",
                                   f"Flagged {t['false_alarms']} of {t['cases'] - t['flawed']} sound answers by mistake.",
                                   _color()))

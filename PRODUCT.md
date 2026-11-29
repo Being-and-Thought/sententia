@@ -1,38 +1,36 @@
-# Product
 
-<!-- impeccable:product-schema 1 -->
 
 ## Platform
 
-web
+Website
 
 ## Users
 
-Three readers, all confirmed: people who use AI every day and want to keep their own judgement (they read why, then install); organisations weighing it as evidence of human oversight, such as compliance, risk and training teams facing Article 14 of the EU AI Act or the FCA's Consumer Duty; and researchers who come for the evidence and the proposed trial and may collaborate.
+Sententia will predominantly aim at three groups of users, however this is not an exhaustive list: people who use AI every day and want to keep their own judgements; organisations weighing it as evidence of human oversight, such as compliance, risk and training teams; and researchers.
 
 ## Product Purpose
 
-Sententia asks for a person's own view before an AI answers a judgement call, then records whether the AI agreed, whether the person kept their view, moved partway or switched. It measures whether people use their own judgement, never whether it turned out right. Success for an individual is knowing whether they judge the AI's advice or only approve it. Success for an organisation is evidence that its people check the AI instead of only approving it.
+Sententia asks for a person's own view before an AI answers a judgement call, then records whether the AI agreed, whether the person kept their view, moved partway or switched. It measures whether people use their own judgement, never whether the outcome itself turned out to be right. Success for an individual is knowing whether they judge the AI's advice or only approve it. Success for an organisation is evidence that its people check the AI instead of only approving it.
 
 ## Positioning
 
-The view is written down before the answer is seen, and the model is kept from seeing it. Checks shown after an answer barely work (BIT 2026); getting the judgement down first is the mechanism no "are you sure?" screen can copy.
+The view is written down before the answer is seen, and the model is kept from seeing it. Checks shown after an answer do not have much effect (BIT 2026) and therefore Sententia creates the check before the formal decision/judgement is made. 
 
 ## Operating Context
 
-Runs as a browser extension on chatgpt.com and claude.ai, a Claude Code hook, an OpenAI/Anthropic-format API proxy, and an MCP server. Records live in a local JSONL log. Error drills with planted mistakes and a counts-only team summary (groups of five or more) exist in first form. No hosted service.
+Sententia runs as a browser extension on chatgpt.com and claude.ai, a Claude Code hook, an OpenAI/Anthropic-format API proxy, and an MCP server. It records live in a local JSONL log. Error drills with planted mistakes and a counts-only team summary (groups of five or more) exist in first form. There is currently no hosted service involved.
 
 ## Capabilities and Constraints
 
-Open source, Apache 2.0. Everything stays on the user's machine; no server, accounts or analytics. Not yet released on PyPI or extension stores. There is no evidence yet that the gate improves decisions; the trial is still to be run.
+Sententia is an open source project, under the Apache 2.0 license. All data stays on the user's machine. There is no server, accounts or analytics. As of now, there is no evidence yet that the gate improves decisions and trials to test this have yet to be run.
 
 ## Brand Commitments
 
-Sententia is a Being and Thought project (github.com/Being-and-Thought); its website is styled like beingandthought.com. Name: Sententia, Latin for a judgement a person is prepared to stand behind; the command is `sen`. Voice: plain, complete sentences, British spelling, no hype and no jargon; thoughtful without sounding philosophical.
+Sententia is a Being and Thought project (github.com/Being-and-Thought) and its website is styled as such. The name Sententia is Latin for a judgement a person is prepared to stand behind and the command used in terminal is `sen`. The voice aims for plain, complete sentences and British spelling.
 
 ## Evidence on Hand
 
-RESEARCH.md (studies with sources), DIRECTION.md (regulation and trial plan), screenshots in docs/screenshots. No users, customers, testimonials or results exist; never invent them.
+The RESEARCH.md which includes academic studies with sources, is both the motivation and reasoning behind Sententia, as well as the main body of supporting evidence for how the tool currently works. This is likely subject to change as formal tests and user interactions are recorded. See DIRECTION.md which documents regulation and a trial plan, for more details.
 
 ## Product Principles
 

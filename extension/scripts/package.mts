@@ -1,4 +1,4 @@
-// Packs the built extension into a zip for the Chrome Web Store (also used for Edge) and one for Firefox:
+// Packs the built extension into a zip for Chrome and Edge and one for Firefox:
 // npm run package (from extension/). Needs the zip command, which macOS and Linux include.
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
