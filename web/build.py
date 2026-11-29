@@ -12,18 +12,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "_site"
 REPO = "https://github.com/Being-and-Thought/sententia"
-PAGES = {  # Markdown source -> page, and the short label used in the nav
-    "README.md": ("guide.html", "Guide"),
-    "RESEARCH.md": ("research.html", "Research"),
-    "DIRECTION.md": ("direction.html", "Direction"),
-    "PRIVACY.md": ("privacy.html", "Privacy"),
+PAGES = {  # Markdown source -> the page's address (a folder, so it has no .html), and its label in the nav
+    "README.md": ("guide", "Guide"),
+    "RESEARCH.md": ("research", "Research"),
+    "DIRECTION.md": ("direction", "Direction"),
+    "PRIVACY.md": ("privacy", "Privacy"),
 }
-LINKS = {src: page for src, (page, _) in PAGES.items()} | {"LICENSE": f"{REPO}/blob/main/LICENSE",
+# Every Markdown page sits one folder down, so its links to other pages go up one level first.
+LINKS = {src: f"../{slug}/" for src, (slug, _) in PAGES.items()} | {"LICENSE": f"{REPO}/blob/main/LICENSE",
                                                           "SECURITY.md": f"{REPO}/blob/main/SECURITY.md",
                                                           "CONTRIBUTING.md": f"{REPO}/blob/main/CONTRIBUTING.md",
                                                           "CODE_OF_CONDUCT.md": f"{REPO}/blob/main/CODE_OF_CONDUCT.md"}
 # The README links to pages by their full GitHub address, so the links also work on PyPI; on the site they stay local.
-LINKS |= {f"{REPO}/blob/main/{src}": page for src, (page, _) in PAGES.items()}
+LINKS |= {f"{REPO}/blob/main/{src}": f"../{slug}/" for src, (slug, _) in PAGES.items()}
 
 SITE_CSS = (Path(__file__).parent / "site.css").read_text()  # styled like beingandthought.com
 
@@ -107,7 +108,7 @@ def markdown(text: str) -> str:
             html.append(f"<h{level}{anchor}>{inline(text)}</h{level}>")
             kind = None
         elif new == "html":  # raw HTML in the repo's own Markdown, such as the screenshots, passes through
-            html.append(line.strip().replace(SHOTS_URL, "screenshots/"))
+            html.append(line.strip().replace(SHOTS_URL, "../screenshots/"))
             kind = None
         elif new in ("p", "table"):
             block.append(line)
@@ -131,27 +132,35 @@ CHEVRON = ('<svg viewBox="0 0 16 16" aria-hidden="true"><path{flip} d="M5 2.5 10
            'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
+def href(slug: str, current: str) -> str:
+    """The relative link from the current page to slug; the home page is the empty slug."""
+    return ("../" if current else "") + (f"{slug}/" if slug else "") or "./"
+
+
 def turn(current: str) -> str:
     """Previous and next pages, in the order of the running head, at the foot of each page."""
-    order = [("index.html", "Home")] + list(PAGES.values())
+    order = [("", "Home")] + list(PAGES.values())
     i = [p for p, _ in order].index(current)
     back = CHEVRON.format(flip=' transform="rotate(180 8 8)"')
-    prev = f'<a rel="prev" href="{order[i - 1][0]}">{back}{order[i - 1][1]}</a>' if i else "<span></span>"
+    prev = (f'<a rel="prev" href="{href(order[i - 1][0], current)}">{back}{order[i - 1][1]}</a>' if i
+            else "<span></span>")
     on = CHEVRON.format(flip="")
-    nxt = f'<a rel="next" href="{order[i + 1][0]}">{order[i + 1][1]}{on}</a>' if i + 1 < len(order) else ""
+    nxt = (f'<a rel="next" href="{href(order[i + 1][0], current)}">{order[i + 1][1]}{on}</a>'
+           if i + 1 < len(order) else "")
     return f'<nav class="turn" aria-label="Previous and next">{prev}{nxt}</nav>'
 
 
-def page(title: str, body: str, description: str, current: str = "index.html") -> str:
+def page(title: str, body: str, description: str, current: str = "") -> str:
     mark = ' aria-current="page"'
-    nav = "".join(f'<a href="{p}"{mark if p == current else ""}>{label}</a>' for p, label in PAGES.values())
-    home = mark if current == "index.html" else ""
+    nav = "".join(f'<a href="{href(p, current)}"{mark if p == current else ""}>{label}</a>'
+                  for p, label in PAGES.values())
+    home = mark if not current else ""
     return f"""<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description)}">
 <style>{SITE_CSS}</style></head>
 <body><div class="book">
-<header class="running-head"><a class="name" href="index.html"{home}>Sententia</a>
+<header class="running-head"><a class="name" href="{href("", current)}"{home}>Sententia</a>
 <nav aria-label="Pages">{nav}<a href="{REPO}">Source</a></nav></header>
 <main>{body}{turn(current)}</main>
 <footer class="colophon"><p>A <a href="https://www.beingandthought.com/">Being and Thought</a> project.
@@ -174,7 +183,13 @@ def build() -> Path:
         if src == "README.md":  # its title only repeats the name in the running head
             text = text.split("\n", 1)[1]
         body = f'<article class="prose">{contents(markdown(text))}</article>'
-        (OUT / name).write_text(page(f"{label} · Sententia", body, title, name))
+        (OUT / name).mkdir()
+        (OUT / name / "index.html").write_text(page(f"{label} · Sententia", body, title, name))
+        # The old address, page.html, still works by forwarding to the new one.
+        (OUT / f"{name}.html").write_text(
+            f'<!doctype html><meta charset="utf-8"><title>{escape(label)} · Sententia</title>'
+            f'<link rel="canonical" href="{name}/"><meta http-equiv="refresh" content="0; url={name}/">'
+            f'<p><a href="{name}/">{escape(label)}</a></p>')
     return OUT
 
 

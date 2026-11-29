@@ -106,13 +106,11 @@ def terminal_page(ansi: str, path: Path) -> None:
             style = f"color:{fg};" + (f"background:{bg};" if bg else "") + ("font-weight:700;" if c.bold else "")
             spans.append(f'<span style="{style}">{html.escape(c.data or " ")}</span>')
         lines.append("".join(spans))
+    # The terminal fills the picture: black to the edges, with the trim leaving the same margin on every side.
     path.write_text(
-        "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#ffffff}"
-        f".win{{margin:28px;background:{BG};border-radius:10px;border:1px solid #d0d0d0;display:inline-block}}"
-        ".bar{height:30px;display:flex;gap:8px;align-items:center;padding-left:14px}"
-        ".bar i{width:12px;height:12px;border-radius:50%;background:#333333}"
-        f"pre{{margin:0;padding:6px 22px 20px;font:15px/1.45 Menlo,monospace;color:{FG}}}</style>"
-        f"<div class=win><div class=bar><i></i><i></i><i></i></div><pre>{chr(10).join(lines)}</pre></div>")
+        f"<!doctype html><meta charset=utf-8><style>html,body{{margin:0;background:{BG}}}"
+        f'pre{{margin:0;padding:{CROP_MARGIN // 2}px;font:15px/1.5 ui-monospace,"SF Mono",Menlo,monospace;color:{FG}}}'
+        f"</style><pre>{chr(10).join(lines)}</pre>")
 
 
 def keys(*pressed: str):
