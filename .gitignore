@@ -8,3 +8,4 @@ web/_site/
 .claude/
 extension/build/
 extension/dist/
+.DS_Store

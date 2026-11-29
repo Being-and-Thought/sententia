@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use Sententia in research, please cite it as below."
 title: "Sententia"
-abstract: "Asks for your own view before an AI answers a judgement call, then records whether you kept that view after reading the answer."
+abstract: "Sententia asks you to write down what you think before an AI answers, so you can see whether its answer changes your mind."
 type: software
 authors:
   - name: "Being and Thought"

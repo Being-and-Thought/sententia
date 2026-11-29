@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const FILES = ["manifest.json", "popup.html", "welcome.html", "drill.html", "panel.css", "build"];
+const FILES = ["manifest.json", "popup.html", "welcome.html", "drill.html", "panel.css", "build", "icons"];
 const OUT = "dist";
 // Firefox needs a fixed id to keep storage across updates, and its MV3 support for this extension starts at 128.
 const GECKO = { id: "sententia@joe-speed.github.io", strict_min_version: "128.0" };
