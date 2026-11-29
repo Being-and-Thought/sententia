@@ -1,6 +1,6 @@
 [project]
 name = "sententia-ai"
-version = "0.6.2"
+version = "0.6.3"
 description = "Write down what you think before the AI answers, so you can see whether it changes your mind."
 readme = "README.md"
 license = "Apache-2.0"

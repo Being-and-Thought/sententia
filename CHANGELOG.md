@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.3
 
+- Sententia is described in one plain sentence everywhere, and the browser extension and the website have the S logo.
 - A message with a very long run of blank lines or spaces no longer takes minutes to check, which could hold up the API proxy.
 
 ## 0.6.2
