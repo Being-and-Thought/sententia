@@ -4,7 +4,7 @@ import textwrap
 from datetime import datetime
 
 from . import ledger, prompts, store, trigger, welcome
-from .welcome import BOLD, DIM, RESET, TEAL
+from .welcome import BOLD, DIM, RESET, GREEN
 
 MAX_SHOWN = 20  # decisions gone through in one sitting, oldest first
 MAX_KEYS = 20  # wrong keys tolerated on one decision before moving on
@@ -62,7 +62,7 @@ def run(out=sys.stdout, read_key=welcome.read_key) -> None:
         if final:
             ledger.record_final(r["id"], final)
             recorded += 1
-            out.write(f"  {TEAL}✓{RESET} {SAID[final]}\n")
+            out.write(f"  {GREEN}✓{RESET} {SAID[final]}\n")
     out.write(welcome.done(f"Noted {recorded} answer{'s' * (recorded != 1)}", "", True) + "\n\n")
 
 
@@ -78,7 +78,7 @@ def _ask(r: dict, position: str, out, read_key) -> str | None:
             out.write(f"  {line}\n")
     sure = f" ({r['confidence']}%)" if isinstance(r.get("confidence"), int) else ""
     for line in textwrap.wrap(f"Your view: {r['take']}{sure}", welcome.width() - 2):
-        out.write(f"  {TEAL}{line}{RESET}\n")
+        out.write(f"  {GREEN}{line}{RESET}\n")
     out.write(f"\n  {BOLD}After reading the answer, did you keep your view?{RESET}\n")
     out.write(f"  {DIM}k kept it · p moved partway · s switched to the AI · l later · q quit{RESET}\n")
     for _ in range(MAX_KEYS):

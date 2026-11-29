@@ -10,7 +10,7 @@
 }
 @media (prefers-color-scheme: light) {
   :root { color-scheme: light; --bg: #fff; --panel: #f6f6f6; --ink: #0a0a0a; --text: #1f1f1f; --muted: #4a4a4a;
-    --accent: #000; --hairline: rgba(0, 0, 0, .08); --border: #d0d0d0; }
+    --accent: #192231; --hairline: rgba(0, 0, 0, .08); --border: #d0d0d0; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 0 20px 64px; background: var(--bg); color: var(--text); font: 17px/1.7 var(--serif); }

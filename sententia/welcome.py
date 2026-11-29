@@ -13,15 +13,11 @@ from pathlib import Path
 
 from . import trigger
 
-# The report's teal and coral, lightened enough to read on dark and light terminals.
-TEAL = "\033[38;2;74;222;128m"  # green for responses; everything else is black and white
-CORAL = "\033[1m"
+GREEN = "\033[38;2;74;222;128m"  # for responses; everything else is black and white, like the website
 BOLD = "\033[1m"
 DIM = "\033[2m"
 RESET = "\033[0m"
-# The report's hero card: cream on deep teal, with the lilac it uses for highlights.
-HERO = "\033[7m"  # inverse video
-LILAC = ""
+HERO = "\033[7m"  # inverse video, for the title block
 CLEAR_LINE = "\r\033[2K"
 HIDE_CURSOR, SHOW_CURSOR = "\033[?25l", "\033[?25h"
 
@@ -61,7 +57,7 @@ def width() -> int:
 def done(title: str, note: str = "", color: bool = False, mark: str = "✓") -> str:
     """A short result: a marked title and an optional note wrapped to the terminal."""
     title = title[:1].upper() + title[1:]
-    tone = CORAL if mark == "✗" else TEAL
+    tone = BOLD if mark == "✗" else GREEN
     lines = [f"  {tone}{mark}{RESET} {BOLD}{title}{RESET}" if color else f"  {mark} {title}"]
     for part in note.splitlines():
         for line in textwrap.wrap(part, width() - 4):
@@ -84,9 +80,9 @@ def _say(out, text: str, style: str = "", indent: str = "  ") -> None:
 
 
 def _header(out) -> None:
-    """A solid block in the report's hero colours, padded to the same width as the text below it."""
+    """A solid inverse block, padded to the same width as the text below it."""
     w = width()
-    lines = ["", f"{BOLD}Sententia{RESET}{HERO} {LILAC}{installed_version()}", f"{HERO}{TAGLINE}", ""]
+    lines = ["", f"{BOLD}Sententia{RESET}{HERO} {installed_version()}", f"{HERO}{TAGLINE}", ""]
     plain = ["", f"Sententia {installed_version()}", TAGLINE, ""]
     out.write("\n")
     for styled, text in zip(lines, plain, strict=True):
@@ -110,12 +106,12 @@ def interactive(global_path: Path, project_path: Path, install, out=sys.stdout, 
     path = global_path if choice == 0 else project_path
     _spin("Turning it on", out)
     added = install(path)
-    out.write(f"{CLEAR_LINE}  {TEAL}✓{RESET} {'Turned on' if added else 'Already on'}"
+    out.write(f"{CLEAR_LINE}  {GREEN}✓{RESET} {'Turned on' if added else 'Already on'}"
               f" {DIM}· saved in {home(path)}{RESET}\n\n")
     try_it(out, ask)
     out.write(f"  {BOLD}To start{RESET}\n\n")
     _say(out, "Open a new Claude Code session and ask it something you would normally hand straight over.")
-    out.write(f"  {DIM}Pause it at any time with{RESET} {TEAL}sen off{RESET}\n\n")
+    out.write(f"  {DIM}Pause it at any time with{RESET} {GREEN}sen off{RESET}\n\n")
 
 
 def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None:
@@ -130,7 +126,7 @@ def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None
             if key in (ENTER, QUIT):
                 answer = options[current] if key == ENTER else "cancelled"
                 up = len(options) + 2  # the menu, its key hint and the question
-                out.write(f"\033[{up}A{CLEAR_LINE}  {BOLD}{question}{RESET} {TEAL}{answer}{RESET}\n\033[J")
+                out.write(f"\033[{up}A{CLEAR_LINE}  {BOLD}{question}{RESET} {GREEN}{answer}{RESET}\n\033[J")
                 return current if key == ENTER else None
             current = (current + (key == DOWN) - (key == UP)) % len(options)
             out.write(f"\033[{len(options)}A")
@@ -143,14 +139,14 @@ def choose(question: str, options: tuple[str, ...], out, read_key) -> int | None
 
 def _draw(options: tuple[str, ...], current: int, out) -> None:
     for i, option in enumerate(options):
-        mark = f"{TEAL}❯ {option}{RESET}" if i == current else f"  {DIM}{option}{RESET}"
+        mark = f"{GREEN}❯ {option}{RESET}" if i == current else f"  {DIM}{option}{RESET}"
         out.write(f"{CLEAR_LINE}    {mark}\n")
     out.flush()
 
 
 def _spin(label: str, out) -> None:
     for i in range(SPIN_FRAMES):
-        out.write(f"{CLEAR_LINE}  {TEAL}{SPINNER[i % len(SPINNER)]}{RESET} {label}")
+        out.write(f"{CLEAR_LINE}  {GREEN}{SPINNER[i % len(SPINNER)]}{RESET} {label}")
         out.flush()
         time.sleep(SPIN_S)
 
@@ -159,21 +155,21 @@ def try_it(out, ask) -> None:
     """Let the person meet the gate on a sample question, checked by the same rules the gate uses."""
     out.write(f"  {BOLD}Try it{RESET}\n  {DIM}Enter to skip · Ctrl+C to quit{RESET}\n\n")
     _say(out, "Imagine you had asked Claude:")
-    out.write(f"\n    {TEAL}“{QUESTION}”{RESET}\n\n")
+    out.write(f"\n    {GREEN}“{QUESTION}”{RESET}\n\n")
     _say(out, "Before Claude answers, Sententia would ask you this. What would you do, and why?")
     for _ in range(MAX_TRIES):
-        answer = ask(f"\n  {TEAL}❯{RESET} ").strip()
+        answer = ask(f"\n  {GREEN}❯{RESET} ").strip()
         if not answer:
             out.write("\n")
             return
         status, _ = trigger.check(f"{QUESTION}\ntake: {answer}")
         if status == "has_take":
-            out.write(f"\n  {TEAL}✓{RESET} That's your own view, written down before the AI's.\n")
+            out.write(f"\n  {GREEN}✓{RESET} That's your own view, written down before the AI's.\n")
             _say(out, "In Claude Code you write it on a line that starts with take:",
                  indent="    ")
             out.write("\n")
             return
-        _say(out, "Pick one option and give your main reason, for example: stay, because…", CORAL)
+        _say(out, "Pick one option and give your main reason, for example: stay, because…", BOLD)
     out.write("\n")
 
 
@@ -255,5 +251,5 @@ def commands(color: bool) -> str:
     lines = ["", f"  {c(BOLD, 'Sententia')}", f"  {c(DIM, 'Usage: sen <command>')}"]
     for group, rows in COMMANDS:
         lines += ["", f"  {c(BOLD, group)}"]
-        lines += [f"    {c(TEAL, f'{cmd:<18}')}{c(DIM, what)}" for cmd, what in rows]
+        lines += [f"    {c(GREEN, f'{cmd:<18}')}{c(DIM, what)}" for cmd, what in rows]
     return "\n".join([*lines, ""])
