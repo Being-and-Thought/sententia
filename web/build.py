@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "web" / "_site"
 REPO = "https://github.com/Being-and-Thought/sententia"
+TAGLINE = "Write down what you think before the AI answers, so you can see whether it changes your mind."
 PAGES = {  # Markdown source -> the page's address (a folder, so it has no .html), and its label in the nav
     "README.md": ("guide", "Guide"),
     "RESEARCH.md": ("research", "Research"),
@@ -158,6 +159,8 @@ def page(title: str, body: str, description: str, current: str = "") -> str:
     return f"""<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title><meta name="description" content="{escape(description)}">
+<link rel="icon" href="{href("", current)}icon.png">
+<link rel="apple-touch-icon" href="{href("", current)}apple-touch-icon.png">
 <style>{SITE_CSS}</style></head>
 <body><div class="book">
 <header class="running-head"><a class="name" href="{href("", current)}"{home}>Sententia</a>
@@ -174,9 +177,11 @@ def build() -> Path:
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
     home = (ROOT / "web" / "index.html").read_text()
+    shutil.copy(ROOT / "extension" / "icons" / "icon-32.png", OUT / "icon.png")  # the same S as the extension
+    shutil.copy(ROOT / "docs" / "logo" / "apple-touch-icon.png", OUT / "apple-touch-icon.png")
     shutil.copytree(ROOT / "docs" / "screenshots", OUT / "screenshots",
                     ignore=shutil.ignore_patterns("*.py", "__pycache__"))
-    (OUT / "index.html").write_text(page("Sententia", home, "Write down your own view before an AI answers."))
+    (OUT / "index.html").write_text(page("Sententia", home, TAGLINE))
     for src, (name, label) in PAGES.items():
         text = (ROOT / src).read_text()
         title = text.splitlines()[0].lstrip("# ").strip()

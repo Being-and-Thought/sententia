@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/sententia-ai?label=PyPI&color=000)](https://pypi.org/project/sententia-ai/) [![Tests](https://github.com/Being-and-Thought/sententia/actions/workflows/test.yml/badge.svg)](https://github.com/Being-and-Thought/sententia/actions/workflows/test.yml) [![Licence](https://img.shields.io/badge/licence-Apache%202.0-000)](https://github.com/Being-and-Thought/sententia/blob/main/LICENSE)
 
-Sententia asks for your own view before an AI answers a judgement call, then records whether you kept that view after reading the answer.
+Sententia asks you to write down what you think before an AI answers, so you can see whether its answer changes your mind.
 
 <p>
   <img src="https://raw.githubusercontent.com/Being-and-Thought/sententia/main/docs/screenshots/panel.png" alt="The browser panel asking for your view before the message is sent" width="49%">
