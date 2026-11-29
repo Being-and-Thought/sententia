@@ -135,7 +135,7 @@ def fake_chrome(events: list[dict]) -> str:
             "get: async (k) => (k in stored ? {[k]: structuredClone(stored[k])} : {}),"
             "set: async (items) => Object.assign(stored, items), remove: async (k) => { delete stored[k]; }},"
             "onChanged: {addListener: () => {}}},"
-            "runtime: {getURL: (p) => p, getManifest: () => ({version: '0.5.0'})}};</script>")
+            "runtime: {getURL: (p) => p, getManifest: () => ({version: '0.6.0'})}};</script>")
 
 
 def browser_pages(work: Path, events: list[dict]) -> None:

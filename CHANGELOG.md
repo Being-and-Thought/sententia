@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - Outcomes are gone. Sententia no longer asks or records who turned out right, and the reports have no calibration or Brier score; the record is about whether you used your own judgement. `sen resolve` and the MCP tool `resolve_decision` are removed, `calibration_stats` is now `record_stats`, and older logs with outcomes still load.
 - The gate now asks for how sure you are when you often switch to the AI or often skip it, and steps back to once a day after a long record of writing your view first and mostly standing by it.
