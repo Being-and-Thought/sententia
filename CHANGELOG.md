@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+- `sen drill` on its own runs the statistics drill, which is now included in the package, so it works after `pip install`.
+- The README's links and the package's links work on PyPI.
+- The browser extension is not published in the extension stores; contributors can do so from the release zips.
+
 ## 0.6.0
 
 - Outcomes are gone. Sententia no longer asks or records who turned out right, and the reports have no calibration or Brier score; the record is about whether you used your own judgement. `sen resolve` and the MCP tool `resolve_decision` are removed, `calibration_stats` is now `record_stats`, and older logs with outcomes still load.

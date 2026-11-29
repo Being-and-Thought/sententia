@@ -221,7 +221,7 @@ COMMANDS = (
         ("clear", "delete your whole record"),
     )),
     ("Practice and teams", (
-        ("drill <file>", "spot planted mistakes in AI answers"),
+        ("drill [file]", "spot planted mistakes in AI answers"),
         ("summary <file>", "your counts for a team report"),
         ("team <files>", "combine summaries from 5 or more people"),
     )),

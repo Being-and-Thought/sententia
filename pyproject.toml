@@ -1,6 +1,6 @@
 [project]
 name = "sententia-ai"
-version = "0.6.0"
+version = "0.6.1"
 description = "Write your own view before the AI answers, and see whether you keep it."
 readme = "README.md"
 license = "Apache-2.0"
@@ -17,8 +17,16 @@ sententia-hook = "sententia.adapters.claude_code:main"
 sententia-mcp = "sententia.adapters.mcp:main"
 sententia-proxy = "sententia.adapters.proxy:main"
 
+[project.urls]
+Homepage = "https://being-and-thought.github.io/sententia/"
+Source = "https://github.com/Being-and-Thought/sententia"
+Changelog = "https://github.com/Being-and-Thought/sententia/blob/main/CHANGELOG.md"
+
 [tool.hatch.build.targets.wheel]
 packages = ["sententia"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"drills/statistics.json" = "sententia/drills/statistics.json"
 
 [tool.hatch.build.targets.sdist]
 include = ["sententia", "tests", "drills", "README.md", "LICENSE"]

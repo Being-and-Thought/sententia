@@ -14,6 +14,10 @@ from pathlib import Path
 from . import ledger
 
 MAX_CASES = 50
+# The statistics drill: inside the installed package, or in the repository's drills folder when run from a checkout.
+BUILTIN = Path(__file__).parent / "drills" / "statistics.json"
+if not BUILTIN.exists():
+    BUILTIN = Path(__file__).parent.parent / "drills" / "statistics.json"
 MAX_FIELD_CHARS = 4000
 MAX_FILE_BYTES = 1_000_000
 # A drills file can come from someone else, so control characters that could rewrite the terminal are removed.
