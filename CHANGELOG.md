@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- The package lists its author, licence, supported Python versions and keywords on PyPI, and the repository has a citation file.
+
 ## 0.6.1
 
 - `sen drill` on its own runs the statistics drill, which is now included in the package, so it works after `pip install`.
