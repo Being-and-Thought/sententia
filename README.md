@@ -9,7 +9,7 @@ Sententia asks for your own view before an AI answers a judgement call, then rec
 
 ## Why
 
-Studies find that people move their decisions towards AI recommendations, including incorrect ones, and that checks shown after the recommendation, such as an "are you sure?" screen, have little effect. Asking people to decide before they see the recommendation reduces this. The studies are summarised in [RESEARCH.md](RESEARCH.md).
+Studies find that people move their decisions towards AI recommendations, including incorrect ones, and that checks shown after the recommendation, such as a prompt to reconsider, have little effect. Asking people to decide before they see the recommendation reduces this. The studies are summarised in [RESEARCH.md](RESEARCH.md).
 
 ## How it works
 

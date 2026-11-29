@@ -2,7 +2,7 @@
 
 ## Summary
 
-People shift their decisions towards recommendations made by AI systems, including recommendations that are wrong. Interventions applied after the recommendation has been seen, such as confirmation prompts and conflict-of-interest disclosures, have little effect on this shift. Requiring a person to record their own judgement before the recommendation is shown reduces overreliance. Sententia applies this intervention at the point where a person asks an AI for a judgement.
+People shift their decisions towards recommendations made by AI systems, including recommendations that are wrong. Interventions applied after the recommendation has been seen, such as prompts to reconsider and conflict-of-interest disclosures, have little effect on this shift. Requiring a person to record their own judgement before the recommendation is shown reduces overreliance. Sententia applies this intervention at the point where a person asks an AI for a judgement.
 
 ## The argument
 
@@ -14,27 +14,27 @@ People shift their decisions towards recommendations made by AI systems, includi
 
 ## 1. People move their decisions towards AI recommendations, including wrong ones
 
-In an online experiment with 1,005 UK adults allocating a hypothetical £3,000 ISA across four funds, one fund was designed to be unsuitable. It was chosen by 21% of participants without AI assistance and by 47% when an AI recommended it. A confirmation screen ("are you sure?") produced little measurable change (Beirne et al., 2026).
+In an online experiment with 1,005 UK adults allocating a hypothetical £3,000 ISA across four funds, one fund was designed to be unsuitable. It was chosen by 21% of participants without AI assistance and by 47% when an AI recommended it. A prompt designed to make people pause and reconsider their choice produced little measurable change (Beirne et al., 2026).
 
-In an incentivised experiment with 3,700 participants choosing between savings providers, 64% chose the better provider without advice, 87% with correct AI advice, and 34% when the AI recommended the worse provider. Disclosing the AI's conflict of interest did not reduce its influence (Greubel et al., 2026).
+In an incentivised experiment with 3,700 participants, in which investors chose between two index fund providers, 64% chose the better provider without advice, 87% when an AI chatbot recommended it, and 34% when the chatbot recommended the worse provider. Disclosing the AI's conflict of interest did not reduce its influence (Greubel et al., 2026).
 
-Among 400 employees allocating a workplace pension, 81% revised their allocation after seeing an AI-generated portfolio, almost all in its direction (Choi et al., 2026). In three preregistered experiments with 1,372 participants on reasoning tasks, accuracy rose by about 25 percentage points when the AI was correct and fell by about 15 points below the unassisted baseline when it was incorrect (Shaw and Nave, 2026).
+Among 400 employed adults in South Korea allocating a hypothetical workplace pension balance, 81% revised their allocation after seeing an AI-generated portfolio, and 95% of those who revised moved towards it (Choi et al., 2026). In three preregistered experiments with 1,372 participants on reasoning tasks, accuracy rose by about 25 percentage points when the AI was correct and fell by about 15 points below the unassisted baseline when it was incorrect (Shaw and Nave, 2026).
 
 ## 2. Experts are affected too
 
-Fifty professional analysts conducted a statistical analysis with an AI agent whose preference on four analytical choices had been set at random. Their choices matched the agent's preference in 86% of cases, compared with about 50% expected under no influence, and no analyst suspected the manipulation (Herdağdelen et al., 2026). Among 758 management consultants, accuracy on a task outside the AI's competence was 84.5% without AI and 60–71% with it (Dell'Acqua et al., 2023). When an AI system suggested an incorrect category, the accuracy of very experienced radiologists fell to 45.5% (Dratsch et al., 2023).
+Fifty professional analysts conducted a statistical analysis with an AI agent whose preference on four analytical choices had been set at random. Their choices matched the agent's preference in 86% of cases, compared with about 50% expected under no influence, and no analyst suspected the manipulation (Herdağdelen et al., 2026). Among 758 management consultants, accuracy on a task outside the AI's competence was 84.5% without AI and 60% and 70% in the two groups with it (Dell'Acqua et al., 2023). When an AI system suggested an incorrect category, the accuracy of very experienced radiologists fell from 82.3% to 45.5% (Dratsch et al., 2023).
 
 ## 3. Relying on AI reduces skill at the task
 
-Bainbridge (1983) observed that automation leaves operators to supervise a system and intervene in its rare failures, using skills that have declined through disuse. Comparable effects have been reported for generative AI. High-school students given unrestricted access to GPT-4 performed 48% better on practice problems but 17% worse on an examination taken without it; a version designed to guide rather than answer largely removed the deficit (Bastani et al., 2025). Developers learning a new library with AI assistance scored about 17% lower on a comprehension test, with smaller deficits among those who asked for explanations (Shen and Tamkin, 2026).
+Bainbridge (1983) observed that automation leaves operators to supervise a system and intervene in its rare failures, using skills that have declined through disuse. Comparable effects have been reported for generative AI. High-school students given unrestricted access to GPT-4 performed 48% better on practice problems but 17% worse on an examination taken without it; a version designed to guide rather than answer largely removed the deficit (Bastani et al., 2025). Developers learning a new library with AI assistance averaged 50% on a comprehension quiz, compared with 67% for those who wrote the code by hand; the few who used the AI to ask for explanations scored higher, although the authors do not claim a causal link (Shen and Tamkin, 2026).
 
 ## 4. More accurate models increase deference
 
-Language models agree more with a statement as the user's expressed certainty increases; rephrasing the statement as a question reduced this tendency more than instructing the model not to be sycophantic (UK AI Security Institute, 2026). In a study of 30 decision types, the more a model favoured the participant's prior inclination, the less its advice changed their decision (Conlon and Schwardmann, 2026). With current models, participants deferred more as model accuracy increased, and about half of the models' accuracy advantage was reflected in participants' final answers (Welsch et al., 2026).
+Language models agree more with a statement as the user's expressed certainty increases; rephrasing the statement as a question reduced this tendency more than instructing the model not to be sycophantic (Dubois et al., 2026). In a study of 1,500 participants across 30 decision environments, AI advice moved choices away from participants' initial leanings, and more sycophantic advice weakened this effect (Conlon and Schwardmann, 2026). Across four recent models, participants deferred more on questions the model answered well, and in a reference comparison about half of the increase in model accuracy carried through to participants' accuracy, with the share varying between models (Welsch et al., 2026).
 
 ## 5. Asking for a judgement before the recommendation reduces overreliance
 
-Requiring participants to decide before seeing an AI recommendation reduced overreliance more than providing explanations, which in some conditions increased it; participants rated the more effective designs least favourably (Buçinca et al., 2021). Support adapted to the individual produced more accurate decisions than a fixed approach (Buçinca et al., 2026). The Behavioural Insights Team (2025) reports that independent reasoning before consulting a language model preserved reasoning effort, and recommends this sequence.
+Cognitive forcing designs, such as requiring participants to decide before seeing an AI recommendation, reduced overreliance more than simple explanations of the AI's decision, which earlier studies had found do not reduce it and may increase it; participants rated the most effective designs least favourably (Buçinca et al., 2021). Decision support that adapted to the person and the task, learned with offline reinforcement learning, produced more accurate decisions than the other forms of AI support tested, although improving people's learning proved harder (Buçinca et al., 2026). The Behavioural Insights Team (2025) cites a small study of AI-assisted ideation in which people who worked independently before turning to a language model preserved their reasoning effort. It also notes that in initial studies such cognitive forcing did not improve overall accuracy compared with simpler interfaces, and that participants often found it more effortful.
 
 ## How Sententia applies this
 
@@ -42,23 +42,23 @@ The tool withholds a prompt identified as a judgement call until the user has wr
 
 ## What has not been checked
 
-Some figures above are taken from summaries or press coverage rather than the full papers and have not been checked against the originals. No study has yet evaluated Sententia itself.
+In November 2026 the figures above were checked against the original papers and reports. For Bastani et al., Buçinca et al. (2026), Choi et al., Conlon and Schwardmann, Dubois et al. and Welsch et al., only the abstracts were checked, and Shaw and Nave was checked against published summaries of the preprint. No study has yet evaluated Sententia itself.
 
 ## References
 
 - Bainbridge, L. (1983). Ironies of automation. *Automatica*, 19(6), 775–779. https://doi.org/10.1016/0005-1098(83)90046-8
-- Bastani, H. et al. (2025). Generative AI without guardrails can harm learning. *PNAS*, 122(26). https://papers.ssrn.com/abstract=4895486
-- Behavioural Insights Team (2025). *AI and Human Behaviour*. https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf
+- Bastani, H. et al. (2025). Generative AI without guardrails can harm learning: Evidence from high school mathematics. *PNAS*, 122(26), e2422633122. https://doi.org/10.1073/pnas.2422633122
+- Behavioural Insights Team (2025). *AI & Human Behaviour: Augment, Adopt, Align, Adapt*. https://www.bi.team/wp-content/uploads/2025/10/BIT-AI-2025.pdf
 - Beirne, Krishnan-Barman and Woodhouse (2026). *How financial services can build agentic AI that customers can trust*. Behavioural Insights Team. https://www.bi.team/publications/How-financial-services-can-build-agentic-AI-that-customers-can-trust/
-- Buçinca, Z., Malaya, M. B. and Gajos, K. Z. (2021). To trust or to think. *Proc. ACM Hum.-Comput. Interact.*, 5(CSCW1). https://arxiv.org/abs/2102.09692
-- Buçinca, Z. et al. (2026). Offline reinforcement learning for adaptive support in AI-assisted decision-making. *ACM TOCHI*. https://arxiv.org/abs/2403.05911
+- Buçinca, Z., Malaya, M. B. and Gajos, K. Z. (2021). To trust or to think. *Proc. ACM Hum.-Comput. Interact.*, 5(CSCW1), 1–21. https://doi.org/10.1145/3449287
+- Buçinca, Z., Swaroop, S., Paluch, A. E., Murphy, S. A. and Gajos, K. Z. (2026). Offline reinforcement learning for adaptive support in AI-assisted decision-making. *ACM TOCHI*. Preprint: https://arxiv.org/abs/2403.05911
 - Choi, H. et al. (2026). Do people follow AI advice? Evidence from a pension portfolio choice experiment. https://arxiv.org/abs/2608.11371
-- Conlon and Schwardmann (2026). AI sycophancy and decisions. https://arxiv.org/abs/2607.28133
-- Dell'Acqua, F. et al. (2023). Navigating the jagged technological frontier. Harvard Business School Working Paper 24-013.
+- Conlon, J. and Schwardmann, P. (2026). AI sycophancy and decisions. https://arxiv.org/abs/2607.28133
+- Dell'Acqua, F. et al. (2023). Navigating the jagged technological frontier. Harvard Business School Working Paper 24-013. Published in *Organization Science*, 37(2), 403–423 (2026). https://doi.org/10.1287/orsc.2025.21838
 - Dratsch, T. et al. (2023). Automation bias in mammography. *Radiology*, 307(4). https://doi.org/10.1148/radiol.222176
-- Greubel, Guhling and Herweg (2026). AI persuasion and financial-decision making. CESifo Working Paper 12925. https://www.ifo.de/DocDL/cesifo1_wp12925.pdf
+- Dubois, M., Ududec, C., Summerfield, C. and Luettgau, L. (2026). Ask don't tell: reducing sycophancy in large language models. UK AI Security Institute. https://arxiv.org/abs/2602.23971
+- Greubel, J., Guhling, H. and Herweg, F. (2026). AI persuasion and financial-decision making: Experimental evidence on dominated investment choices. CESifo Working Paper 12925. https://www.ifo.de/DocDL/cesifo1_wp12925.pdf
 - Herdağdelen, A., Joren, H. and Tamkin, A. (2026). How AI agents shape experts' judgment calls. Anthropic. https://www.anthropic.com/research/agents-judgment-calls
-- Shaw, S. D. and Nave, G. (2026). Thinking, fast, slow, and artificial. Wharton School Research Paper. https://papers.ssrn.com/abstract=6097646
-- Shen and Tamkin (2026). How AI assistance impacts the formation of coding skills. Anthropic. https://www.anthropic.com/research/AI-assistance-coding-skills
-- UK AI Security Institute (2026). Ask don't tell: reducing sycophancy in large language models. https://arxiv.org/abs/2602.23971
-- Welsch et al. (2026). Available but unclaimed: an empirical study of human–AI synergy. https://arxiv.org/abs/2609.16793
+- Shaw, S. D. and Nave, G. (2026). Thinking, fast, slow, and artificial: How AI is reshaping human reasoning and the rise of cognitive surrender. Wharton School Research Paper, preprint. https://papers.ssrn.com/abstract=6097646
+- Shen, J. H. and Tamkin, A. (2026). How AI assistance impacts the formation of coding skills. Anthropic. https://www.anthropic.com/research/AI-assistance-coding-skills
+- Welsch, R. et al. (2026). Available but unclaimed: an empirical study of human–AI synergy. https://arxiv.org/abs/2609.16793

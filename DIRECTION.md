@@ -14,7 +14,7 @@ For each judgement call, Sententia records whether the reviewer wrote their own 
 
 ## Regulatory context
 
-Article 14 of the EU AI Act requires high-risk AI systems to be designed so that the people overseeing them can remain aware of the tendency to rely too much on the system's output. According to law-firm summaries of the Digital Omnibus (Regulation (EU) 2026/1744), the obligations for high-risk systems apply from 2 December 2027, and from August 2028 for AI built into regulated products. In the UK, the FCA's October 2026 guidance keeps firms responsible for customer outcomes under the Consumer Duty when they use AI. A record of independent judgement and caught errors may form part of the evidence a firm uses to show oversight; the legislation does not require any particular tool. The wording of these requirements should be checked against the primary texts before it is relied on.
+Article 14 of the EU AI Act requires high-risk AI systems to be designed so that the people overseeing them can remain aware of the tendency to rely too much on the system's output. According to law-firm summaries of the Digital Omnibus (Regulation (EU) 2026/1744), the obligations for most high-risk systems apply from 2 December 2027, from 2 August 2028 for AI built into regulated products, and from 2 August 2030 for systems used by public authorities. In the UK, the FCA's guidance of 19 October 2026 applies existing rules, including the Consumer Duty, to firms' use of AI, and states that firms remain responsible for AI services they outsource. A record of independent judgement and caught errors may form part of the evidence a firm uses to show oversight; the legislation does not require any particular tool. The wording of these requirements should be checked against the primary texts before it is relied on.
 
 ## Privacy in a team setting
 
@@ -29,7 +29,7 @@ The personal tools, error drills, counts-only team summaries and an independent 
 1. A trial with one partner, such as an advice team or a university course, comparing people working with and without Sententia. Outcome measures would include the share of planted errors caught, how often people keep their view when the AI disagrees, continued use after several weeks, and time per decision.
 2. If the trial shows a benefit and people continue to use it, a hosted version for organisations with accounts, a gateway in front of their AI provider and the team report.
 
-The main risk is that people find the extra step tiresome and stop using it. In one Behavioural Insights Team study, the arm that asked people to reflect before using AI lost about a third of its participants.
+The main risk is that people find the extra step tiresome and stop using it. In a Behavioural Insights Team experiment, 94% of the control group finished, compared with 70% of those required to consult an AI and 65% of those required to use an AI that asked them to reflect rather than giving answers.
 
 ## Sources
 
