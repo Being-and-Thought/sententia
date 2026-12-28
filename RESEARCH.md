@@ -36,13 +36,19 @@ Language models agree more with a statement as the user's expressed certainty in
 
 Cognitive forcing designs, such as requiring participants to decide before seeing an AI recommendation, reduced overreliance more than simple explanations of the AI's decision, which earlier studies had found do not reduce it and may increase it; participants rated the most effective designs least favourably (Buçinca et al., 2021). Decision support that adapted to the person and the task, learned with offline reinforcement learning, produced more accurate decisions than the other forms of AI support tested, although improving people's learning proved harder (Buçinca et al., 2026). The Behavioural Insights Team (2025) cites a small study of AI-assisted ideation in which people who worked independently before turning to a language model preserved their reasoning effort. It also notes that in initial studies such cognitive forcing did not improve overall accuracy compared with simpler interfaces, and that participants often found it more effortful.
 
+## 6. Reasons are often used to justify a view already held
+
+In *The Enigma of Reason*, Mercier and Sperber (2017) argue that human reason evolved for social use: to justify beliefs and actions to other people, to persuade them, and to evaluate the reasons they give. On this account, people are biased and undemanding when they produce their own reasons, and more critical when they evaluate the reasons of others. In two experiments co-authored by Mercier, participants were shown one of their own earlier arguments as if another person had written it. Among those who did not notice, 56% and 58% rejected the argument (Trouche et al., 2016).
+
+The theory is relevant to Sententia in two ways. It suggests that a person who asks an AI first may use its answer as a source of reasons for a view they already hold or have just adopted. A view and reason written beforehand provide a record against which this can be checked. It also supports asking what a critical reader would object to before work is sent, because people assess an argument more strictly when they treat it as someone else's. The theory also implies a limitation: writing a reason first does not make the reason sound, and it may strengthen commitment to a mistaken view. The book concerns reasoning between people, and its application to AI is an inference made here.
+
 ## How Sententia applies this
 
 The tool withholds a prompt identified as a judgement call until the user has written a view and reason. The proxy and browser extension do not pass this view to the model; the Claude Code hook cannot withhold it, which is the weaker configuration. Responses such as "not sure" are returned once for a definite answer. After the AI responds, the user records whether they kept their view, moved partway, or adopted the AI's. Outcomes are not scored, because a sound judgement can produce a poor result by chance and scoring outcomes would reward deference to a more accurate model.
 
 ## What has not been checked
 
-In November 2026 the figures above were checked against the original papers and reports. For Bastani et al., Buçinca et al. (2026), Choi et al., Conlon and Schwardmann, Dubois et al. and Welsch et al., only the abstracts were checked, and Shaw and Nave was checked against published summaries of the preprint. No study has yet evaluated Sententia itself.
+In November 2026 the figures above were checked against the original papers and reports. For Bastani et al., Buçinca et al. (2026), Choi et al., Conlon and Schwardmann, Dubois et al. and Welsch et al., only the abstracts were checked, and Shaw and Nave was checked against published summaries of the preprint. In December 2026, Trouche et al. was checked against its abstract, and Mercier and Sperber against a published review that quotes the book. No study has yet evaluated Sententia itself.
 
 ## References
 
@@ -59,6 +65,8 @@ In November 2026 the figures above were checked against the original papers and 
 - Dubois, M., Ududec, C., Summerfield, C. and Luettgau, L. (2026). Ask don't tell: reducing sycophancy in large language models. UK AI Security Institute. https://arxiv.org/abs/2602.23971
 - Greubel, J., Guhling, H. and Herweg, F. (2026). AI persuasion and financial-decision making: Experimental evidence on dominated investment choices. CESifo Working Paper 12925. https://www.ifo.de/DocDL/cesifo1_wp12925.pdf
 - Herdağdelen, A., Joren, H. and Tamkin, A. (2026). How AI agents shape experts' judgment calls. Anthropic. https://www.anthropic.com/research/agents-judgment-calls
+- Mercier, H. and Sperber, D. (2017). *The Enigma of Reason: A New Theory of Human Understanding*. Allen Lane.
 - Shaw, S. D. and Nave, G. (2026). Thinking, fast, slow, and artificial: How AI is reshaping human reasoning and the rise of cognitive surrender. Wharton School Research Paper, preprint. https://papers.ssrn.com/abstract=6097646
 - Shen, J. H. and Tamkin, A. (2026). How AI assistance impacts the formation of coding skills. Anthropic. https://www.anthropic.com/research/AI-assistance-coding-skills
+- Trouche, E., Johansson, P., Hall, L. and Mercier, H. (2016). The selective laziness of reasoning. *Cognitive Science*, 40(8), 2122–2136. https://doi.org/10.1111/cogs.12303
 - Welsch, R. et al. (2026). Available but unclaimed: an empirical study of human–AI synergy. https://arxiv.org/abs/2609.16793
